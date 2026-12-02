@@ -1,6 +1,5 @@
 import { Simplify } from "@mittwald/api-client-commons";
 import { MittwaldAPIV2, MittwaldAPIV2Client } from "@mittwald/api-client";
-import { SuccessfulResponse } from "../../../lib/apiutil/SuccessfulResponse.js";
 import { ListColumns } from "../../../rendering/formatter/ListFormatter.js";
 import { formatRelativeDate } from "../../../rendering/textformat/formatDate.js";
 import { ListBaseCommand } from "../../../lib/basecommands/ListBaseCommand.js";
@@ -8,7 +7,7 @@ import { projectFlags } from "../../../lib/resources/project/flags.js";
 
 type ResponseItem = Simplify<
   MittwaldAPIV2.Paths.V2ProjectsProjectIdMemberships.Get.Responses.$200.Content.ApplicationJson[number]
-> & { user?: MittwaldAPIV2.Components.Schemas.UserUser };
+>;
 type Response = Awaited<
   ReturnType<MittwaldAPIV2Client["project"]["listMembershipsForProject"]>
 >;
@@ -33,21 +32,6 @@ export default class List extends ListBaseCommand<
     });
   }
 
-  protected mapData(data: SuccessfulResponse<Response, 200>["data"]) {
-    return Promise.all(
-      data.map(async (item) => {
-        const out = structuredClone(item) as ResponseItem;
-        const userResponse = await this.apiClient.user.getUser({
-          userId: item.userId,
-        });
-        if (userResponse.status === 200) {
-          out.user = userResponse.data;
-        }
-        return out;
-      }),
-    );
-  }
-
   protected getColumns(): ListColumns<ResponseItem> {
     return {
       id: {
@@ -70,7 +54,12 @@ export default class List extends ListBaseCommand<
         header: "User ID",
         extended: true,
       },
-      user: { header: "User", get: (row) => row.user?.email ?? "unknown" },
+      user: { header: "User", get: (row) => row.email || "unknown" },
+      name: {
+        header: "Name",
+        extended: true,
+        get: (row) => `${row.firstName} ${row.lastName}`.trim(),
+      },
       role: { header: "Role" },
     };
   }
