@@ -8,7 +8,6 @@ import { Flags, ux } from "@oclif/core";
 import React, { ReactNode } from "react";
 import { Text } from "ink";
 import {
-  getAppFromUuid,
   getAppInstallationFromUuid,
   getAppVersionFromUuid,
 } from "../../lib/resources/app/uuid.js";
@@ -30,7 +29,10 @@ import { waitFlags } from "../../lib/wait.js";
 import { ProcessFlags } from "../../rendering/process/process_flags.js";
 import semver from "semver";
 
-type AppApp = MittwaldAPIV2.Components.Schemas.AppApp;
+type AppReference = Pick<
+  MittwaldAPIV2.Components.Schemas.AppApp,
+  "id" | "name"
+>;
 type AppAppInstallation = MittwaldAPIV2.Components.Schemas.AppAppInstallation;
 type AppAppVersion = MittwaldAPIV2.Components.Schemas.AppAppVersion;
 type AppSystemSoftwareVersion =
@@ -74,11 +76,11 @@ export class UpgradeApp extends ExecRenderBaseCommand<typeof UpgradeApp, void> {
       this.config,
     );
     const currentAppInstallation: AppAppInstallation =
-        await getAppInstallationFromUuid(this.apiClient, appInstallationId),
-      currentApp: AppApp = await getAppFromUuid(
-        this.apiClient,
-        currentAppInstallation.appId,
-      );
+      await getAppInstallationFromUuid(this.apiClient, appInstallationId);
+    const currentApp: AppReference = {
+      id: currentAppInstallation.appId,
+      name: currentAppInstallation.appName,
+    };
     const targetAppVersionCandidates: AppAppVersion[] =
       await getAllUpgradeCandidatesFromAppInstallationId(
         this.apiClient,
@@ -220,7 +222,7 @@ export class UpgradeApp extends ExecRenderBaseCommand<typeof UpgradeApp, void> {
    *   resolved.
    */
   private async determineTargetAppVersion(
-    currentApp: AppApp,
+    currentApp: AppReference,
     currentAppVersion: AppAppVersion,
     targetAppVersionCandidates: AppAppVersion[],
     process: ProcessRenderer,
@@ -287,7 +289,7 @@ async function forceTargetVersionSelection(
   process: ProcessRenderer,
   apiClient: MittwaldAPIV2Client,
   targetAppVersionCandidates: AppAppVersion[],
-  currentApp: AppApp,
+  currentApp: AppReference,
   currentAppVersion: AppAppVersion,
 ): Promise<AppAppVersion | undefined> {
   const targetAppVersionString = await process.addSelect(
