@@ -3451,11 +3451,11 @@ __metadata:
   linkType: hard
 
 "@types/node@npm:*, @types/node@npm:^26.0.0":
-  version: 26.6.6
-  resolution: "@types/node@npm:26.6.6"
+  version: 26.6.11
+  resolution: "@types/node@npm:26.6.11"
   dependencies:
     undici-types: ~8.9.0
-  checksum: e937cc3f4181fb2147241e3bacbd81f57c5e20c47eaa2f79b937908f45170ef8e751dfa62f5ebaff75953eca5f9158ed43363d7360ab5034d7985e5f8c4b6d1f
+  checksum: 9838a7dfa47e00398000c49521c5c886ff6792d73d17415143cd46d948033baa01dd9f8afefcb4e22b3dc4cee1fec8d5e4701cd25e046a5194e9dc29540ff14c
   languageName: node
   linkType: hard
 
@@ -3476,11 +3476,11 @@ __metadata:
   linkType: hard
 
 "@types/node@npm:^22.5.5":
-  version: 22.20.5
-  resolution: "@types/node@npm:22.20.5"
+  version: 22.20.7
+  resolution: "@types/node@npm:22.20.7"
   dependencies:
     undici-types: ~6.21.0
-  checksum: c9258c97d580c980fe229b8a3598f68c896dd71a9b7cbabe55027842de06a7ecc16101f3f1c22ac35cc01c7636db0c05532e8c1299968ab0d2d2648dab5849e1
+  checksum: 609c448ff158912367f86910f7507e98761d8945bc879cb996b9896f80959ec1c452d5abed7d6508e6e743ddfb15713d99d8bbd9f5c09ae1afd7181612215ed6
   languageName: node
   linkType: hard
 
