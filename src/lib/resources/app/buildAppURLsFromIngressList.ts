@@ -6,7 +6,7 @@ type Ingress = MittwaldAPIV2.Components.Schemas.IngressIngress;
  * Build a list of URLs for an app installation from a list of ingresses.
  *
  * @param ingresses A list of ingresses to search for the app installation ID;
- *   typically all ingresses for a project
+ *   typically the ingresses already filtered by the API for that installation
  * @param appInstallationId The ID of the app installation to search for
  * @returns A list of URLs that point to the app installation
  */
