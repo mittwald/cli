@@ -1,5 +1,37 @@
 import { describe, expect, it } from "@jest/globals";
-import { serviceNameFromDirectory } from "./service-name.js";
+import {
+  assertServiceNameAvailable,
+  serviceNameFromDirectory,
+} from "./service-name.js";
+import { MittwaldAPIV2 } from "@mittwald/api-client";
+
+type ContainerServiceResponse =
+  MittwaldAPIV2.Components.Schemas.ContainerServiceResponse;
+
+describe("assertServiceNameAvailable", () => {
+  const services = [
+    { serviceName: "web", shortId: "c-abc123" },
+    { serviceName: "db", shortId: "c-def456" },
+  ] as ContainerServiceResponse[];
+
+  it("accepts a name that is not in use", () => {
+    expect(() =>
+      assertServiceNameAvailable({ services }, "cache"),
+    ).not.toThrow();
+  });
+
+  it("accepts any name if the stack has no services", () => {
+    expect(() =>
+      assertServiceNameAvailable({ services: [] }, "web"),
+    ).not.toThrow();
+  });
+
+  it("rejects a name that is already in use", () => {
+    expect(() => assertServiceNameAvailable({ services }, "db")).toThrow(
+      'The container name "db" is already in use by container "c-def456"',
+    );
+  });
+});
 
 describe("serviceNameFromDirectory", () => {
   it("uses the base name of the directory", () => {
