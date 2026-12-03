@@ -24,6 +24,8 @@ import {
   containerVolumeFlag,
   containerVolumeFormatDescription,
 } from "../../lib/resources/container/common-flags.js";
+import { assertServiceNameAvailable } from "../../lib/resources/container/service-name.js";
+import { getStack } from "../../lib/resources/stack/get.js";
 import { Success } from "../../rendering/react/components/Success.js";
 import { Value } from "../../rendering/react/components/Value.js";
 import ContainerUsageHints from "../../rendering/react/components/Container/ContainerUsageHints.js";
@@ -126,6 +128,11 @@ export class Run extends ExecRenderBaseCommand<typeof Run, Result> {
     const stackId = await this.withStackId(Run);
     const serviceName = this.getServiceName();
 
+    const existingStack = await p.runStep(
+      "checking container name",
+      this.getStackAndAssertNameAvailable(stackId, serviceName),
+    );
+
     const { image, meta: imageMeta } = await p.runStep(
       "getting image metadata",
       this.getImageAndMeta(projectId),
@@ -138,7 +145,7 @@ export class Run extends ExecRenderBaseCommand<typeof Run, Result> {
 
     const stack = await p.runStep(
       "creating container",
-      this.addServiceToStack(stackId, serviceName, serviceRequest),
+      this.addServiceToStack(existingStack, serviceName, serviceRequest),
     );
 
     const service = stack.services?.find(matchServiceByName(serviceName));
@@ -156,8 +163,17 @@ export class Run extends ExecRenderBaseCommand<typeof Run, Result> {
     return { service };
   }
 
-  private async addServiceToStack(
+  private async getStackAndAssertNameAvailable(
     stackId: string,
+    serviceName: string,
+  ): Promise<ContainerStackResponse> {
+    const stack = await getStack(this.apiClient, stackId);
+    assertServiceNameAvailable(stack, serviceName);
+    return stack;
+  }
+
+  private async addServiceToStack(
+    stack: ContainerStackResponse,
     serviceName: string,
     serviceRequest: ContainerServiceDeclareRequest,
   ): Promise<ContainerStackResponse> {
@@ -172,7 +188,7 @@ export class Run extends ExecRenderBaseCommand<typeof Run, Result> {
 
     // If create-volumes flag is enabled, add missing volumes to the same call
     if (this.flags["create-volumes"] && this.flags.volume) {
-      const volumesToCreate = await this.getVolumesToCreate(stackId);
+      const volumesToCreate = this.getVolumesToCreate(stack);
       if (volumesToCreate.length > 0) {
         updateData.volumes = Object.fromEntries(
           volumesToCreate.map((name) => [name, { name }]),
@@ -181,7 +197,7 @@ export class Run extends ExecRenderBaseCommand<typeof Run, Result> {
     }
 
     const resp = await this.apiClient.container.updateStack({
-      stackId,
+      stackId: stack.id,
       data: updateData,
     });
 
@@ -192,22 +208,15 @@ export class Run extends ExecRenderBaseCommand<typeof Run, Result> {
   /**
    * Gets the list of named volumes that need to be created.
    *
-   * @param stackId The stack ID to check existing volumes against
+   * @param stack The current stack to check existing volumes against
    * @returns Array of volume names that need to be created
    */
-  private async getVolumesToCreate(stackId: string): Promise<string[]> {
+  private getVolumesToCreate(stack: ContainerStackResponse): string[] {
     if (!this.flags.volume) {
       return [];
     }
 
-    // Get current stack state to check existing volumes
-    const currentStackResp = await this.apiClient.container.getStack({
-      stackId,
-    });
-    assertStatus(currentStackResp, 200);
-    const existingVolumes = (currentStackResp.data.volumes || []).map(
-      (v) => v.name,
-    );
+    const existingVolumes = (stack.volumes || []).map((v) => v.name);
 
     // Parse volume flags to extract named volumes (not file paths)
     const namedVolumes = new Set(
