@@ -8,6 +8,7 @@ import {
   isValidationError,
 } from "./guards.js";
 import NoTokenFoundError from "./NoTokenFoundError.js";
+import InvalidTokenError from "./InvalidTokenError.js";
 import InteractiveInputRequiredError from "./InteractiveInputRequiredError.js";
 import UnexpectedShortIDPassedError from "./UnexpectedShortIDPassedError.js";
 import {
@@ -112,6 +113,7 @@ describe("isErrorOfClass", () => {
 
   it.each([
     [NoTokenFoundError, new NoTokenFoundError("token")],
+    [InvalidTokenError, new InvalidTokenError()],
     [InteractiveInputRequiredError, new InteractiveInputRequiredError()],
     [
       UnexpectedShortIDPassedError,
