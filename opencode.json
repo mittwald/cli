@@ -10,17 +10,11 @@
         "apiKey": "{env:MITTWALD_AI_API_KEY}"
       },
       "models": {
-        "gpt-oss-120b": {
-          "name": "gpt-oss-120b",
+        "DeepSeek-V4.1-Flash-1017": {
+          "name": "DeepSeek-V4.1-Flash-1017",
           "reasoning": true,
           "tool_call": true,
-          "limit": { "context": 131072, "output": 32768 }
-        },
-        "Qwen3.5-122B-A10B-FP8": {
-          "name": "Qwen3.5-122B-A10B-FP8",
-          "reasoning": true,
-          "tool_call": true,
-          "limit": { "context": 245760, "output": 32768 }
+          "limit": { "context": 1048576, "output": 131072 }
         },
         "Qwen3.8-27B-NVFP4": {
           "name": "Qwen3.8-27B-NVFP4",
@@ -33,6 +27,12 @@
           "reasoning": true,
           "tool_call": true,
           "limit": { "context": 256000, "output": 32768 }
+        },
+        "gpt-oss-120b": {
+          "name": "gpt-oss-120b",
+          "reasoning": true,
+          "tool_call": true,
+          "limit": { "context": 131072, "output": 32768 }
         }
       }
     }
