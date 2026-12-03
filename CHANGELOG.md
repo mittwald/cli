@@ -1,3 +1,15 @@
+# [1.31.0](https://github.com/mittwald/cli/compare/v1.30.0...v1.31.0) (2026-12-03)
+
+
+### Bug Fixes
+
+* update yarn.lock after merging [#2249](https://github.com/mittwald/cli/issues/2249) ([#2265](https://github.com/mittwald/cli/issues/2265)) ([004714c](https://github.com/mittwald/cli/commit/004714cfde94b390998fbe03f0a4267a003177df))
+
+
+### Features
+
+* support oclif plugins and expose a public API for them ([#2249](https://github.com/mittwald/cli/issues/2249)) ([fb62782](https://github.com/mittwald/cli/commit/fb627829d377573d9c306dee5f4fc7b5aab1d2c3))
+
 # [1.30.0](https://github.com/mittwald/cli/compare/v1.29.2...v1.30.0) (2026-11-24)
 
 
