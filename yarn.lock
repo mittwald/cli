@@ -9473,11 +9473,11 @@ __metadata:
   linkType: hard
 
 "prettier-plugin-sort-json@npm:^4.1.1":
-  version: 4.2.0
-  resolution: "prettier-plugin-sort-json@npm:4.2.0"
+  version: 4.3.0
+  resolution: "prettier-plugin-sort-json@npm:4.3.0"
   peerDependencies:
     prettier: ^3.0.0
-  checksum: 5391b29bbfc0a70e9c847cf64762aecddc6c31a24af742b45eeeef4ab37802b846ffcf21d3a52d20d5b5c2f5bac87e0b4bc550a9cb1aa6a8d55e08c4826d9b24
+  checksum: 82a91639a85355b09370d9fdcc24f788eb030190ecd51a8617fb76172f88ecc5b8c138460000c2ec1abd1d931300a07a222d82b204430619be25d51dba569f2b
   languageName: node
   linkType: hard
 
