@@ -304,6 +304,7 @@
       }
     },
     "scope": "mittwald",
+    "pluginPrefix": "cli-plugin",
     "plugins": [
       "@oclif/plugin-help",
       "@oclif/plugin-update",
