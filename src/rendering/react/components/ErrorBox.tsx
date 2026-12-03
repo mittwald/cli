@@ -10,6 +10,7 @@ import {
   MissingFlagError,
 } from "../../../lib/context/FlagSetBuilder.js";
 import NoTokenFoundError from "../../../lib/error/NoTokenFoundError.js";
+import InvalidTokenError from "../../../lib/error/InvalidTokenError.js";
 
 /**
  * Render an error to the terminal.
@@ -42,7 +43,10 @@ export const ErrorBox: FC<{ err: unknown }> = ({ err }) => {
         title="Input required"
       />
     );
-  } else if (isErrorOfClass(err, NoTokenFoundError)) {
+  } else if (
+    isErrorOfClass(err, NoTokenFoundError) ||
+    isErrorOfClass(err, InvalidTokenError)
+  ) {
     return (
       <GenericError
         err={err}

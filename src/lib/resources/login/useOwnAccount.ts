@@ -1,9 +1,7 @@
-import { assertStatus, MittwaldAPIV2Client } from "@mittwald/api-client";
+import { MittwaldAPIV2Client } from "@mittwald/api-client";
 import { usePromise } from "@mittwald/react-use-promise";
+import { getOwnAccount } from "./ownAccount.js";
 
 export default function useOwnAccount(client: MittwaldAPIV2Client) {
-  const result = usePromise(() => client.user.getUser({ userId: "self" }), []);
-  assertStatus(result, 200);
-
-  return result.data;
+  return usePromise((c) => getOwnAccount(c), [client]);
 }
