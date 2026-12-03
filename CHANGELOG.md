@@ -1,3 +1,10 @@
+## [1.31.1](https://github.com/mittwald/cli/compare/v1.31.0...v1.31.1) (2026-12-03)
+
+
+### Bug Fixes
+
+* **plugins:** adjust plugin prefix to "cli-plugin-" ([#2268](https://github.com/mittwald/cli/issues/2268)) ([76b3f88](https://github.com/mittwald/cli/commit/76b3f88932efa8f3a891a019bb3a571685567451))
+
 # [1.31.0](https://github.com/mittwald/cli/compare/v1.30.0...v1.31.0) (2026-12-03)
 
 
