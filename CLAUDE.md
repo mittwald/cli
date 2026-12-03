@@ -118,9 +118,10 @@ providers:
   or removed flags, changed defaults or behaviour) without being treated as
   breaking changes; do not mark such commits or PR titles as breaking (no `!`
   and no `BREAKING CHANGE` footer)
-- `mw experimental deploy` is also available as `mw zerodeploy run` from the
-  `@mittwald/plugin-zerodeploy` plugin, and will be removed once the plugin is
-  released; until then, apply changes to the command to both
+- `mw experimental deploy` is deprecated and only points users to
+  `mw zerodeploy run` from the `@mittwald/plugin-zerodeploy` plugin
+  ([mittwald/cli-plugin-zerodeploy](https://github.com/mittwald/cli-plugin-zerodeploy));
+  make changes to the deploy functionality in the plugin, not in the CLI
 - `src/index.ts` and `src/api/*.ts` are the public API for plugins (like
   `@mittwald/plugin-zerodeploy`), and the only modules that the `exports` field
   of `package.json` exposes. Removing or incompatibly changing one of their
