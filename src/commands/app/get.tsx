@@ -2,7 +2,7 @@ import { RenderBaseCommand } from "../../lib/basecommands/RenderBaseCommand.js";
 import { ReactNode } from "react";
 import { RenderJson } from "../../rendering/react/json/RenderJson.js";
 import { AppInstallationDetails } from "../../rendering/react/components/AppInstallation/AppInstallationDetails.js";
-import { useApp, useAppInstallation } from "../../lib/resources/app/hooks.js";
+import { useAppInstallation } from "../../lib/resources/app/hooks.js";
 import { appInstallationArgs } from "../../lib/resources/app/flags.js";
 
 export default class Get extends RenderBaseCommand<typeof Get> {
@@ -18,10 +18,6 @@ export default class Get extends RenderBaseCommand<typeof Get> {
       return <RenderJson name="appInstallation" data={appInstallation} />;
     }
 
-    const app = useApp(appInstallation.appId);
-
-    return (
-      <AppInstallationDetails appInstallation={appInstallation} app={app} />
-    );
+    return <AppInstallationDetails appInstallation={appInstallation} />;
   }
 }

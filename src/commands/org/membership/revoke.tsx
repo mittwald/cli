@@ -36,12 +36,7 @@ export class Revoke extends ExecRenderBaseCommand<
         });
       assertStatus(memberResponse, 200);
 
-      const userResponse = await this.apiClient.user.getUser({
-        userId: memberResponse.data.userId,
-      });
-      assertStatus(userResponse, 200);
-
-      return userResponse.data;
+      return memberResponse.data;
     });
 
     await process.runStep("Revoking membership", async () => {

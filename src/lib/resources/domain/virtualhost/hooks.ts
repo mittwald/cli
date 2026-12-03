@@ -8,14 +8,14 @@ export function useVirtualHost(ingressId: string) {
   return usePromise((id) => getVirtualHost(apiClient, id), [ingressId]);
 }
 
-export function useVirtualHosts(projectId: string) {
+export function useVirtualHostsForAppInstallation(appInstallationId: string) {
   const { apiClient } = useRenderContext();
   const virtualHosts = usePromise(
-    (projectId) =>
+    (appInstallationId) =>
       apiClient.domain.ingressListIngresses({
-        queryParameters: { projectId },
+        queryParameters: { appInstallationId },
       }),
-    [projectId],
+    [appInstallationId],
   );
   assertStatus(virtualHosts, 200);
 

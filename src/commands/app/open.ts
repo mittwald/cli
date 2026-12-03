@@ -50,7 +50,7 @@ export class Open extends ExtendedBaseCommand<typeof Open> {
       (async () => {
         const domains = await this.apiClient.domain.ingressListIngresses({
           queryParameters: {
-            projectId: installation.data.projectId,
+            appInstallationId: installation.data.id,
           },
         });
         assertStatus(domains, 200);
