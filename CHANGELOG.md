@@ -1,3 +1,11 @@
+## [1.31.2](https://github.com/mittwald/cli/compare/v1.31.1...v1.31.2) (2026-12-04)
+
+
+### Bug Fixes
+
+* **container:** refuse to replace an existing container in `container run` ([#2273](https://github.com/mittwald/cli/issues/2273)) ([ae86d06](https://github.com/mittwald/cli/commit/ae86d06b8fa654f6f00347c6646efaae43b35e56))
+* **login:** show a login hint when the API token is invalid ([#2271](https://github.com/mittwald/cli/issues/2271)) ([78a6f32](https://github.com/mittwald/cli/commit/78a6f324e3890a0421b16118d317ce2b3464f7a4)), closes [#2244](https://github.com/mittwald/cli/issues/2244)
+
 ## [1.31.1](https://github.com/mittwald/cli/compare/v1.31.0...v1.31.1) (2026-12-03)
 
 
