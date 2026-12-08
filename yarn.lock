@@ -2345,7 +2345,6 @@ __metadata:
     "@typescript-eslint/eslint-plugin": ^8.58.0
     "@typescript-eslint/parser": ^8.58.0
     "@yarnpkg/pnpify": ^4.0.0-rc.48
-    axios-retry: ^4.0.0
     chalk: ^6.0.0
     date-fns: ^4.0.0
     docker-names: ^1.2.1
@@ -2358,6 +2357,7 @@ __metadata:
     ink: ^8.0.0
     ink-link: ^5.0.0
     ink-text-input: ^6.0.0
+    is-retry-allowed: ^2.2.0
     jest: ^30.5.1
     js-yaml: ^5.2.0
     license-checker-rseidelsohn: ^5.0.1
@@ -2373,6 +2373,7 @@ __metadata:
     prettier-plugin-sort-json: ^4.1.1
     pretty-bytes: ^7.0.0
     react: ^19.1.1
+    retry-axios: ^4.0.4
     rimraf: ^6.1.3
     semver: ^7.5.4
     semver-parser: ^4.1.6
@@ -4393,17 +4394,6 @@ __metadata:
   version: 3.0.0
   resolution: "await-to-js@npm:3.0.0"
   checksum: b6e9dcf9f0990312d2ae28fcfa0a2c2d1ba48baaa161591fba61d3accf97072ce8a7187ee4e889f3148e1707a7ed1d174b9dd04ce4f79f02d7f8c9e017e90f8e
-  languageName: node
-  linkType: hard
-
-"axios-retry@npm:^4.0.0":
-  version: 4.5.0
-  resolution: "axios-retry@npm:4.5.0"
-  dependencies:
-    is-retry-allowed: ^2.2.0
-  peerDependencies:
-    axios: 0.x || 1.x
-  checksum: ec831e566ed3a55d3c3c927c1d42c52f2c2f1a8ea99ff8521d3675c6313f8c77f704c7186299fda08b7dc0f771a2c5471e72d279789d5aade65ec3755ab3a1ff
   languageName: node
   linkType: hard
 
@@ -10284,6 +10274,15 @@ __metadata:
     onetime: ^7.0.0
     signal-exit: ^4.1.0
   checksum: 838dd54e458d89cfbc1a923b343c1b0f170a04100b4ce1733e97531842d7b440463967e521216e8ab6c6f8e89df877acc7b7f4c18ec76e99fb9bf5a60d358d2c
+  languageName: node
+  linkType: hard
+
+"retry-axios@npm:^4.0.4":
+  version: 4.0.4
+  resolution: "retry-axios@npm:4.0.4"
+  peerDependencies:
+    axios: "*"
+  checksum: af944461abad5926932291f72b5e12b800eda24190fd8883376cd2009fae41ca89746746dec86bbecf0cd64bc8317f1c38e9a7cf9cc751593516143a38223acb
   languageName: node
   linkType: hard
 
