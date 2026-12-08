@@ -6505,9 +6505,9 @@ __metadata:
   linkType: hard
 
 "globals@npm:^17.0.0":
-  version: 17.14.0
-  resolution: "globals@npm:17.14.0"
-  checksum: dad7cb5959e5588c53e72b3519ccddbd9e0c95da5fad7e369e94da14e1ae58a6628ac48ce81347b0d1f6f30d6ee0cff69fa4be3d0649fbc68f6c84d7b1f391cd
+  version: 17.15.0
+  resolution: "globals@npm:17.15.0"
+  checksum: 5cd1d3dfc77fefc3637df494164e9d7d41266125cc42b5bfd13c8969a053b02d41082ad3ed2e9ed568de0131d5f3c449e846bcabbfaf1a3776bd306d1fe4d198
   languageName: node
   linkType: hard
 
