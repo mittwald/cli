@@ -2422,9 +2422,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@mswjs/interceptors@npm:^0.45.11":
-  version: 0.45.11
-  resolution: "@mswjs/interceptors@npm:0.45.11"
+"@mswjs/interceptors@npm:^0.45.14":
+  version: 0.45.15
+  resolution: "@mswjs/interceptors@npm:0.45.15"
   dependencies:
     "@open-draft/until": ^3.0.1
     "@types/debug": ^4.1.13
@@ -2432,7 +2432,7 @@ __metadata:
     is-node-process: ^1.2.0
     outvariant: ^1.4.3
     rettime: ^0.11.12
-  checksum: 3c5b05eab4df3c182a43568ef4871c1995e5b5ace9fa18fe41dcfef6d7558867169dcc9d39f2d5ffd919724d90df23c61c21424d291f229f788d35951a4839e0
+  checksum: 63ef2d335a7eac76db837346c18a5e12b3e82dda2ec3e94174bb10f80bf7822f4067607c281393f05c7a3ff82568d36f90817aec478cb6aab37cf28420e08467
   languageName: node
   linkType: hard
 
@@ -9006,11 +9006,11 @@ __metadata:
   linkType: hard
 
 "nock@npm:^15.0.5":
-  version: 15.0.6
-  resolution: "nock@npm:15.0.6"
+  version: 15.0.7
+  resolution: "nock@npm:15.0.7"
   dependencies:
-    "@mswjs/interceptors": ^0.45.11
-  checksum: d1720077866a44764084cedc3e016f36298449d9db325b025c99eb284daefe1fce733844d7e19b7e327bf0d1106315643355c81deeb61f2ea37041c24fe79610
+    "@mswjs/interceptors": ^0.45.14
+  checksum: 82abdb58d497e012afa1c33ec0107834263fd680af7e63e7e23b28472278bb0ea9a8dd63dccf9e8cf99778debe435a14fe92b510029721fbfa40a8ce62a6804a
   languageName: node
   linkType: hard
 
