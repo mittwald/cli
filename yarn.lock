@@ -2806,7 +2806,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@oclif/plugin-not-found@npm:^4.0.5":
+"@oclif/plugin-not-found@npm:^4.0.7":
   version: 4.0.7
   resolution: "@oclif/plugin-not-found@npm:4.0.7"
   dependencies:
@@ -9381,8 +9381,8 @@ __metadata:
   linkType: hard
 
 "oclif@npm:^6.0.15":
-  version: 6.0.15
-  resolution: "oclif@npm:6.0.15"
+  version: 6.0.19
+  resolution: "oclif@npm:6.0.19"
   dependencies:
     "@aws-sdk/client-cloudfront": ^3.1155.0
     "@aws-sdk/client-s3": ^3.1154.0
@@ -9391,7 +9391,7 @@ __metadata:
     "@inquirer/select": ^2.5.0
     "@oclif/core": ^5.0.0
     "@oclif/plugin-help": ^7.0.4
-    "@oclif/plugin-not-found": ^4.0.5
+    "@oclif/plugin-not-found": ^4.0.7
     "@oclif/plugin-warn-if-update-available": ^4.0.4
     ansis: ^3.16.0
     async-retry: ^1.3.3
@@ -9409,7 +9409,7 @@ __metadata:
     validate-npm-package-name: ^5.0.1
   bin:
     oclif: bin/run.js
-  checksum: df24368292e44f8b206998f72d7c5fbc466b6450b23710f4e5373f3d33fad1f9270f5fc5a11ab48007f9dc20e97c0e5afd90e33e1b99a15ea665dadc2b6f7c6d
+  checksum: 17296a436101b9387d76438cb8cea32f93e7467b832cd1752601b145677d88f8f0481a74be72303a0d11570139af3887c775e08bfad83008817a0e08dbed2850
   languageName: node
   linkType: hard
 
