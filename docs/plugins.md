@@ -35,7 +35,7 @@ EXAMPLES
   $ mw plugins
 ```
 
-_See code: [@oclif/plugin-plugins](https://github.com/oclif/plugin-plugins/blob/7.0.18/src/commands/plugins/index.ts)_
+_See code: [@oclif/plugin-plugins](https://github.com/oclif/plugin-plugins/blob/7.0.21/src/commands/plugins/index.ts)_
 
 ## `mw plugins add PLUGIN`
 
@@ -109,7 +109,7 @@ EXAMPLES
   $ mw plugins inspect myplugin
 ```
 
-_See code: [@oclif/plugin-plugins](https://github.com/oclif/plugin-plugins/blob/7.0.18/src/commands/plugins/inspect.ts)_
+_See code: [@oclif/plugin-plugins](https://github.com/oclif/plugin-plugins/blob/7.0.21/src/commands/plugins/inspect.ts)_
 
 ## `mw plugins install PLUGIN`
 
@@ -158,7 +158,7 @@ EXAMPLES
     $ mw plugins install someuser/someplugin
 ```
 
-_See code: [@oclif/plugin-plugins](https://github.com/oclif/plugin-plugins/blob/7.0.18/src/commands/plugins/install.ts)_
+_See code: [@oclif/plugin-plugins](https://github.com/oclif/plugin-plugins/blob/7.0.21/src/commands/plugins/install.ts)_
 
 ## `mw plugins link PATH`
 
@@ -189,7 +189,7 @@ EXAMPLES
   $ mw plugins link myplugin
 ```
 
-_See code: [@oclif/plugin-plugins](https://github.com/oclif/plugin-plugins/blob/7.0.18/src/commands/plugins/link.ts)_
+_See code: [@oclif/plugin-plugins](https://github.com/oclif/plugin-plugins/blob/7.0.21/src/commands/plugins/link.ts)_
 
 ## `mw plugins remove [PLUGIN]`
 
@@ -230,7 +230,7 @@ FLAGS
   --reinstall  Reinstall all plugins after uninstalling.
 ```
 
-_See code: [@oclif/plugin-plugins](https://github.com/oclif/plugin-plugins/blob/7.0.18/src/commands/plugins/reset.ts)_
+_See code: [@oclif/plugin-plugins](https://github.com/oclif/plugin-plugins/blob/7.0.21/src/commands/plugins/reset.ts)_
 
 ## `mw plugins uninstall [PLUGIN]`
 
@@ -258,7 +258,7 @@ EXAMPLES
   $ mw plugins uninstall myplugin
 ```
 
-_See code: [@oclif/plugin-plugins](https://github.com/oclif/plugin-plugins/blob/7.0.18/src/commands/plugins/uninstall.ts)_
+_See code: [@oclif/plugin-plugins](https://github.com/oclif/plugin-plugins/blob/7.0.21/src/commands/plugins/uninstall.ts)_
 
 ## `mw plugins unlink [PLUGIN]`
 
@@ -302,4 +302,4 @@ DESCRIPTION
   Update installed plugins.
 ```
 
-_See code: [@oclif/plugin-plugins](https://github.com/oclif/plugin-plugins/blob/7.0.18/src/commands/plugins/update.ts)_
+_See code: [@oclif/plugin-plugins](https://github.com/oclif/plugin-plugins/blob/7.0.21/src/commands/plugins/update.ts)_
