@@ -2759,7 +2759,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@oclif/core@npm:^5.0.0, @oclif/core@npm:^5.1.11, @oclif/core@npm:^5.1.12, @oclif/core@npm:^5.1.15, @oclif/core@npm:^5.1.8, @oclif/core@npm:^5.1.9":
+"@oclif/core@npm:^5.0.0, @oclif/core@npm:^5.1.11, @oclif/core@npm:^5.1.15, @oclif/core@npm:^5.1.17, @oclif/core@npm:^5.1.8, @oclif/core@npm:^5.1.9":
   version: 5.1.17
   resolution: "@oclif/core@npm:5.1.17"
   dependencies:
@@ -2798,11 +2798,11 @@ __metadata:
   linkType: hard
 
 "@oclif/plugin-help@npm:^7.0.4, @oclif/plugin-help@npm:^7.0.6":
-  version: 7.0.10
-  resolution: "@oclif/plugin-help@npm:7.0.10"
+  version: 7.0.13
+  resolution: "@oclif/plugin-help@npm:7.0.13"
   dependencies:
-    "@oclif/core": ^5.1.12
-  checksum: ab06cd42a084544ac3540e7ca9e934ca5ee4d692bbdf8cc9ce16d02c9c9ee215389a3f746c174976e025f503aa89660b535ed935531286adab8016be65ebc64f
+    "@oclif/core": ^5.1.17
+  checksum: cdcb330b91b63533bd09e06890beeb178b85a25715638afc22ee8d4ec0bd8c276ab7feacf58c3e77e81b8fa0ec5bfe2153bc7b94063b18652deb0db6cf40cb0b
   languageName: node
   linkType: hard
 
@@ -2819,10 +2819,10 @@ __metadata:
   linkType: hard
 
 "@oclif/plugin-plugins@npm:^7.0.18":
-  version: 7.0.18
-  resolution: "@oclif/plugin-plugins@npm:7.0.18"
+  version: 7.0.21
+  resolution: "@oclif/plugin-plugins@npm:7.0.21"
   dependencies:
-    "@oclif/core": ^5.1.12
+    "@oclif/core": ^5.1.17
     ansis: ^3.17.0
     debug: ^4.4.0
     npm: ^11.21.3
@@ -2833,7 +2833,7 @@ __metadata:
     validate-npm-package-name: ^5.0.1
     which: ^4.0.0
     yarn: ^1.22.22
-  checksum: 32719a0cb1ae9ad0534d21f5e908716db91024a0ba10ae409329e5e0578b54130faaacb89a2296f1135e4ad7a47e9f1daa14c9d08ccac8aefe6472463d9e26fe
+  checksum: 648df4d6186d32a59fdd5ade42bb5e0c68e2320dc198953d0bb5ec87b0be0097ca338cee8610a8e3e4c8bea4ca5283c471ccafdeaddca16157b1c7560b4652cd
   languageName: node
   linkType: hard
 
