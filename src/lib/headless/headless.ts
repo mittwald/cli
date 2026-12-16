@@ -261,7 +261,9 @@ export async function invokeCommand(
           veto = { error: new Error("onRequest must be synchronous") };
         }
       } catch (error) {
-        veto = { error };
+        veto = {
+          error: error ?? new Error("onRequest rejected the request"),
+        };
       }
 
       if (veto !== undefined) {

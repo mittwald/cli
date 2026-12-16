@@ -284,8 +284,11 @@ describe("headless onRequest hook", () => {
     expect(scope.isDone()).toBe(true);
   });
 
-  it("rejects conversation:show when onRequest vetoes the second parallel request", async () => {
+  it("rejects conversation:show when the first parallel request fails and the second is vetoed", async () => {
     const expectedError = new Error("placeholder-second-onrequest-error");
+    const networkError = Object.assign(new Error("placeholder-network-error"), {
+      code: "ECONNABORTED",
+    });
     const conversation = {
       conversationId,
       shortId: "CONV-ID",
@@ -300,8 +303,10 @@ describe("headless onRequest hook", () => {
     };
     nock("https://api.mittwald.de")
       .get(`/v2/conversations/${conversationId}`)
-      .twice()
       .reply(200, conversation);
+    const failingScope = nock("https://api.mittwald.de")
+      .get(`/v2/conversations/${conversationId}`)
+      .replyWithError(networkError);
     const messagesScope = nock("https://api.mittwald.de")
       .get(`/v2/conversations/${conversationId}/messages`)
       .reply(200, []);
@@ -323,15 +328,35 @@ describe("headless onRequest hook", () => {
         },
       }).catch((err: unknown) => err);
 
-      await delay(0);
+      await delay(20);
 
-      expect(error).toBe(expectedError);
+      expect(error).toBeInstanceOf(Error);
+      expect(failingScope.isDone()).toBe(true);
       expect(messagesScope.isDone()).toBe(false);
       expect(unhandled).toEqual([]);
     } finally {
       process.off("unhandledRejection", onUnhandled);
     }
   });
+
+  it.each([undefined, null])(
+    "maps a thrown %p to an Error and sends no request",
+    async (reason) => {
+      const scope = nock("https://api.mittwald.de")
+        .get("/v2/projects")
+        .reply(200, []);
+      const error = await invokeCommand("project:list", [], {
+        ...headlessOptions,
+        onRequest: () => {
+          throw reason;
+        },
+      }).catch((err: unknown) => err);
+
+      expect(error).toBeInstanceOf(Error);
+      expect(error).toHaveProperty("message", "onRequest rejected the request");
+      expect(scope.isDone()).toBe(false);
+    },
+  );
 
   it("stops container:logs when onRequest throws on the logs operation", async () => {
     let logsRequests = 0;
