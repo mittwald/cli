@@ -34,6 +34,7 @@ import { isNotFound } from "../../lib/util/fs/isNotFound.js";
 type AppInstallation = MittwaldAPIV2.Components.Schemas.AppAppInstallation;
 
 export class Init extends ExecRenderBaseCommand<typeof Init, void> {
+  static headless = false;
   static summary = "Initialize a new ddev project in the current directory.";
   static description =
     "This command initializes a new ddev configuration for an existing app installation in the current directory.\n" +

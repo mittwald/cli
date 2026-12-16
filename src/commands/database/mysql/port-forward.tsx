@@ -21,6 +21,7 @@ export class PortForward extends ExecRenderBaseCommand<
   typeof PortForward,
   Record<string, never>
 > {
+  static headless = false;
   static summary = "Forward the TCP port of a MySQL database to a local port";
   static description =
     "This command forwards the TCP port of a MySQL database to a local port on your machine. This allows you to connect to the database as if it were running on your local machine.\n\n" +

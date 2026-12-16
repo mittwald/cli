@@ -23,6 +23,7 @@ export class Dump extends ExecRenderBaseCommand<
   typeof Dump,
   Record<string, never>
 > {
+  static headless = false;
   static summary = "Create a dump of a MySQL database";
   static description =
     "This command creates a dump of a MySQL database via mysqldump and saves it to a local file.\n\n" +

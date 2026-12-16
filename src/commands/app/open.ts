@@ -9,6 +9,7 @@ import buildAppURLsFromIngressList from "../../lib/resources/app/buildAppURLsFro
 import { Flags } from "@oclif/core";
 
 export class Open extends ExtendedBaseCommand<typeof Open> {
+  static headless = false;
   static summary = "Open an app installation in the browser.";
   static description =
     "This command opens an app installation in the browser. For this to work, there needs to be at least one virtual host linked to the app installation.";

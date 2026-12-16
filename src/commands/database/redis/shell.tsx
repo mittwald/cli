@@ -19,6 +19,7 @@ export class Shell extends ExecRenderBaseCommand<
   typeof Shell,
   Record<string, never>
 > {
+  static headless = false;
   static summary = "Connect to a Redis database via the redis-cli";
   static description =
     "This command opens an interactive redis-cli shell to a Redis database.\n\n" +

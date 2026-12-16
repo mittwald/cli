@@ -120,11 +120,11 @@ export default class Show extends ExtendedBaseCommand<typeof Show> {
   public async run(): Promise<void> {
     const conversationId = await this.resolveConversationId();
 
-    const [conversation, responseItems] =
+    const { conversation, messages } =
       await this.loadConversationWithMessages(conversationId);
 
     printConversationMetadata(conversation);
-    await printConversationMessages(responseItems);
+    await printConversationMessages(messages);
   }
 
   private async resolveConversationId(): Promise<string> {
@@ -139,7 +139,7 @@ export default class Show extends ExtendedBaseCommand<typeof Show> {
 
   private async loadConversationWithMessages(
     conversationId: string,
-  ): Promise<[Conversation, ResponseItem[]]> {
+  ): Promise<{ conversation: Conversation; messages: ResponseItem[] }> {
     const [conversationResponse, messagesResponse] = await Promise.all([
       this.apiClient.conversation.getConversation({
         conversationId,
@@ -152,6 +152,9 @@ export default class Show extends ExtendedBaseCommand<typeof Show> {
     assertStatus(conversationResponse, 200);
     assertStatus(messagesResponse, 200);
 
-    return [conversationResponse.data, messagesResponse.data];
+    return {
+      conversation: conversationResponse.data,
+      messages: messagesResponse.data,
+    };
   }
 }

@@ -20,6 +20,7 @@ export class Shell extends ExecRenderBaseCommand<
   typeof Shell,
   Record<string, never>
 > {
+  static headless = false;
   static summary = "Connect to a MySQL database via the MySQL shell";
   static description =
     "This command opens an interactive mysql shell to a MySQL database.\n\n" +

@@ -7,6 +7,7 @@ import { sshWrapperDocumentation } from "../../lib/resources/ssh/doc.js";
 import { buildSSHClientFlags } from "../../lib/resources/ssh/connection.js";
 
 export default class Ssh extends ExtendedBaseCommand<typeof Ssh> {
+  static headless = false;
   static summary = "Connect to a project via SSH";
   static description =
     "Establishes an interactive SSH connection to a project.\n\n" +

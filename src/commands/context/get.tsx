@@ -5,6 +5,7 @@ import Context from "../../lib/context/Context.js";
 import { ContextOverview } from "../../rendering/react/components/Context/ContextOverview.js";
 
 export class Get extends RenderBaseCommand<typeof Get> {
+  static headless = false;
   static summary = "Print an overview of currently set context parameters";
   static description = SetCommand.description;
   static flags = { ...RenderBaseCommand.buildFlags() };

@@ -37,6 +37,7 @@ type ContainerStackResponse =
   MittwaldAPIV2.Components.Schemas.ContainerStackResponse;
 
 export class Deploy extends ExecRenderBaseCommand<typeof Deploy, DeployResult> {
+  static headless = false;
   static description =
     "Deploys a docker-compose compatible file to a mittwald container stack";
   static aliases = ["stack:up"];

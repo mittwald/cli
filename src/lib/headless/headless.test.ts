@@ -234,11 +234,11 @@ describe("headless", () => {
 
   it("rejects commands that are not available headless", async () => {
     await expect(
-      invokeCommand("context:get", [], {
+      invokeCommand("container:exec", [], {
         token: "placeholder-a",
         userAgent: "headless-test",
       }),
-    ).rejects.toThrow(/Command "context:get" is not available headless/);
+    ).rejects.toThrow(/Command "container:exec" is not available headless/);
   });
 
   it("rejects unknown commands", async () => {

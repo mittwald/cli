@@ -23,6 +23,7 @@ export class Import extends ExecRenderBaseCommand<
   typeof Import,
   Record<string, never>
 > {
+  static headless = false;
   static summary = "Imports a dump of a MySQL database";
   static description =
     "This command imports a mysqldump file from your local filesystem into a MySQL database.\n\n" +

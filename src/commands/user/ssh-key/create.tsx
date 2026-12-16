@@ -17,6 +17,7 @@ export default class Create extends ExecRenderBaseCommand<
   typeof Create,
   undefined
 > {
+  static headless = false;
   static description = "Create and import a new SSH key";
 
   static flags = {

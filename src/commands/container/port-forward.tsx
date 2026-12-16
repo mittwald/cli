@@ -21,6 +21,7 @@ export class PortForward extends ExecRenderBaseCommand<
   typeof PortForward,
   Record<string, never>
 > {
+  static headless = false;
   static summary = "Forward a container port to a local port";
   static description =
     "This command forwards a TCP port from a container to a local port on your machine. This allows you to connect to services running in the container as if they were running on your local machine.\n\n" +

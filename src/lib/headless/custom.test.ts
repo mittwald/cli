@@ -1,6 +1,9 @@
 // Jest cannot import many command modules concurrently; these command modules are statically imported before Config.load.
 import "../../commands/cronjob/execution/logs.js";
 import "../../commands/conversation/close.js";
+import "../../commands/conversation/create.js";
+import "../../commands/conversation/reply.js";
+import "../../commands/conversation/show.js";
 import {
   afterEach,
   beforeAll,
@@ -11,7 +14,7 @@ import {
   jest,
 } from "@jest/globals";
 import nock from "nock";
-import { createApiClient } from "../apiutil/createApiClient.js";
+import { HeadlessInteractionError } from "../../api/headless.js";
 import { invokeCommand, listHeadlessCommands } from "./headless.js";
 
 const projectId = "7f2e4a8c-3c2e-4e66-9a8d-2a1f5e6b7c8d";
@@ -19,12 +22,10 @@ const cronjobId = "a1b2c3d4-1111-4abc-9def-0123456789ab";
 const executionId = "b2c3d4e5-2222-4bcd-8ef0-1234567890ab";
 const conversationId = "186f8f22-aa0f-42bf-909d-757cb9d27b04";
 
-function makeClient() {
-  return createApiClient({
-    token: "placeholder-a",
-    userAgent: "headless-test",
-  });
-}
+const headlessOptions = {
+  token: "placeholder-a",
+  userAgent: "headless-test",
+};
 
 describe("headless custom run commands", () => {
   beforeAll(async () => {
@@ -72,7 +73,7 @@ describe("headless custom run commands", () => {
     const result = await invokeCommand(
       "cronjob:execution:logs",
       [cronjobId, executionId],
-      { apiClient: makeClient() },
+      headlessOptions,
     );
 
     expect(result).toBe(logs);
@@ -111,13 +112,110 @@ describe("headless custom run commands", () => {
       .spyOn(process.stderr, "write")
       .mockImplementation(() => true);
 
-    const result = await invokeCommand("conversation:close", [conversationId], {
-      apiClient: makeClient(),
-    });
+    const result = await invokeCommand(
+      "conversation:close",
+      [conversationId],
+      headlessOptions,
+    );
 
     expect(result).toEqual({ conversationId });
     expect(closeScope.isDone()).toBe(true);
     expect(stdoutSpy).not.toHaveBeenCalled();
     expect(stderrSpy).not.toHaveBeenCalled();
+  });
+
+  it("shows a conversation and returns it with its messages", async () => {
+    const now = new Date();
+    const user = {
+      userId: "6dbd84b5-74e0-43ed-8a81-b0b8a0405a47",
+      clearName: "John Doe",
+    };
+    const conversation = {
+      conversationId,
+      shortId: "CONV-ID",
+      createdAt: now.toJSON(),
+      title: "Test conversation",
+      status: "open",
+      visibility: "shared",
+      mainUser: user,
+    };
+    const messages = [
+      {
+        conversationId,
+        type: "STATUS_UPDATE",
+        createdAt: now.toJSON(),
+        meta: { user },
+        messageContent: "CONVERSATION_CREATED",
+      },
+      {
+        messageId: "10a59409-ff2d-478e-b07f-72c8f9f5b63f",
+        conversationId,
+        type: "MESSAGE",
+        createdAt: now.toJSON(),
+        createdBy: user,
+        messageContent: "Hello, World!",
+      },
+    ];
+
+    nock("https://api.mittwald.de")
+      .get(`/v2/conversations/${conversationId}`)
+      .twice()
+      .reply(200, conversation);
+    const messagesScope = nock("https://api.mittwald.de")
+      .get(`/v2/conversations/${conversationId}/messages`)
+      .reply(200, messages);
+
+    const stdoutSpy = jest
+      .spyOn(process.stdout, "write")
+      .mockImplementation(() => true);
+    const stderrSpy = jest
+      .spyOn(process.stderr, "write")
+      .mockImplementation(() => true);
+
+    const result = await invokeCommand(
+      "conversation:show",
+      [conversationId],
+      headlessOptions,
+    );
+
+    expect(result).toEqual({ conversation, messages });
+    expect(messagesScope.isDone()).toBe(true);
+    expect(stdoutSpy).not.toHaveBeenCalled();
+    expect(stderrSpy).not.toHaveBeenCalled();
+  });
+
+  it("requires --message for headless conversation commands", async () => {
+    const createError = await invokeCommand(
+      "conversation:create",
+      ["--title", "Test conversation", "--category", "general"],
+      headlessOptions,
+    ).catch((err: unknown) => err);
+
+    expect(createError).toBeInstanceOf(HeadlessInteractionError);
+    expect((createError as Error).message).toContain("--message");
+
+    nock("https://api.mittwald.de")
+      .get(`/v2/conversations/${conversationId}`)
+      .reply(200, {
+        conversationId,
+        shortId: "CONV-ID",
+        createdAt: new Date().toJSON(),
+        title: "Test conversation",
+        status: "open",
+        visibility: "shared",
+        mainUser: {
+          userId: "6dbd84b5-74e0-43ed-8a81-b0b8a0405a47",
+          clearName: "John Doe",
+        },
+      });
+
+    const replyError = await invokeCommand(
+      "conversation:reply",
+      [conversationId],
+      headlessOptions,
+    ).catch((err: unknown) => err);
+
+    expect(replyError).toBeInstanceOf(HeadlessInteractionError);
+    expect((replyError as Error).message).toContain("--message");
   });
 });

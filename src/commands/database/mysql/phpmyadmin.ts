@@ -7,6 +7,7 @@ import {
 } from "../../../lib/resources/database/mysql/flags.js";
 
 export class PhpMyAdmin extends BaseCommand {
+  static headless = false;
   static summary = "Open phpMyAdmin for a MySQL database.";
 
   static args = { ...mysqlArgs };

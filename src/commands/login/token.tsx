@@ -13,6 +13,7 @@ import { Filename } from "../../rendering/react/components/Filename.js";
 import { ReactNode } from "react";
 
 export default class Token extends ExecRenderBaseCommand<typeof Token, string> {
+  static headless = false;
   static description = "Authenticate using an API token";
   static flags = {
     ...processFlags,

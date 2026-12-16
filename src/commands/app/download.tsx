@@ -21,6 +21,7 @@ import {
 import { hasBinaryInPath } from "../../lib/util/fs/hasBinaryInPath.js";
 
 export class Download extends ExecRenderBaseCommand<typeof Download, void> {
+  static headless = false;
   static summary =
     "Download the filesystem of an app within a project to your local machine";
   static description =

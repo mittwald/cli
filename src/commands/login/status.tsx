@@ -9,6 +9,7 @@ import { ReactNode } from "react";
 import { Text } from "ink";
 
 export default class Status extends RenderBaseCommand<typeof Status> {
+  static headless = false;
   static description = "Checks your current authentication status";
 
   protected render() {

@@ -16,6 +16,7 @@ import { Success } from "../../rendering/react/components/Success.js";
 import { ReactNode } from "react";
 
 export default class Cp extends ExecRenderBaseCommand<typeof Cp, void> {
+  static headless = false;
   static summary =
     "Copy files/folders between a container and the local filesystem";
   static description = `The syntax is similar to docker cp:

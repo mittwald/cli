@@ -12,6 +12,7 @@ import { buildSSHClientFlags } from "../../lib/resources/ssh/connection.js";
 import { generateIntellijConfigs } from "../../lib/intellij/config.js";
 
 export default class Ssh extends ExtendedBaseCommand<typeof Ssh> {
+  static headless = false;
   static summary = "Connect to an app via SSH";
   static description =
     "Establishes an interactive SSH connection to an app installation.\n\n" +

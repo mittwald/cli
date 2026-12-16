@@ -31,6 +31,7 @@ import { backupArgs, withBackupId } from "../../lib/resources/backup/flags.js";
 type Result = { outputFilename: string };
 
 export class Download extends ExecRenderBaseCommand<typeof Download, Result> {
+  static headless = false;
   static description = "Download a backup to your local disk";
   static args = { ...backupArgs };
   static flags = {

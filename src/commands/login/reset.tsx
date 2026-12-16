@@ -14,6 +14,7 @@ export default class Reset extends ExecRenderBaseCommand<
   typeof Reset,
   ResetResult
 > {
+  static headless = false;
   static description = "Reset your local authentication state";
   protected authenticationRequired = false;
 

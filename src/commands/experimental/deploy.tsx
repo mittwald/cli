@@ -106,6 +106,7 @@ The service name defaults to the name of the current directory (lowercased, with
       required: false,
     }),
   };
+  static headless = false;
   static args = {};
   static examples = [
     {

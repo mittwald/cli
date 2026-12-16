@@ -21,6 +21,7 @@ import {
 import { hasBinaryInPath } from "../../lib/util/fs/hasBinaryInPath.js";
 
 export class Upload extends ExecRenderBaseCommand<typeof Upload, void> {
+  static headless = false;
   static summary = "Upload the filesystem of an app to a project";
   static description =
     "Upload the filesystem of an app from your local machine to a project.\n\n" +

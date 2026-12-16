@@ -16,6 +16,7 @@ export default class Import extends ExecRenderBaseCommand<
   typeof Import,
   undefined
 > {
+  static headless = false;
   static description = "Import an existing (local) SSH key";
 
   static flags = {
