@@ -34,6 +34,28 @@ describe("configureAxiosRetry", () => {
     expect(retryScope.isDone()).toBe(true);
   });
 
+  it("retries a GET answered 403 after a POST on the same client", async () => {
+    const client = axios.create({ baseURL: "https://api.mittwald.de/" });
+    configureAxiosRetry(client);
+    const postScope = nock("https://api.mittwald.de")
+      .post("/v2/projects")
+      .reply(201, { id: "placeholder-project" });
+    const deniedScope = nock("https://api.mittwald.de")
+      .get("/v2/projects")
+      .reply(403, { message: "placeholder access denied" });
+    const retryScope = nock("https://api.mittwald.de")
+      .get("/v2/projects")
+      .reply(200, []);
+
+    await client.post("/v2/projects", { description: "placeholder project" });
+    const response = await client.get("/v2/projects");
+
+    expect(response.status).toBe(200);
+    expect(postScope.isDone()).toBe(true);
+    expect(deniedScope.isDone()).toBe(true);
+    expect(retryScope.isDone()).toBe(true);
+  });
+
   it("retries a POST after a retryable network error", async () => {
     const client = axios.create({ baseURL: "https://api.mittwald.de/" });
     configureAxiosRetry(client);

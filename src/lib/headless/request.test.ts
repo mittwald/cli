@@ -7,6 +7,7 @@ import {
   it,
 } from "@jest/globals";
 import type { Config } from "@oclif/core";
+import type { AxiosError } from "@mittwald/api-client-commons";
 import nock from "nock";
 import { createApiClient } from "../apiutil/createApiClient.js";
 import { createHeadlessOnBeforeRequest } from "./request.js";
@@ -60,5 +61,32 @@ describe("headless request hook", () => {
     expect(postScope.isDone()).toBe(true);
     expect(deniedScope.isDone()).toBe(true);
     expect(retryScope.isDone()).toBe(true);
+  });
+
+  it("returns a 403 for a logs GET without a prior POST after one request", async () => {
+    const logsPath = `/v2/stacks/${stackId}/services/${serviceId}/logs`;
+    let requests = 0;
+    nock("https://api.mittwald.de")
+      .get(logsPath)
+      .times(2)
+      .reply(() => {
+        requests += 1;
+        return [403, { message: "placeholder access denied" }];
+      });
+    const client = createApiClient({
+      token: "placeholder-a",
+      userAgent: "headless-test",
+    });
+
+    const error = await client.container
+      .getServiceLogs(
+        { stackId, serviceId },
+        { onBeforeRequest: createHeadlessOnBeforeRequest(client, config) },
+      )
+      .catch((err: unknown) => err);
+
+    expect(error).toBeInstanceOf(Error);
+    expect((error as AxiosError).response?.status).toBe(403);
+    expect(requests).toBe(1);
   });
 });
