@@ -1,7 +1,4 @@
-import { afterAll } from "@jest/globals";
 import nock from "nock";
 
-// nock patches Node's shared http module per test file, so restore it centrally after each file.
-afterAll(() => {
-  nock.restore();
-});
+// jest-circus skips afterAll in files whose tests are all skipped, so restore nock from the test environment teardown.
+globalThis.__restoreNock = () => nock.restore();
