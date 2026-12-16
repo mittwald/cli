@@ -74,6 +74,15 @@ function readOperation(request: unknown): HeadlessOperation {
   throw new Error("Request has no operation descriptor");
 }
 
+function isThenable(value: unknown): value is PromiseLike<unknown> {
+  return (
+    value !== null &&
+    (typeof value === "object" || typeof value === "function") &&
+    "then" in value &&
+    typeof value.then === "function"
+  );
+}
+
 type HeadlessCommandInstance = {
   init(): Promise<void>;
   headlessResult(): Promise<unknown>;
@@ -244,7 +253,11 @@ export async function invokeCommand(
   if (opts.onRequest !== undefined) {
     const onRequest = opts.onRequest;
     client.defaultRequestOptions.onBeforeRequest = (request) => {
-      onRequest(readOperation(request));
+      const result: unknown = onRequest(readOperation(request));
+      if (isThenable(result)) {
+        Promise.resolve(result).catch(() => {});
+        throw new Error("onRequest must be synchronous");
+      }
     };
   }
   const signal = opts.signal;

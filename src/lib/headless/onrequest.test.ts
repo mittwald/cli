@@ -14,6 +14,7 @@ import axios from "axios";
 import type { AxiosAdapter, AxiosResponse } from "@mittwald/api-client-commons";
 import * as http2 from "node:http2";
 import type { AddressInfo } from "node:net";
+import { setTimeout as delay } from "node:timers/promises";
 import nock from "nock";
 import type { HeadlessOperation } from "../../api/headless.js";
 import { invokeCommand, listHeadlessCommands } from "./headless.js";
@@ -114,6 +115,34 @@ describe("headless onRequest hook", () => {
     nock.enableNetConnect();
   });
 
+  async function expectAsyncOnRequestRejected(
+    onRequest: (operation: HeadlessOperation) => void,
+  ): Promise<void> {
+    const scope = nock("https://api.mittwald.de")
+      .get("/v2/projects")
+      .reply(200, []);
+    const unhandled: unknown[] = [];
+    const onUnhandled = (reason: unknown): void => {
+      unhandled.push(reason);
+    };
+    process.on("unhandledRejection", onUnhandled);
+    try {
+      const error = await invokeCommand("project:list", [], {
+        ...headlessOptions,
+        onRequest,
+      }).catch((err: unknown) => err);
+
+      await delay(0);
+
+      expect(error).toBeInstanceOf(Error);
+      expect(error).toHaveProperty("message", "onRequest must be synchronous");
+      expect(scope.isDone()).toBe(false);
+      expect(unhandled).toEqual([]);
+    } finally {
+      process.off("unhandledRejection", onUnhandled);
+    }
+  }
+
   it("reports the operations of app:list in order", async () => {
     const installation = {
       id: "8a91a2b3-4444-4abc-9def-0123456789ab",
@@ -212,6 +241,18 @@ describe("headless onRequest hook", () => {
         path: "/v2/projects",
       },
     ]);
+  });
+
+  it("rejects a promise-returning onRequest callback that resolves", async () => {
+    await expectAsyncOnRequestRejected(async () => {
+      await delay(0);
+    });
+  });
+
+  it("rejects a promise-returning onRequest callback that rejects", async () => {
+    await expectAsyncOnRequestRejected(async () => {
+      throw new Error("placeholder-async-onrequest-error");
+    });
   });
 
   it("stops container:logs when onRequest throws on the logs operation", async () => {
