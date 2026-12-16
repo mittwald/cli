@@ -112,20 +112,29 @@ export default class Show extends ExtendedBaseCommand<typeof Show> {
   static description = "Show a conversation and message history";
   static args = { ...conversationArgs };
 
+  public async headlessResult(): Promise<unknown> {
+    const conversationId = await this.resolveConversationId();
+    return this.loadConversationWithMessages(conversationId);
+  }
+
   public async run(): Promise<void> {
-    const conversationId = await withConversationId(
-      this.apiClient,
-      Show,
-      this.flags,
-      this.args,
-      this.config,
-    );
+    const conversationId = await this.resolveConversationId();
 
     const [conversation, responseItems] =
       await this.loadConversationWithMessages(conversationId);
 
     printConversationMetadata(conversation);
     await printConversationMessages(responseItems);
+  }
+
+  private async resolveConversationId(): Promise<string> {
+    return withConversationId(
+      this.apiClient,
+      Show,
+      this.flags,
+      this.args,
+      this.config,
+    );
   }
 
   private async loadConversationWithMessages(

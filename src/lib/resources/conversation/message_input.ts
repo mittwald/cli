@@ -1,7 +1,9 @@
-import { Flags } from "@oclif/core";
+import { Config, Flags } from "@oclif/core";
 import * as fs from "fs";
 import * as cp from "child_process";
 import tempfile from "tempfile";
+import { isHeadlessConfig } from "../../headless/config.js";
+import { HeadlessInteractionError } from "../../../rendering/process/process_headless.js";
 
 export const messageFlags = {
   message: Flags.string({
@@ -21,13 +23,22 @@ export const messageFlags = {
   }),
 };
 
-export async function retrieveMessage(flags: {
-  message?: string;
-  "message-from"?: string;
-  editor: string;
-}): Promise<string | undefined> {
+export async function retrieveMessage(
+  flags: {
+    message?: string;
+    "message-from"?: string;
+    editor: string;
+  },
+  config?: Config,
+): Promise<string | undefined> {
   if (flags.message) {
     return flags.message;
+  }
+
+  if (config !== undefined && isHeadlessConfig(config)) {
+    throw new HeadlessInteractionError(
+      "Command needs a message: pass --message when running headless",
+    );
   }
 
   if (flags["message-from"]) {

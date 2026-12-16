@@ -17,23 +17,39 @@ export default class AppVersions extends BaseCommand {
     }),
   };
 
+  public async headlessResult(): Promise<unknown> {
+    const { args } = await this.parse(AppVersions);
+    return this.loadVersions(args.app);
+  }
+
   async run(): Promise<void> {
     const { args } = await this.parse(AppVersions);
+    const apps = await this.loadVersions(args.app);
 
-    const appUuidsToGetVersionsFor = args.app
-      ? [await this.getApp(this.apiClient, args.app)]
-      : await this.getAllApps(this.apiClient);
-
-    for (const appUuid of appUuidsToGetVersionsFor) {
-      console.log(
-        `Available ${await getAppNameFromUuid(
-          this.apiClient,
-          appUuid,
-        )} Versions:`,
-      );
-      await this.outputVersionsForAppUuid(this.apiClient, appUuid);
+    for (const { appName, versions } of apps) {
+      console.log(`Available ${appName} Versions:`);
+      for (const version of versions) {
+        console.log(version);
+      }
       console.log("");
     }
+  }
+
+  private async loadVersions(app?: string) {
+    const appUuidsToGetVersionsFor = app
+      ? [await this.getApp(this.apiClient, app)]
+      : await this.getAllApps(this.apiClient);
+
+    const apps = [];
+    for (const appUuid of appUuidsToGetVersionsFor) {
+      apps.push({
+        appId: appUuid,
+        appName: await getAppNameFromUuid(this.apiClient, appUuid),
+        versions: await this.getVersionsForAppUuid(this.apiClient, appUuid),
+      });
+    }
+
+    return apps;
   }
 
   protected async getApp(
@@ -54,16 +70,14 @@ export default class AppVersions extends BaseCommand {
     return apps.data.map((app) => app.id);
   }
 
-  protected async outputVersionsForAppUuid(
+  private async getVersionsForAppUuid(
     apiClient: MittwaldAPIV2Client,
     appUuid: string,
-  ): Promise<void> {
+  ): Promise<string[]> {
     const versions = await apiClient.app.listAppversions({
       appId: appUuid,
     });
     assertStatus(versions, 200);
-    for (const version of versions.data) {
-      console.log(version.externalVersion);
-    }
+    return versions.data.map((version) => version.externalVersion);
   }
 }

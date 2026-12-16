@@ -35,36 +35,68 @@ export default class Create extends BaseCommand {
     return category.categoryId;
   }
 
-  public async run(): Promise<void> {
-    const { flags } = await this.parse(Create);
-
-    const messageContent = await retrieveMessage(flags);
-    const categoryId = await this.getCategoryId(flags.category);
-
-    ux.action.start("creating conversation");
-
+  private async createConversation(
+    title: string,
+    categoryId: string,
+  ): Promise<string> {
     const conversationResponse =
       await this.apiClient.conversation.createConversation({
         data: {
-          title: flags.title,
+          title,
           categoryId,
         },
       });
 
     assertStatus(conversationResponse, 201);
 
-    ux.action.stop();
+    return conversationResponse.data.conversationId;
+  }
 
-    const conversationId = conversationResponse.data.conversationId;
-
-    ux.action.start(`saving message for ${conversationId}`);
-
+  private async saveMessage(
+    conversationId: string,
+    messageContent: string | undefined,
+  ): Promise<{ conversationId: string; messageId: string }> {
     const response = await this.apiClient.conversation.createMessage({
       conversationId,
       data: { messageContent },
     });
 
     assertStatus(response, 201);
+
+    return response.data;
+  }
+
+  public async headlessResult(): Promise<unknown> {
+    const { flags } = await this.parse(Create);
+
+    const messageContent = await retrieveMessage(flags, this.config);
+    const categoryId = await this.getCategoryId(flags.category);
+    const conversationId = await this.createConversation(
+      flags.title,
+      categoryId,
+    );
+
+    return this.saveMessage(conversationId, messageContent);
+  }
+
+  public async run(): Promise<void> {
+    const { flags } = await this.parse(Create);
+
+    const messageContent = await retrieveMessage(flags, this.config);
+    const categoryId = await this.getCategoryId(flags.category);
+
+    ux.action.start("creating conversation");
+
+    const conversationId = await this.createConversation(
+      flags.title,
+      categoryId,
+    );
+
+    ux.action.stop();
+
+    ux.action.start(`saving message for ${conversationId}`);
+
+    await this.saveMessage(conversationId, messageContent);
 
     ux.action.stop();
   }

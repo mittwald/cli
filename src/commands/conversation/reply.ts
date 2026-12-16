@@ -20,19 +20,39 @@ export default class Reply extends ExtendedBaseCommand<typeof Reply> {
     ...messageFlags,
   };
 
+  public async headlessResult(): Promise<unknown> {
+    const conversationId = await this.resolveConversationId();
+    const messageContent = await retrieveMessage(this.flags, this.config);
+
+    return this.sendMessage(conversationId, messageContent);
+  }
+
   public async run(): Promise<void> {
-    const conversationId = await withConversationId(
+    const conversationId = await this.resolveConversationId();
+
+    const messageContent = await retrieveMessage(this.flags, this.config);
+
+    ux.action.start(`replying to ${conversationId}`);
+
+    await this.sendMessage(conversationId, messageContent);
+
+    ux.action.stop();
+  }
+
+  private async resolveConversationId(): Promise<string> {
+    return withConversationId(
       this.apiClient,
       Reply,
       this.flags,
       this.args,
       this.config,
     );
+  }
 
-    const messageContent = await retrieveMessage(this.flags);
-
-    ux.action.start(`replying to ${conversationId}`);
-
+  private async sendMessage(
+    conversationId: string,
+    messageContent: string | undefined,
+  ): Promise<{ conversationId: string; messageId: string }> {
     const response = await this.apiClient.conversation.createMessage({
       conversationId,
       data: { messageContent },
@@ -40,6 +60,6 @@ export default class Reply extends ExtendedBaseCommand<typeof Reply> {
 
     assertStatus(response, 201);
 
-    ux.action.stop();
+    return response.data;
   }
 }

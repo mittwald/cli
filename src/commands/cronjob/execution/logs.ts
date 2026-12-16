@@ -35,13 +35,28 @@ export class Logs extends BaseCommand {
     }),
   };
 
+  public async headlessResult(): Promise<unknown> {
+    const { args } = await this.parse(Logs);
+    return this.loadLogs(args["cronjob-id"], args["execution-id"]);
+  }
+
   public async run(): Promise<void> {
     const { flags, args } = await this.parse(Logs);
 
-    const cronjobId = args["cronjob-id"];
-    const executionId = args["execution-id"];
     const usePager = process.stdin.isTTY && !flags["no-pager"];
+    const logs = await this.loadLogs(args["cronjob-id"], args["execution-id"]);
 
+    if (usePager) {
+      printToPager(logs);
+    } else {
+      this.log(logs);
+    }
+  }
+
+  private async loadLogs(
+    cronjobId: string,
+    executionId: string,
+  ): Promise<string> {
     const cronJob = await this.apiClient.cronjob.getCronjob({
       cronjobId,
     });
@@ -64,10 +79,6 @@ export class Logs extends BaseCommand {
     });
     assertStatus(response, 200);
 
-    if (usePager) {
-      printToPager(response.data);
-    } else {
-      this.log(response.data);
-    }
+    return response.data;
   }
 }
