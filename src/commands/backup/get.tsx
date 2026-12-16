@@ -20,27 +20,11 @@ export default class Get extends RenderBaseCommand<typeof Get> {
   static deprecateAliases = true;
 
   public async headlessResult(): Promise<BackupProjectBackup> {
-    const backupId = await withBackupId(
-      this.apiClient,
-      Get,
-      this.flags,
-      this.args,
-      this.config,
-    );
-    return getProjectBackup(this.apiClient, backupId);
+    return this.loadProjectBackup();
   }
 
   protected render(): ReactNode {
-    const projectBackup = usePromise(async () => {
-      const backupId = await withBackupId(
-        this.apiClient,
-        Get,
-        this.flags,
-        this.args,
-        this.config,
-      );
-      return getProjectBackup(this.apiClient, backupId);
-    }, []);
+    const projectBackup = usePromise(() => this.loadProjectBackup(), []);
 
     if (this.flags.output === "json") {
       return <RenderJson name="projectBackup" data={projectBackup} />;
@@ -51,5 +35,16 @@ export default class Get extends RenderBaseCommand<typeof Get> {
         <ProjectBackupDetails projectBackup={projectBackup} />
       </Box>
     );
+  }
+
+  private async loadProjectBackup(): Promise<BackupProjectBackup> {
+    const backupId = await withBackupId(
+      this.apiClient,
+      Get,
+      this.flags,
+      this.args,
+      this.config,
+    );
+    return getProjectBackup(this.apiClient, backupId);
   }
 }

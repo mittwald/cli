@@ -1,10 +1,30 @@
-import { Flags } from "@oclif/core";
+import { Flags, Interfaces } from "@oclif/core";
 import { getTokenFilename, readApiToken } from "../auth/token.js";
 import { CoreBaseCommand } from "./CoreBaseCommand.js";
 import { createApiClient } from "../apiutil/createApiClient.js";
 import { configureAxiosBaseURL } from "../apiutil/api_baseurl.js";
 import NoTokenFoundError from "../error/NoTokenFoundError.js";
 import { isHeadlessConfig } from "../headless/config.js";
+
+function withoutEnvFlags<T extends Record<string, unknown>>(
+  flags: T | undefined,
+): T | undefined {
+  if (flags === undefined) {
+    return undefined;
+  }
+
+  return Object.fromEntries(
+    Object.entries(flags).map(([name, flag]) => {
+      if (typeof flag !== "object" || flag === null || !("env" in flag)) {
+        return [name, flag];
+      }
+
+      const copy = { ...(flag as Record<string, unknown>) };
+      delete copy.env;
+      return [name, copy];
+    }),
+  ) as T;
+}
 
 /** Base command class for authenticated commands that includes the --token flag. */
 export abstract class BaseCommand extends CoreBaseCommand {
@@ -16,6 +36,29 @@ export abstract class BaseCommand extends CoreBaseCommand {
       helpGroup: "AUTHENTICATION",
     }),
   };
+
+  protected override async parse<
+    F extends Record<string, unknown>,
+    B extends Record<string, unknown>,
+    A extends Record<string, unknown>,
+  >(
+    options?: Interfaces.Input<F, B, A>,
+    argv?: string[],
+  ): Promise<Interfaces.ParserOutput<F, B, A>> {
+    if (!isHeadlessConfig(this.config)) {
+      return super.parse(options, argv);
+    }
+
+    const input = (options ?? this.ctor) as Interfaces.Input<F, B, A>;
+    return super.parse(
+      {
+        ...input,
+        flags: withoutEnvFlags(input.flags),
+        baseFlags: withoutEnvFlags(input.baseFlags),
+      },
+      argv,
+    );
+  }
 
   public async init(): Promise<void> {
     const injected = this.apiClient !== undefined;

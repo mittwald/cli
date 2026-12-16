@@ -66,8 +66,9 @@ file or stdin message input) is rejected with `HeadlessInteractionError`; pass
 flags instead. Headless takes the API token and user agent from the caller,
 ignores the `--token` flag, the token file, `MITTWALD_API_TOKEN`,
 `MITTWALD_API_BASE_URL` and the context (context files and the working
-directory), and reads the environment only once per process when command
-metadata is loaded and by axios for HTTP proxy settings.
+directory), reads the environment only once per process when command metadata is
+loaded and by axios for HTTP proxy settings, and never fills flags from
+environment variables.
 
 ```typescript
 import { ExecRenderBaseCommand } from "@mittwald/cli";

@@ -174,6 +174,24 @@ describe("container:logs", () => {
     }
   });
 
+  it("rejects when the logs endpoint cannot be reached", async () => {
+    const server = await startLogsServer(() => undefined);
+    const closedBaseURL = server.baseURL;
+    await server.close();
+    logsConnectTarget = closedBaseURL;
+    try {
+      await expect(
+        invokeCommand(
+          "container:logs",
+          [serviceId, "--project-id", projectId],
+          headlessOptions,
+        ),
+      ).rejects.toThrow(/ECONNREFUSED/);
+    } finally {
+      logsConnectTarget = undefined;
+    }
+  });
+
   it("rejects when the logs endpoint responds with 404", async () => {
     const server = await startLogsServer((stream) => {
       stream.respond({ ":status": 404 });

@@ -182,6 +182,7 @@ export class Logs extends BaseCommand {
       },
       {
         onBeforeRequest: (request) => {
+          this.apiClient.defaultRequestOptions.onBeforeRequest?.(request);
           request.requestConfig.adapter = http2Adapter;
           request.requestConfig.transformResponse = [(data) => data];
         },

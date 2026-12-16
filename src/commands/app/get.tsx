@@ -18,15 +18,11 @@ export default class Get extends RenderBaseCommand<typeof Get> {
   static args = { ...appInstallationArgs };
 
   public async headlessResult(): Promise<AppAppInstallation> {
-    const appInstallationId = await this.withAppInstallationId(Get);
-    return getAppInstallationFromUuid(this.apiClient, appInstallationId);
+    return this.loadAppInstallation();
   }
 
   protected render(): ReactNode {
-    const appInstallation = usePromise(async () => {
-      const appInstallationId = await this.withAppInstallationId(Get);
-      return getAppInstallationFromUuid(this.apiClient, appInstallationId);
-    }, []);
+    const appInstallation = usePromise(() => this.loadAppInstallation(), []);
 
     if (this.flags.output === "json") {
       return <RenderJson name="appInstallation" data={appInstallation} />;
@@ -40,5 +36,10 @@ export default class Get extends RenderBaseCommand<typeof Get> {
     return (
       <AppInstallationDetails appInstallation={appInstallation} app={app} />
     );
+  }
+
+  private async loadAppInstallation(): Promise<AppAppInstallation> {
+    const appInstallationId = await this.withAppInstallationId(Get);
+    return getAppInstallationFromUuid(this.apiClient, appInstallationId);
   }
 }

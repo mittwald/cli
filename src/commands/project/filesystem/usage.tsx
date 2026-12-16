@@ -33,16 +33,12 @@ export class Usage extends RenderBaseCommand<typeof Usage> {
   static args = { ...projectArgs };
 
   public async headlessResult(): Promise<ProjectFilesystemUsagesDisk> {
-    const projectId = await this.withProjectId(Usage);
-    const project = await getProject(this.apiClient, projectId);
+    const project = await this.loadProject();
     return getProjectDiskUsage(this.apiClient, project);
   }
 
   protected render(): ReactNode {
-    const project = usePromise(async () => {
-      const projectId = await this.withProjectId(Usage);
-      return getProject(this.apiClient, projectId);
-    }, []);
+    const project = usePromise(() => this.loadProject(), []);
     const projectDiskUsage = usePromise(
       (p: ProjectProject) => getProjectDiskUsage(this.apiClient, p),
       [project],
@@ -123,5 +119,10 @@ export class Usage extends RenderBaseCommand<typeof Usage> {
         </Note>
       </Box>
     );
+  }
+
+  private async loadProject(): Promise<ProjectProject> {
+    const projectId = await this.withProjectId(Usage);
+    return getProject(this.apiClient, projectId);
   }
 }

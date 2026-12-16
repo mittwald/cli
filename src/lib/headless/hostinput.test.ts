@@ -2,6 +2,8 @@
 import "../../commands/container/run.js";
 import "../../commands/container/update.js";
 import "../../commands/database/mysql/create.js";
+import "../../commands/stack/create.js";
+import "../../commands/stack/template/install.js";
 import {
   afterEach,
   beforeAll,
@@ -99,6 +101,156 @@ describe("headless host input", () => {
     }
   });
 
+  it("rejects a bare --env entry before any API request", async () => {
+    const original = process.env.HOSTINPUT_KEY;
+    process.env.HOSTINPUT_KEY = "placeholder-value";
+    const servicesScope = nock("https://api.mittwald.de")
+      .get(`/v2/projects/${projectId}/services`)
+      .reply(200, []);
+    try {
+      const error = await invokeCommand(
+        "container:update",
+        ["c-abc123", "--project-id", projectId, "--env", "HOSTINPUT_KEY"],
+        headlessOptions,
+      ).catch((err: unknown) => err);
+
+      expect(error).toBeInstanceOf(HeadlessInteractionError);
+      expect((error as Error).message).toContain("--env");
+      expect(servicesScope.isDone()).toBe(false);
+    } finally {
+      if (original === undefined) {
+        delete process.env.HOSTINPUT_KEY;
+      } else {
+        process.env.HOSTINPUT_KEY = original;
+      }
+    }
+  });
+
+  it("rejects a bare --input entry for stack:create before fetching the template", async () => {
+    const original = process.env.HOSTINPUT_KEY;
+    process.env.HOSTINPUT_KEY = "placeholder-value";
+    nock("https://api.mittwald.de")
+      .get(`/v2/projects/${projectId}`)
+      .reply(200, { id: projectId });
+    const templateScope = nock("https://api.mittwald.de")
+      .get("/v2/container-templates/tpl-abc123")
+      .reply(200, { userInputs: [] });
+    try {
+      const error = await invokeCommand(
+        "stack:create",
+        [
+          "--project-id",
+          projectId,
+          "--description",
+          "x",
+          "--from-template",
+          "tpl-abc123",
+          "--input",
+          "HOSTINPUT_KEY",
+        ],
+        headlessOptions,
+      ).catch((err: unknown) => err);
+
+      expect(error).toBeInstanceOf(HeadlessInteractionError);
+      expect((error as Error).message).toContain("--input");
+      expect(templateScope.isDone()).toBe(false);
+    } finally {
+      if (original === undefined) {
+        delete process.env.HOSTINPUT_KEY;
+      } else {
+        process.env.HOSTINPUT_KEY = original;
+      }
+    }
+  });
+
+  it("accepts --input KEY=value for stack:create", async () => {
+    nock("https://api.mittwald.de")
+      .get(`/v2/projects/${projectId}`)
+      .reply(200, { id: projectId });
+    nock("https://api.mittwald.de")
+      .get("/v2/container-templates/tpl-abc123")
+      .reply(200, { userInputs: [{ name: "KEY", required: false }] });
+    const createScope = nock("https://api.mittwald.de")
+      .post(`/v2/projects/${projectId}/stacks`, {
+        description: "x",
+        templateConfig: {
+          templateId: "tpl-abc123",
+          userInputs: [{ name: "KEY", value: "value" }],
+        },
+      })
+      .reply(201, { id: stackId });
+
+    const result = await invokeCommand(
+      "stack:create",
+      [
+        "--project-id",
+        projectId,
+        "--description",
+        "x",
+        "--from-template",
+        "tpl-abc123",
+        "--input",
+        "KEY=value",
+      ],
+      headlessOptions,
+    );
+
+    expect(result).toEqual({ stackId });
+    expect(createScope.isDone()).toBe(true);
+  });
+
+  it("rejects a bare --input entry for stack:template:install before any API request", async () => {
+    const original = process.env.HOSTINPUT_KEY;
+    process.env.HOSTINPUT_KEY = "placeholder-value";
+    const templateScope = nock("https://api.mittwald.de")
+      .get("/v2/container-templates/tpl-abc123")
+      .reply(200, { name: { en: "Test" }, type: "component" });
+    try {
+      const error = await invokeCommand(
+        "stack:template:install",
+        ["tpl-abc123", "--stack-id", stackId, "--input", "HOSTINPUT_KEY"],
+        headlessOptions,
+      ).catch((err: unknown) => err);
+
+      expect(error).toBeInstanceOf(HeadlessInteractionError);
+      expect((error as Error).message).toContain("--input");
+      expect(templateScope.isDone()).toBe(false);
+    } finally {
+      if (original === undefined) {
+        delete process.env.HOSTINPUT_KEY;
+      } else {
+        process.env.HOSTINPUT_KEY = original;
+      }
+    }
+  });
+
+  it("accepts --input KEY=value for stack:template:install", async () => {
+    nock("https://api.mittwald.de")
+      .get("/v2/container-templates/tpl-abc123")
+      .reply(200, {
+        name: { en: "Test" },
+        type: "component",
+        userInputs: [{ name: "KEY", required: false }],
+      });
+    const installScope = nock("https://api.mittwald.de")
+      .post(`/v2/stacks/${stackId}/actions/add-template-component`, {
+        templateConfig: {
+          templateId: "tpl-abc123",
+          userInputs: [{ name: "KEY", value: "value" }],
+        },
+      })
+      .reply(200, {});
+
+    const result = await invokeCommand(
+      "stack:template:install",
+      ["tpl-abc123", "--stack-id", stackId, "--input", "KEY=value"],
+      headlessOptions,
+    );
+
+    expect(result).toEqual({ stackId, templateId: "tpl-abc123" });
+    expect(installScope.isDone()).toBe(true);
+  });
+
   it("rejects updating a container from env files", async () => {
     const tempDir = await mkdtemp(join(tmpdir(), "mw-headless-hostinput-"));
     const envFile = join(tempDir, "container.env");
@@ -118,6 +270,9 @@ describe("headless host input", () => {
   });
 
   it("rejects the MYSQL_PWD fallback", async () => {
+    nock("https://api.mittwald.de")
+      .get(`/v2/projects/${projectId}`)
+      .reply(200, { id: projectId });
     const original = process.env.MYSQL_PWD;
     process.env.MYSQL_PWD = "placeholder-mysql-pwd";
     try {
@@ -128,7 +283,7 @@ describe("headless host input", () => {
       ).catch((err: unknown) => err);
 
       expect(error).toBeInstanceOf(HeadlessInteractionError);
-      expect((error as Error).message).toContain("--user-password");
+      expect((error as Error).message).toContain("password");
     } finally {
       if (original === undefined) {
         delete process.env.MYSQL_PWD;

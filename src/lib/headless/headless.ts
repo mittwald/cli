@@ -1,6 +1,6 @@
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { Command, Config, Errors } from "@oclif/core";
+import { Command, Config } from "@oclif/core";
 import type { MittwaldAPIV2Client } from "@mittwald/api-client";
 import { createApiClient } from "../apiutil/createApiClient.js";
 import { markHeadlessConfig } from "./config.js";
@@ -33,11 +33,46 @@ export type HeadlessCommand = {
   args: Record<string, HeadlessArg>;
 };
 
+export type HeadlessOperation = {
+  operationId: string;
+  method: string;
+  path: string;
+};
+
 export type HeadlessInvokeOptions = {
   token: string;
   userAgent: string;
   signal?: AbortSignal;
+  onRequest?: (operation: HeadlessOperation) => void;
 };
+
+function readOperation(request: unknown): HeadlessOperation {
+  if (
+    typeof request === "object" &&
+    request !== null &&
+    "operationDescriptor" in request
+  ) {
+    const descriptor = request.operationDescriptor;
+    if (
+      typeof descriptor === "object" &&
+      descriptor !== null &&
+      "operationId" in descriptor &&
+      typeof descriptor.operationId === "string" &&
+      "method" in descriptor &&
+      typeof descriptor.method === "string" &&
+      "path" in descriptor &&
+      typeof descriptor.path === "string"
+    ) {
+      return {
+        operationId: descriptor.operationId,
+        method: descriptor.method,
+        path: descriptor.path,
+      };
+    }
+  }
+
+  throw new Error("Request has no operation descriptor");
+}
 
 type HeadlessCommandInstance = {
   init(): Promise<void>;
@@ -138,6 +173,8 @@ const headlessIgnoredFlags: Record<string, true> = {
   "no-relative-dates": true,
   "csv-separator": true,
   quiet: true,
+  "message-from": true,
+  editor: true,
 };
 
 export async function listHeadlessCommands(): Promise<HeadlessCommand[]> {
@@ -204,6 +241,12 @@ export async function invokeCommand(
     token: opts.token,
     userAgent: opts.userAgent,
   });
+  if (opts.onRequest !== undefined) {
+    const onRequest = opts.onRequest;
+    client.defaultRequestOptions.onBeforeRequest = (request) => {
+      onRequest(readOperation(request));
+    };
+  }
   const signal = opts.signal;
   if (signal !== undefined) {
     client.axios.interceptors.request.use((requestConfig) => {
@@ -214,16 +257,6 @@ export async function invokeCommand(
 
   const command = new commandClass(argv, config);
   command.injectApiClient(client);
-  try {
-    await command.init();
-    return await command.headlessResult();
-  } catch (err) {
-    if (err instanceof Errors.ExitError) {
-      throw new Error(
-        `Command "${commandId}" failed with exit code ${err.oclif.exit ?? 1}`,
-        { cause: err },
-      );
-    }
-    throw err;
-  }
+  await command.init();
+  return await command.headlessResult();
 }

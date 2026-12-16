@@ -38,6 +38,38 @@ async function listCommandFiles(dir: string): Promise<string[]> {
   return files.sort();
 }
 
+const expectedExcludedCommandIds = [
+  "app:download",
+  "app:exec",
+  "app:open",
+  "app:ssh",
+  "app:upload",
+  "backup:download",
+  "container:cp",
+  "container:exec",
+  "container:port-forward",
+  "container:ssh",
+  "context:get",
+  "context:reset",
+  "context:set",
+  "database:mysql:dump",
+  "database:mysql:import",
+  "database:mysql:phpmyadmin",
+  "database:mysql:port-forward",
+  "database:mysql:shell",
+  "database:redis:shell",
+  "ddev:init",
+  "ddev:render-config",
+  "experimental:deploy",
+  "login:reset",
+  "login:status",
+  "login:token",
+  "project:ssh",
+  "stack:deploy",
+  "user:ssh-key:create",
+  "user:ssh-key:import",
+];
+
 type HeadlessCommandClass = typeof Command & {
   headless?: boolean;
 };
@@ -103,6 +135,15 @@ describe("headless coverage", () => {
       );
 
     expect(offenders).toEqual([]);
+  });
+
+  it("pins the excluded command ids", () => {
+    const excluded = checks
+      .filter((check) => check.excluded)
+      .map((check) => check.id)
+      .sort();
+
+    expect(excluded).toEqual(expectedExcludedCommandIds);
   });
 
   it("does not list or invoke excluded commands", async () => {
