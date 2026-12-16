@@ -15,6 +15,7 @@ import { AxiosError } from "@mittwald/api-client-commons";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 import nock from "nock";
 import { createApiClient } from "../apiutil/createApiClient.js";
 import { invokeCommand, listHeadlessCommands } from "./headless.js";
@@ -286,5 +287,42 @@ describe("headless isolation", () => {
 
     expect(result).toEqual(projects);
     expect(freshScope.isDone()).toBe(true);
+  });
+
+  it("cancels only the aborted invocation on a shared client", async () => {
+    const controllerA = new AbortController();
+    const controllerB = new AbortController();
+    const client = createApiClient({
+      token: "placeholder-a",
+      userAgent: "headless-test",
+    });
+    nock("https://api.mittwald.de")
+      .get("/v2/projects")
+      .times(3)
+      .delay(200)
+      .reply(200, projects);
+
+    const requestA = invokeCommand("project:list", [], {
+      apiClient: client,
+      signal: controllerA.signal,
+    });
+    const requestB = invokeCommand("project:list", [], {
+      apiClient: client,
+      signal: controllerB.signal,
+    });
+    const requestC = invokeCommand("project:list", [], {
+      apiClient: client,
+    });
+    await delay(50);
+    controllerA.abort();
+
+    const [resultA, resultB, resultC] = await Promise.allSettled([
+      requestA,
+      requestB,
+      requestC,
+    ]);
+    expect(resultA.status).toBe("rejected");
+    expect(resultB).toEqual({ status: "fulfilled", value: projects });
+    expect(resultC).toEqual({ status: "fulfilled", value: projects });
   });
 });

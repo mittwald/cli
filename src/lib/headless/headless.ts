@@ -52,6 +52,9 @@ export function loadCliConfig(): Promise<Config> {
     root: packageRoot,
     userPlugins: false,
     devPlugins: false,
+  }).catch((err: unknown) => {
+    configPromise = undefined;
+    throw err;
   });
   return configPromise;
 }
@@ -98,7 +101,10 @@ async function buildRegistry(): Promise<HeadlessRegistry> {
 let registryPromise: Promise<HeadlessRegistry> | undefined;
 
 function loadRegistry(): Promise<HeadlessRegistry> {
-  registryPromise ??= buildRegistry();
+  registryPromise ??= buildRegistry().catch((err: unknown) => {
+    registryPromise = undefined;
+    throw err;
+  });
   return registryPromise;
 }
 

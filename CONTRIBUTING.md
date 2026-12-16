@@ -55,7 +55,10 @@ rendering components from the following entry points:
 
 Headless runs only commands based on `ListBaseCommand` or `GetBaseCommand` and
 returns what `--output json` prints. It takes the API client from the caller and
-reads no token, environment, context or working directory.
+ignores the `--token` flag, the token file, `MITTWALD_API_TOKEN`,
+`MITTWALD_API_BASE_URL` and the context (context files and the working
+directory). The environment is still read once per process when the command
+metadata is loaded, and by axios for HTTP proxy settings.
 
 ```typescript
 import { ExecRenderBaseCommand } from "@mittwald/cli";

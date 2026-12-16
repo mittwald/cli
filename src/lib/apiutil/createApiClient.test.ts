@@ -43,4 +43,23 @@ describe("createApiClient", () => {
     expect(response.status).toBe(200);
     expect(scope.isDone()).toBe(true);
   });
+
+  it("retries a failed GET request", async () => {
+    const failedScope = nock("https://api.mittwald.de")
+      .get("/v2/projects")
+      .reply(503);
+    const retryScope = nock("https://api.mittwald.de")
+      .get("/v2/projects")
+      .reply(200, []);
+    const client = createApiClient({
+      token: "placeholder-a",
+      userAgent: "headless-test/1.0",
+    });
+
+    const response = await client.project.listProjects();
+
+    expect(response.status).toBe(200);
+    expect(failedScope.isDone()).toBe(true);
+    expect(retryScope.isDone()).toBe(true);
+  });
 });
