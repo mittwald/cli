@@ -6,7 +6,7 @@ import {
   OpenAPIOperation,
   Request,
 } from "@mittwald/api-client-commons";
-import { defaultRetryCondition } from "../apiutil/api_retry.js";
+import { getRetryCondition } from "../apiutil/api_retry.js";
 import { HEADLESS_MAX_CONTENT_LENGTH, isHeadlessConfig } from "./config.js";
 
 function isMaxContentLengthError(error: AxiosError): boolean {
@@ -25,6 +25,7 @@ export function createHeadlessOnBeforeRequest(
   config: Config,
   configure?: (requestConfig: AxiosRequestConfig) => void,
 ): HeadlessOnBeforeRequest {
+  const retryCondition = getRetryCondition(apiClient.axios);
   return (request) => {
     apiClient.defaultRequestOptions.onBeforeRequest?.(
       request as Request<OpenAPIOperation>,
@@ -33,7 +34,7 @@ export function createHeadlessOnBeforeRequest(
       request.requestConfig.maxContentLength = HEADLESS_MAX_CONTENT_LENGTH;
       request.requestConfig["axios-retry"] = {
         retryCondition: (error) =>
-          !isMaxContentLengthError(error) && defaultRetryCondition(error),
+          !isMaxContentLengthError(error) && retryCondition(error),
       };
     }
     configure?.(request.requestConfig);
