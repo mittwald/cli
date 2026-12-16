@@ -2,6 +2,7 @@ import { makeProcessRenderer } from "../../../rendering/process/process_flags.js
 import { OutputFlags } from "@oclif/core/interfaces";
 import { withProjectId } from "../project/flags.js";
 import {
+  assertHeadlessAdminFlags,
   autofillFlags,
   AvailableFlagName,
   provideSupportedFlags,
@@ -90,6 +91,12 @@ export class AppInstaller<TFlagName extends AvailableFlagName> {
     flags: OutputFlags<RelevantFlagInput<(TFlagName | ImplicitDefaultFlag)[]>>,
     config: Config,
   ): Promise<AppInstallationResult> {
+    assertHeadlessAdminFlags(
+      this.appSupportedFlags,
+      flags as Partial<Record<AvailableFlagName, unknown>>,
+      config,
+    );
+
     const process = makeProcessRenderer(
       flags,
       `Installing ${this.appName}`,
@@ -111,6 +118,7 @@ export class AppInstaller<TFlagName extends AvailableFlagName> {
       projectId,
       this.appName,
       this.defaultFlagValues,
+      config,
     );
 
     const appVersion: AppVersion = await normalizeToAppVersionUuid(

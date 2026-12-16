@@ -62,6 +62,22 @@ export default class Install extends ExecRenderBaseCommand<
       return response.data;
     });
 
+    if (!consent) {
+      p.addInfo(
+        `This extension requires access to the following scopes: ${ext.scopes.join(", ")}. Please confirm your consent, or run the command with the --consent flag.`,
+      );
+      const consentedInteractively = await p.addConfirmation(
+        "Consent to requested scopes?",
+        "--consent",
+      );
+
+      if (!consentedInteractively) {
+        throw new Error(
+          "Consent was not given; skipping extension installation",
+        );
+      }
+    }
+
     const ctx = new Context(this.apiClient, this.config);
 
     if (orgId !== undefined) {
@@ -72,21 +88,6 @@ export default class Install extends ExecRenderBaseCommand<
     if (projectId !== undefined) {
       const normalizer = contextIDNormalizers["project-id"]!;
       projectId = await normalizer(this.apiClient, projectId, ctx);
-    }
-
-    if (!consent) {
-      p.addInfo(
-        `This extension requires access to the following scopes: ${ext.scopes.join(", ")}. Please confirm your consent, or run the command with the --consent flag.`,
-      );
-      const consentedInteractively = await p.addConfirmation(
-        "Consent to requested scopes?",
-      );
-
-      if (!consentedInteractively) {
-        throw new Error(
-          "Consent was not given; skipping extension installation",
-        );
-      }
     }
 
     const result = await p.runStep("installing extension", async () => {

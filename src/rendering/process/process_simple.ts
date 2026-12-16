@@ -91,7 +91,10 @@ export class SimpleProcessRenderer implements ProcessRenderer {
     this.output.write(`Info: ${titleText}\n`);
   }
 
-  public async addConfirmation(question: string): Promise<boolean> {
+  public async addConfirmation(
+    question: string,
+    _replacedBy?: string,
+  ): Promise<boolean> {
     this.start();
     const questionText = question;
 
@@ -100,7 +103,11 @@ export class SimpleProcessRenderer implements ProcessRenderer {
     return true;
   }
 
-  public async addInput(question: string, mask?: boolean): Promise<string> {
+  public async addInput(
+    question: string,
+    mask?: boolean,
+    _replacedBy?: string,
+  ): Promise<string> {
     this.start();
     const questionText = question;
     const maskText = mask ? " (masked)" : "";
@@ -118,6 +125,7 @@ export class SimpleProcessRenderer implements ProcessRenderer {
   public async addSelect<TVal>(
     question: string,
     options: { value: TVal; label: string }[],
+    _replacedBy?: string,
   ): Promise<TVal> {
     this.start();
     const questionText = question;

@@ -147,7 +147,11 @@ export class Create extends ExecRenderBaseCommand<typeof Create, Result> {
       return this.flags["user-password"];
     }
 
-    return await p.addInput("enter password for default user", true);
+    return await p.addInput(
+      "enter password for default user",
+      true,
+      "--user-password",
+    );
   }
 
   protected render({ databaseId }: Result): ReactNode {

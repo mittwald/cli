@@ -110,6 +110,10 @@ export class Create extends ExecRenderBaseCommand<typeof Create, Result> {
       return this.flags.password;
     }
 
-    return await process.addInput("enter registry password", true);
+    return await process.addInput(
+      "enter registry password",
+      true,
+      "--password",
+    );
   }
 }

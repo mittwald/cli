@@ -4,6 +4,7 @@ import { Args, Flags } from "@oclif/core";
 import { withContainerAndStackId } from "../../lib/resources/container/flags.js";
 import { projectFlags } from "../../lib/resources/project/flags.js";
 import { printToPager } from "../../lib/util/pager.js";
+import { isHeadlessConfig } from "../../lib/headless/config.js";
 import * as http2 from "node:http2";
 import {
   assertStatus,
@@ -78,21 +79,26 @@ export class Logs extends BaseCommand {
         const req = client.request(headers);
 
         const chunks: Buffer[] = [];
+        let receivedBytes = 0;
         let status = 200;
         const responseHeaders: Record<string, string | string[] | undefined> =
           {};
         let settled = false;
+        const maxContentLength = config.maxContentLength;
 
         function cleanup() {
           signal?.removeEventListener?.("abort", onAbort);
         }
 
-        function fail(err: unknown) {
+        function fail(err: unknown, closeStream = false) {
           if (settled) {
             return;
           }
           settled = true;
           cleanup();
+          if (closeStream) {
+            req.close(http2.constants.NGHTTP2_CANCEL);
+          }
           client.close();
           reject(err);
         }
@@ -119,7 +125,27 @@ export class Logs extends BaseCommand {
           }
         });
 
-        req.on("data", (chunk: Buffer) => chunks.push(chunk));
+        req.on("data", (chunk: Buffer) => {
+          if (settled) {
+            return;
+          }
+          receivedBytes += chunk.length;
+          if (
+            typeof maxContentLength === "number" &&
+            maxContentLength > -1 &&
+            receivedBytes > maxContentLength
+          ) {
+            fail(
+              new AxiosError(
+                `maxContentLength size of ${maxContentLength} exceeded`,
+                AxiosError.ERR_BAD_RESPONSE,
+              ),
+              true,
+            );
+            return;
+          }
+          chunks.push(chunk);
+        });
 
         // 'close' fires after all data is received, even on RST_STREAM
         req.on("close", () => {
@@ -183,6 +209,9 @@ export class Logs extends BaseCommand {
       {
         onBeforeRequest: (request) => {
           this.apiClient.defaultRequestOptions.onBeforeRequest?.(request);
+          if (isHeadlessConfig(this.config)) {
+            request.requestConfig.maxContentLength = 16 * 1024 * 1024;
+          }
           if (request.requestConfig.adapter === undefined) {
             request.requestConfig.adapter = http2Adapter;
             request.requestConfig.transformResponse = [(data) => data];

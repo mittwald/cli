@@ -33,6 +33,7 @@ export abstract class DeleteBaseCommand<
     if (!this.flags.force) {
       const confirmed = await process.addConfirmation(
         `confirm deletion of ${resourceName}`,
+        "--force",
       );
       if (!confirmed) {
         process.addInfo(`deletion of ${resourceName} was cancelled`);

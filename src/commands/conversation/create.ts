@@ -35,10 +35,13 @@ export default class Create extends BaseCommand {
     return category.categoryId;
   }
 
-  private async createConversation(
-    title: string,
-    categoryId: string,
-  ): Promise<string> {
+  private async createConversation({
+    title,
+    categoryId,
+  }: {
+    title: string;
+    categoryId: string;
+  }): Promise<string> {
     const conversationResponse =
       await this.apiClient.conversation.createConversation({
         data: {
@@ -71,10 +74,10 @@ export default class Create extends BaseCommand {
 
     const messageContent = await retrieveMessage(flags, this.config);
     const categoryId = await this.getCategoryId(flags.category);
-    const conversationId = await this.createConversation(
-      flags.title,
+    const conversationId = await this.createConversation({
+      title: flags.title,
       categoryId,
-    );
+    });
 
     return this.saveMessage(conversationId, messageContent);
   }
@@ -87,10 +90,10 @@ export default class Create extends BaseCommand {
 
     ux.action.start("creating conversation");
 
-    const conversationId = await this.createConversation(
-      flags.title,
+    const conversationId = await this.createConversation({
+      title: flags.title,
       categoryId,
-    );
+    });
 
     ux.action.stop();
 

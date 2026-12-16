@@ -114,11 +114,16 @@ export interface ProcessRenderer {
     fn: (() => Promise<TRes>) | Promise<TRes>,
   ): Promise<TRes>;
   addInfo(title: string): void;
-  addConfirmation(question: string): Promise<boolean>;
-  addInput(question: string, mask?: boolean): Promise<string>;
+  addConfirmation(question: string, replacedBy?: string): Promise<boolean>;
+  addInput(
+    question: string,
+    mask?: boolean,
+    replacedBy?: string,
+  ): Promise<string>;
   addSelect<TVal>(
     question: string,
     options: { value: TVal; label: string }[],
+    replacedBy?: string,
   ): Promise<TVal>;
   addCleanup(title: string, fn: () => Promise<unknown>): void;
 

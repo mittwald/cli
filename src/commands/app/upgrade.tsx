@@ -125,6 +125,7 @@ export class UpgradeApp extends ExecRenderBaseCommand<typeof UpgradeApp, void> {
     if (!this.flags.force) {
       const confirmed: boolean = await process.addConfirmation(
         `Confirm upgrading ${currentApp.name} ${currentAppVersion.externalVersion} (${currentAppInstallation.description}) to version ${targetAppVersion.externalVersion}`,
+        "--force",
       );
       if (!confirmed) {
         process.addInfo("Upgrade will not be triggered.");
@@ -172,6 +173,7 @@ export class UpgradeApp extends ExecRenderBaseCommand<typeof UpgradeApp, void> {
       if (!this.flags.force) {
         const confirmed: boolean = await process.addConfirmation(
           "Do you want to continue?",
+          "--force",
         );
         if (!confirmed) {
           process.addInfo("Upgrade will not be triggered.");
@@ -299,6 +301,7 @@ async function forceTargetVersionSelection(
         label: `${targetAppVersionCandidate.externalVersion}`,
       })),
     ],
+    "--target-version",
   );
 
   return await getAvailableTargetAppVersionFromExternalVersion(

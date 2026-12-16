@@ -15,6 +15,7 @@ import {
 import { Success } from "../../../rendering/react/components/Success.js";
 import { Value } from "../../../rendering/react/components/Value.js";
 import { OwnershipVerification } from "../../../rendering/react/components/Ingress/OwnershipVerification.js";
+import { isHeadlessConfig } from "../../../lib/headless/config.js";
 
 type IngressIngress = MittwaldAPIV2.Components.Schemas.IngressIngress;
 
@@ -83,6 +84,10 @@ export default class Verify extends ExecRenderBaseCommand<
     );
 
     if (!verified) {
+      if (isHeadlessConfig(this.config)) {
+        throw new Error(`The domain of ${ingress.hostname} is not verified.`);
+      }
+
       await p.complete(
         <Text>
           The domain of <Value>{ingress.hostname}</Value> is not verified.

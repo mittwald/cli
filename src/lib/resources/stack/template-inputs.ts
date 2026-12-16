@@ -88,6 +88,7 @@ export async function collectTemplateUserInputs(
     const value = await renderer.addInput(
       `enter value for required template input '${definition.name}'${suffix}`,
       isSensitiveInput(definition),
+      "--input",
     );
     result.push({ name: definition.name, value });
   }

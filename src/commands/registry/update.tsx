@@ -102,6 +102,10 @@ export default class Update extends ExecRenderBaseCommand<
       return this.flags.password;
     }
 
-    return await process.addInput("enter registry password", true);
+    return await process.addInput(
+      "enter registry password",
+      true,
+      "--password",
+    );
   }
 }

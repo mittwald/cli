@@ -118,7 +118,10 @@ export default class Create extends ExecRenderBaseCommand<
       return [await generateRandomPassword(process), true];
     }
 
-    return [await process.addInput("enter mailbox password", true), false];
+    return [
+      await process.addInput("enter mailbox password", true, "--password"),
+      false,
+    ];
   }
 
   protected async createForwardAddress(

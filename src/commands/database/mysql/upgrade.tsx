@@ -100,6 +100,7 @@ Upgrading a database is disruptive; the database will be unavailable while the u
     if (!this.flags.force) {
       const confirmed = await p.addConfirmation(
         `Confirm upgrading ${database.name} (${database.description}) from version ${database.version} to ${targetVersion.number}`,
+        "--force",
       );
 
       if (!confirmed) {
@@ -170,6 +171,7 @@ Upgrading a database is disruptive; the database will be unavailable while the u
     return await p.addSelect(
       "Please select the version to upgrade to",
       candidates.map((c) => ({ value: c, label: c.number })),
+      "--version",
     );
   }
 

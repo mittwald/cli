@@ -8,7 +8,7 @@ import {
   ProcessFlags,
   processFlags,
 } from "../../../rendering/process/process_flags.js";
-import { Flags } from "@oclif/core";
+import { Config, Flags } from "@oclif/core";
 import {
   BooleanFlag,
   FlagInput,
@@ -19,6 +19,8 @@ import FlagSetBuilder from "../../context/FlagSetBuilder.js";
 import { contextIDNormalizers } from "../../context/Context.js";
 import { generatePasswordWithSpecialChars } from "../../util/password/generatePasswordWithSpecialChars.js";
 import { waitFlags } from "../../wait.js";
+import { isHeadlessConfig } from "../../headless/config.js";
+import { HeadlessInteractionError } from "../../../rendering/process/process_headless.js";
 
 async function normalize(
   apiClient: MittwaldAPIV2Client,
@@ -246,6 +248,24 @@ export function provideSupportedFlags<
   return flagsToReturn as RelevantFlagInput<TFlagNames>;
 }
 
+export function assertHeadlessAdminFlags(
+  necessaryFlags: readonly AvailableFlagName[],
+  flags: Partial<Record<AvailableFlagName, unknown>>,
+  config: Config,
+): void {
+  if (!isHeadlessConfig(config)) {
+    return;
+  }
+
+  for (const flag of ["admin-pass", "admin-user"] as const) {
+    if (necessaryFlags.includes(flag) && !flags[flag]) {
+      throw new HeadlessInteractionError(
+        `--${flag} is required in headless mode`,
+      );
+    }
+  }
+}
+
 export async function autofillFlags(
   apiClient: MittwaldAPIV2Client,
   process: ProcessRenderer,
@@ -254,7 +274,10 @@ export async function autofillFlags(
   projectId: string,
   appName: string,
   defaults: Partial<Record<AvailableFlagName, string>>,
+  config: Config,
 ): Promise<void> {
+  assertHeadlessAdminFlags(necessaryFlags, flags, config);
+
   const ownUser = await apiClient.user.getUser({ userId: "self" });
   assertStatus(ownUser, 200);
 

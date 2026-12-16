@@ -15,21 +15,38 @@ export class HeadlessProcessRenderer extends SilentProcessRenderer {
     throw new Error(String(err));
   }
 
-  public override async addConfirmation(question?: string): Promise<boolean> {
+  public override async addConfirmation(
+    question?: string,
+    replacedBy?: string,
+  ): Promise<boolean> {
     throw new HeadlessInteractionError(
-      `Command needs confirmation: "${question}"; pass the matching flag (e.g. --force)`,
+      `Command needs confirmation: "${question}"; ${this.hint(replacedBy)}`,
     );
   }
 
-  public override async addInput(question?: string): Promise<string> {
+  public override async addInput(
+    question?: string,
+    _mask?: boolean,
+    replacedBy?: string,
+  ): Promise<string> {
     throw new HeadlessInteractionError(
-      `Command needs input: "${question}"; pass the matching flag`,
+      `Command needs input: "${question}"; ${this.hint(replacedBy)}`,
     );
   }
 
-  public override async addSelect<TVal>(question?: string): Promise<TVal> {
+  public override async addSelect<TVal>(
+    question?: string,
+    _options?: { value: TVal; label: string }[],
+    replacedBy?: string,
+  ): Promise<TVal> {
     throw new HeadlessInteractionError(
-      `Command needs a selection: "${question}"; pass the matching flag`,
+      `Command needs a selection: "${question}"; ${this.hint(replacedBy)}`,
     );
+  }
+
+  private hint(replacedBy?: string): string {
+    return replacedBy !== undefined
+      ? `pass ${replacedBy}`
+      : "no flag replaces this prompt";
   }
 }
