@@ -20,7 +20,7 @@ import {
   serviceId,
   setLogsConnectTarget,
   startLogsServer,
-} from "./test_helpers.js";
+} from "./logs_test_helpers.js";
 
 const redisDatabaseId = "4b1f8e2a-1111-4bcd-9abc-1234567890ab";
 const token = "placeholder-secret-token-7f3a9c";

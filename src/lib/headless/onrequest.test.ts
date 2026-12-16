@@ -25,7 +25,7 @@ import {
   setLogsConnectTarget,
   stackId,
   startLogsServer,
-} from "./test_helpers.js";
+} from "./logs_test_helpers.js";
 
 const conversationId = "8a91a2b3-4444-4abc-9def-0123456789ab";
 const appId = "5d6e7f80-1111-4abc-9def-0123456789ab";
