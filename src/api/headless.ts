@@ -3,10 +3,11 @@
  * get commands.
  */
 
-export { createApiClient } from "../lib/apiutil/createApiClient.js";
 export {
   invokeCommand,
   listHeadlessCommands,
+  type HeadlessArg,
   type HeadlessCommand,
+  type HeadlessFlag,
+  type HeadlessInvokeOptions,
 } from "../lib/headless/headless.js";
-export type { HeadlessInvocation } from "../lib/headless/invocation.js";

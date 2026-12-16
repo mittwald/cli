@@ -17,7 +17,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import nock from "nock";
-import { createApiClient } from "../apiutil/createApiClient.js";
 import { invokeCommand, listHeadlessCommands } from "./headless.js";
 
 const projectId = "7f2e4a8c-3c2e-4e66-9a8d-2a1f5e6b7c8d";
@@ -81,10 +80,6 @@ describe("headless isolation", () => {
     );
     const originalCwd = process.cwd();
     const originalEnv = process.env;
-    const client = createApiClient({
-      token: "placeholder-a",
-      userAgent: "headless-test",
-    });
     const projectScope = nock("https://api.mittwald.de")
       .get(`/v2/projects/${projectId}`)
       .reply(200, { id: projectId });
@@ -121,7 +116,10 @@ describe("headless isolation", () => {
       process.env = envProxy;
 
       await expect(
-        invokeCommand("cronjob:list", [], { apiClient: client }),
+        invokeCommand("cronjob:list", [], {
+          token: "placeholder-a",
+          userAgent: "headless-test",
+        }),
       ).rejects.toThrow(/No project ID given/);
       expect(projectScope.isDone()).toBe(false);
       expect(cronjobScope.isDone()).toBe(false);
@@ -129,7 +127,7 @@ describe("headless isolation", () => {
       const result = await invokeCommand(
         "cronjob:list",
         ["--project-id", projectId],
-        { apiClient: client },
+        { token: "placeholder-a", userAgent: "headless-test" },
       );
 
       expect(result).toEqual(cronjobs);
@@ -143,10 +141,6 @@ describe("headless isolation", () => {
   });
 
   it("prints nothing, never exits and keeps the API error status", async () => {
-    const client = createApiClient({
-      token: "placeholder-a",
-      userAgent: "headless-test",
-    });
     const stdoutSpy = jest
       .spyOn(process.stdout, "write")
       .mockImplementation(() => true);
@@ -162,7 +156,8 @@ describe("headless isolation", () => {
         .get("/v2/projects")
         .reply(200, projects);
       const result = await invokeCommand("project:list", [], {
-        apiClient: client,
+        token: "placeholder-a",
+        userAgent: "headless-test",
       });
       expect(result).toEqual(projects);
       expect(projectsScope.isDone()).toBe(true);
@@ -173,7 +168,7 @@ describe("headless isolation", () => {
       const apiError = await invokeCommand(
         "database:redis:get",
         [redisDatabaseId],
-        { apiClient: client },
+        { token: "placeholder-a", userAgent: "headless-test" },
       ).then(
         () => undefined,
         (err: unknown) => err,
@@ -183,7 +178,10 @@ describe("headless isolation", () => {
       expect(notFoundScope.isDone()).toBe(true);
 
       await expect(
-        invokeCommand("database:redis:get", [], { apiClient: client }),
+        invokeCommand("database:redis:get", [], {
+          token: "placeholder-a",
+          userAgent: "headless-test",
+        }),
       ).rejects.toThrow();
 
       expect(stdoutSpy).not.toHaveBeenCalled();
@@ -197,14 +195,6 @@ describe("headless isolation", () => {
   });
 
   it("keeps concurrent invocations apart", async () => {
-    const clientA = createApiClient({
-      token: "placeholder-a",
-      userAgent: "headless-test",
-    });
-    const clientB = createApiClient({
-      token: "placeholder-b",
-      userAgent: "headless-test",
-    });
     const scopeA = nock("https://api.mittwald.de")
       .get("/v2/projects")
       .matchHeader("x-access-token", "placeholder-a")
@@ -216,8 +206,14 @@ describe("headless isolation", () => {
       .reply(200, otherProjects);
 
     const [resultA, resultB] = await Promise.all([
-      invokeCommand("project:list", [], { apiClient: clientA }),
-      invokeCommand("project:list", [], { apiClient: clientB }),
+      invokeCommand("project:list", [], {
+        token: "placeholder-a",
+        userAgent: "headless-test",
+      }),
+      invokeCommand("project:list", [], {
+        token: "placeholder-b",
+        userAgent: "headless-test",
+      }),
     ]);
 
     expect(resultA).toEqual(projects);
@@ -227,10 +223,6 @@ describe("headless isolation", () => {
   });
 
   it("ignores --token in argv", async () => {
-    const client = createApiClient({
-      token: "placeholder-a",
-      userAgent: "headless-test",
-    });
     const scope = nock("https://api.mittwald.de")
       .get("/v2/projects")
       .matchHeader("x-access-token", "placeholder-a")
@@ -239,7 +231,7 @@ describe("headless isolation", () => {
     const result = await invokeCommand(
       "project:list",
       ["--token", "placeholder-other"],
-      { apiClient: client },
+      { token: "placeholder-a", userAgent: "headless-test" },
     );
 
     expect(result).toEqual(projects);
@@ -249,80 +241,47 @@ describe("headless isolation", () => {
   it("sends nothing when the signal is already aborted", async () => {
     const controller = new AbortController();
     controller.abort();
-    const client = createApiClient({
-      token: "placeholder-a",
-      userAgent: "headless-test",
-    });
     const scope = nock("https://api.mittwald.de")
       .get("/v2/projects")
       .reply(200, projects);
-    const requestInterceptors = client.axios.interceptors.request;
-    const handlers =
-      "handlers" in requestInterceptors &&
-      Array.isArray(requestInterceptors.handlers)
-        ? requestInterceptors.handlers
-        : [];
-    const beforeHandlers = handlers.filter(
-      (handler) => handler !== null,
-    ).length;
 
     await expect(
       invokeCommand("project:list", [], {
-        apiClient: client,
+        token: "placeholder-a",
+        userAgent: "headless-test",
         signal: controller.signal,
       }),
     ).rejects.toThrow();
     expect(scope.isDone()).toBe(false);
-    expect(handlers.filter((handler) => handler !== null).length).toBe(
-      beforeHandlers,
-    );
 
     nock.cleanAll();
     const freshScope = nock("https://api.mittwald.de")
       .get("/v2/projects")
       .reply(200, projects);
     const result = await invokeCommand("project:list", [], {
-      apiClient: client,
+      token: "placeholder-a",
+      userAgent: "headless-test",
     });
 
     expect(result).toEqual(projects);
     expect(freshScope.isDone()).toBe(true);
   });
 
-  it("cancels only the aborted invocation on a shared client", async () => {
-    const controllerA = new AbortController();
-    const controllerB = new AbortController();
-    const client = createApiClient({
-      token: "placeholder-a",
-      userAgent: "headless-test",
-    });
+  it("cancels an invocation when its signal aborts in flight", async () => {
+    const controller = new AbortController();
     nock("https://api.mittwald.de")
       .get("/v2/projects")
-      .times(3)
       .delay(200)
       .reply(200, projects);
 
-    const requestA = invokeCommand("project:list", [], {
-      apiClient: client,
-      signal: controllerA.signal,
+    const request = invokeCommand("project:list", [], {
+      token: "placeholder-a",
+      userAgent: "headless-test",
+      signal: controller.signal,
     });
-    const requestB = invokeCommand("project:list", [], {
-      apiClient: client,
-      signal: controllerB.signal,
-    });
-    const requestC = invokeCommand("project:list", [], {
-      apiClient: client,
-    });
+    const assertion = expect(request).rejects.toThrow();
     await delay(50);
-    controllerA.abort();
-
-    const [resultA, resultB, resultC] = await Promise.allSettled([
-      requestA,
-      requestB,
-      requestC,
-    ]);
-    expect(resultA.status).toBe("rejected");
-    expect(resultB).toEqual({ status: "fulfilled", value: projects });
-    expect(resultC).toEqual({ status: "fulfilled", value: projects });
+    controller.abort();
+    await assertion;
   });
 });

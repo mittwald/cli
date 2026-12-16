@@ -6,12 +6,10 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import nock from "nock";
-import type { MittwaldAPIV2Client } from "@mittwald/api-client";
 import "../../commands/project/list.js";
 import "../../commands/cronjob/list.js";
 import "../../commands/database/redis/get.js";
 import "../../commands/project/delete.js";
-import { createApiClient } from "../apiutil/createApiClient.js";
 import {
   invokeCommand,
   listHeadlessCommands,
@@ -107,13 +105,10 @@ describe("headless", () => {
     const scope = nock("https://api.mittwald.de")
       .get("/v2/projects")
       .reply(200, projects);
-    const client = createApiClient({
-      token: "placeholder-a",
-      userAgent: "headless-test",
-    });
 
     const result = await invokeCommand("project:list", [], {
-      apiClient: client,
+      token: "placeholder-a",
+      userAgent: "headless-test",
     });
 
     expect(result).toEqual(projects);
@@ -128,15 +123,11 @@ describe("headless", () => {
       .get(`/v2/projects/${projectId}/cronjobs`)
       .query({ includeServiceCronjobs: "true" })
       .reply(200, cronjobs);
-    const client = createApiClient({
-      token: "placeholder-a",
-      userAgent: "headless-test",
-    });
 
     const result = await invokeCommand(
       "cronjob:list",
       ["--project-id", projectId],
-      { apiClient: client },
+      { token: "placeholder-a", userAgent: "headless-test" },
     );
 
     expect(result).toEqual(cronjobs);
@@ -147,15 +138,11 @@ describe("headless", () => {
     const scope = nock("https://api.mittwald.de")
       .get(`/v2/redis-databases/${redisDatabaseId}`)
       .reply(200, redisDatabase);
-    const client = createApiClient({
-      token: "placeholder-a",
-      userAgent: "headless-test",
-    });
 
     const result = await invokeCommand(
       "database:redis:get",
       [redisDatabaseId],
-      { apiClient: client },
+      { token: "placeholder-a", userAgent: "headless-test" },
     );
 
     expect(result).toEqual(redisDatabase);
@@ -175,8 +162,11 @@ describe("headless", () => {
               .get("/v2/projects")
               .reply(200, projects);
           },
-          invoke: (client: MittwaldAPIV2Client) =>
-            invokeCommand("project:list", [], { apiClient: client }),
+          invoke: () =>
+            invokeCommand("project:list", [], {
+              token: "placeholder-a",
+              userAgent: "headless-test",
+            }),
         },
         {
           argv: ["cronjob:list", "--project-id", projectId],
@@ -190,9 +180,10 @@ describe("headless", () => {
               .query({ includeServiceCronjobs: "true" })
               .reply(200, cronjobs);
           },
-          invoke: (client: MittwaldAPIV2Client) =>
+          invoke: () =>
             invokeCommand("cronjob:list", ["--project-id", projectId], {
-              apiClient: client,
+              token: "placeholder-a",
+              userAgent: "headless-test",
             }),
         },
         {
@@ -203,20 +194,17 @@ describe("headless", () => {
               .get(`/v2/redis-databases/${redisDatabaseId}`)
               .reply(200, redisDatabase);
           },
-          invoke: (client: MittwaldAPIV2Client) =>
+          invoke: () =>
             invokeCommand("database:redis:get", [redisDatabaseId], {
-              apiClient: client,
+              token: "placeholder-a",
+              userAgent: "headless-test",
             }),
         },
       ];
 
       for (const fixture of fixtures) {
-        const client = createApiClient({
-          token: "placeholder-a",
-          userAgent: "headless-test",
-        });
         fixture.setup();
-        const result = await fixture.invoke(client);
+        const result = await fixture.invoke();
         expect(result).toEqual(fixture.reply);
 
         nock.cleanAll();
@@ -243,29 +231,41 @@ describe("headless", () => {
     }
   });
 
-  it("rejects unsupported commands", async () => {
-    const client = createApiClient({
-      token: "placeholder-a",
-      userAgent: "headless-test",
-    });
-
+  it("rejects commands that are not available headless", async () => {
     await expect(
-      invokeCommand("project:delete", ["p-xxxxxx"], { apiClient: client }),
-    ).rejects.toThrow(/Command "project:delete" is not supported headless/);
+      invokeCommand("project:delete", ["p-xxxxxx"], {
+        token: "placeholder-a",
+        userAgent: "headless-test",
+      }),
+    ).rejects.toThrow(/Command "project:delete" is not available headless/);
   });
 
-  it("rejects unknown commands and aliases", async () => {
-    const client = createApiClient({
-      token: "placeholder-a",
-      userAgent: "headless-test",
-    });
+  it("rejects unknown commands", async () => {
+    await expect(
+      invokeCommand("does:not:exist", [], {
+        token: "placeholder-a",
+        userAgent: "headless-test",
+      }),
+    ).rejects.toThrow(/Command "does:not:exist" is not available headless/);
+  });
 
-    await expect(
-      invokeCommand("does:not:exist", [], { apiClient: client }),
-    ).rejects.toThrow(/Unknown command "does:not:exist"/);
-    await expect(
-      invokeCommand("project:cronjob:list", [], { apiClient: client }),
-    ).rejects.toThrow(/Unknown command "project:cronjob:list"/);
+  it("resolves aliases like the CLI", async () => {
+    nock("https://api.mittwald.de")
+      .get(`/v2/projects/${projectId}`)
+      .reply(200, { id: projectId });
+    const scope = nock("https://api.mittwald.de")
+      .get(`/v2/projects/${projectId}/cronjobs`)
+      .query({ includeServiceCronjobs: "true" })
+      .reply(200, cronjobs);
+
+    const result = await invokeCommand(
+      "project:cronjob:list",
+      ["--project-id", projectId],
+      { token: "placeholder-a", userAgent: "headless-test" },
+    );
+
+    expect(result).toEqual(cronjobs);
+    expect(scope.isDone()).toBe(true);
   });
 
   it("lists supported commands without output and token flags", async () => {

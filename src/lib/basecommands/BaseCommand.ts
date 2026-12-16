@@ -4,7 +4,6 @@ import { CoreBaseCommand } from "./CoreBaseCommand.js";
 import { createApiClient } from "../apiutil/createApiClient.js";
 import { configureAxiosBaseURL } from "../apiutil/api_baseurl.js";
 import NoTokenFoundError from "../error/NoTokenFoundError.js";
-import { currentHeadlessInvocation } from "../headless/invocation.js";
 
 /** Base command class for authenticated commands that includes the --token flag. */
 export abstract class BaseCommand extends CoreBaseCommand {
@@ -18,15 +17,10 @@ export abstract class BaseCommand extends CoreBaseCommand {
   };
 
   public async init(): Promise<void> {
+    const injected = this.apiClient !== undefined;
     await super.init();
     // Override the parent's auth behavior to include --token flag support
-    if (this.authenticationRequired) {
-      const invocation = currentHeadlessInvocation();
-      if (invocation !== undefined) {
-        this.apiClient = invocation.apiClient;
-        return;
-      }
-
+    if (!injected && this.authenticationRequired) {
       const { flags } = await this.parse();
       const token = await this.getEffectiveTokenWithFlag(flags);
       if (token === undefined) {

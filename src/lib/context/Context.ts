@@ -7,7 +7,7 @@ import TerraformContextProvider from "./TerraformContextProvider.js";
 import DDEVContextProvider from "./DDEVContextProvider.js";
 import DotfileContextProvider from "./DotfileContextProvider.js";
 import InvalidContextError from "../error/InvalidContextError.js";
-import { currentHeadlessInvocation } from "../headless/invocation.js";
+import { isHeadlessConfig } from "../headless/config.js";
 
 export type ContextNames =
   | "project"
@@ -57,15 +57,14 @@ export default class Context {
     opts: Partial<ContextOptions> = {},
   ) {
     this.apiClient = apiClient;
-    this.providers =
-      currentHeadlessInvocation() !== undefined
-        ? []
-        : [
-            new UserContextProvider(config),
-            new TerraformContextProvider(),
-            new DDEVContextProvider(apiClient),
-            new DotfileContextProvider(),
-          ];
+    this.providers = isHeadlessConfig(config)
+      ? []
+      : [
+          new UserContextProvider(config),
+          new TerraformContextProvider(),
+          new DDEVContextProvider(apiClient),
+          new DotfileContextProvider(),
+        ];
     this.opts = {
       onInitError(err) {
         throw err;

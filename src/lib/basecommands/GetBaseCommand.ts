@@ -34,9 +34,7 @@ export abstract class GetBaseCommand<
     this.flags = flags as Flags<T>;
   }
 
-  public async fetchData(): Promise<
-    SuccessfulResponse<TAPIResponse, 200>["data"]
-  > {
+  public async exec(): Promise<SuccessfulResponse<TAPIResponse, 200>["data"]> {
     const response = await this.getData();
 
     assertStatus(response, 200);
@@ -45,7 +43,7 @@ export abstract class GetBaseCommand<
   }
 
   public async run(): Promise<void> {
-    const data = await this.fetchData();
+    const data = await this.exec();
 
     this.formatter.log(data, { outputFormat: this.flags.output });
   }

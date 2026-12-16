@@ -54,8 +54,8 @@ rendering components from the following entry points:
 | `@mittwald/cli/resources` | [`src/api/resources.ts`](src/api/resources.ts) | Helpers for API resources                   |
 
 Headless runs only commands based on `ListBaseCommand` or `GetBaseCommand` and
-returns what `--output json` prints. It takes the API client from the caller and
-ignores the `--token` flag, the token file, `MITTWALD_API_TOKEN`,
+returns what `--output json` prints. The caller passes the API token and user
+agent; it ignores the `--token` flag, the token file, `MITTWALD_API_TOKEN`,
 `MITTWALD_API_BASE_URL` and the context (context files and the working
 directory). The environment is still read once per process when the command
 metadata is loaded, and by axios for HTTP proxy settings.
