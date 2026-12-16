@@ -25,6 +25,7 @@ import {
   containerVolumeFormatDescription,
 } from "../../lib/resources/container/common-flags.js";
 import { assertServiceNameAvailable } from "../../lib/resources/container/service-name.js";
+import { isHeadlessConfig } from "../../lib/headless/config.js";
 import { getStack } from "../../lib/resources/stack/get.js";
 import { Success } from "../../rendering/react/components/Success.js";
 import { Value } from "../../rendering/react/components/Value.js";
@@ -127,6 +128,15 @@ export class Run extends ExecRenderBaseCommand<typeof Run, Result> {
       "Creating a container",
       this.config,
     );
+    const environment = isHeadlessConfig(this.config)
+      ? await parseEnvironmentVariables(
+          this.flags.env,
+          this.flags["env-file"],
+          {
+            allowHostInput: false,
+          },
+        )
+      : undefined;
 
     const projectId = await this.withProjectId(Run);
     const stackId = await this.withStackId(Run);
@@ -144,7 +154,7 @@ export class Run extends ExecRenderBaseCommand<typeof Run, Result> {
 
     const serviceRequest = await p.runStep(
       "preparing service request",
-      this.buildServiceRequest(image, imageMeta, serviceName),
+      this.buildServiceRequest(image, imageMeta, serviceName, environment),
     );
 
     const stack = await p.runStep(
@@ -303,16 +313,16 @@ export class Run extends ExecRenderBaseCommand<typeof Run, Result> {
     image: string,
     imageMeta: ContainerContainerImageConfig,
     serviceName: string,
+    preparedEnvironment?: Record<string, string>,
   ): Promise<ContainerServiceDeclareRequest> {
     const command = this.buildContainerCommand(imageMeta);
     const entrypoint = this.flags.entrypoint
       ? [this.flags.entrypoint]
       : imageMeta.entrypoint;
     const description = this.flags.description ?? serviceName;
-    const environment = await parseEnvironmentVariables(
-      this.flags.env,
-      this.flags["env-file"],
-    );
+    const environment =
+      preparedEnvironment ??
+      (await parseEnvironmentVariables(this.flags.env, this.flags["env-file"]));
     const ports = getPortMappings(
       imageMeta,
       this.flags["publish-all"],

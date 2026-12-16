@@ -32,13 +32,18 @@ const serviceId = "9b4e6c0f-5e4a-4a88-bc0f-4c3b7d8e9f0a";
 
 async function runCli(args: string[]) {
   const originalLog = console.log;
+  const originalError = console.error;
   console.log = (...values: unknown[]) => {
     process.stdout.write(`${values.map(String).join(" ")}\n`);
+  };
+  console.error = (...values: unknown[]) => {
+    process.stderr.write(`${values.map(String).join(" ")}\n`);
   };
   try {
     return await runCommand(args, { root: packageRoot });
   } finally {
     console.log = originalLog;
+    console.error = originalError;
   }
 }
 
@@ -165,6 +170,60 @@ describe("container:logs", () => {
       } else {
         process.env.MITTWALD_API_TOKEN = originalToken;
       }
+      await server.close();
+    }
+  });
+
+  it("rejects when the logs endpoint responds with 404", async () => {
+    const server = await startLogsServer((stream) => {
+      stream.respond({ ":status": 404 });
+      stream.end('{"message":"not found"}');
+    });
+    logsConnectTarget = server.baseURL;
+    try {
+      await expect(
+        invokeCommand(
+          "container:logs",
+          [serviceId, "--project-id", projectId],
+          headlessOptions,
+        ),
+      ).rejects.toThrow(/404/);
+    } finally {
+      logsConnectTarget = undefined;
+      await server.close();
+    }
+  });
+
+  it("rejects and closes the session when aborted while the response is stalled", async () => {
+    let requestStarted!: () => void;
+    const requestStartedPromise = new Promise<void>((resolve) => {
+      requestStarted = resolve;
+    });
+    let sessionClosed!: () => void;
+    const sessionClosedPromise = new Promise<void>((resolve) => {
+      sessionClosed = resolve;
+    });
+    const server = await startLogsServer((stream) => {
+      stream.respond({ ":status": 200 });
+      stream.write("partial logs");
+      stream.session?.once("close", sessionClosed);
+      requestStarted();
+    });
+    logsConnectTarget = server.baseURL;
+    const controller = new AbortController();
+    try {
+      const result = invokeCommand(
+        "container:logs",
+        [serviceId, "--project-id", projectId],
+        { ...headlessOptions, signal: controller.signal },
+      );
+      const assertion = expect(result).rejects.toThrow(/cancel/i);
+      await requestStartedPromise;
+      controller.abort();
+      await assertion;
+      await sessionClosedPromise;
+    } finally {
+      logsConnectTarget = undefined;
       await server.close();
     }
   });

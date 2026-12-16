@@ -136,20 +136,19 @@ export class Get extends RenderBaseCommand<typeof Get> {
   };
 
   public async headlessResult(): Promise<IngressIngress> {
-    return this.loadVirtualHost();
+    return getVirtualHost(this.apiClient, this.args["ingress-id"]);
   }
 
   protected render(): ReactNode {
-    const ingress = usePromise(() => this.loadVirtualHost(), []);
+    const ingress = usePromise(
+      () => getVirtualHost(this.apiClient, this.args["ingress-id"]),
+      [],
+    );
 
     if (this.flags.output === "json") {
       return <RenderJson name="ingress" data={ingress} />;
     }
 
     return <VirtualHostDetails ingress={ingress} />;
-  }
-
-  private async loadVirtualHost(): Promise<IngressIngress> {
-    return getVirtualHost(this.apiClient, this.args["ingress-id"]);
   }
 }

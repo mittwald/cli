@@ -20,14 +20,16 @@ export const processFlags = {
 export type ProcessFlags = InferredFlags<typeof processFlags>;
 
 /**
- * Create a ProcessRenderer based on the given flags. Currently, only two
- * renderers are available:
+ * Create a ProcessRenderer based on the given flags and configuration. The
+ * renderer is chosen in this order:
  *
- * - `FancyProcessRenderer` for interactive output
- * - `SilentProcessRenderer` for non-interactive output when the `quiet` flag is
- *   set
+ * - `HeadlessProcessRenderer` for headless invocations
+ * - `SilentProcessRenderer` when the `quiet` flag is set
+ * - `SimpleProcessRenderer` for non-interactive, non-TTY output
+ * - `FancyProcessRenderer` for interactive terminal output
  *
- * More renderers may be added in the future.
+ * Callers inside commands pass `this.config` so that headless invocations are
+ * detected.
  *
  * @param flags
  * @param title

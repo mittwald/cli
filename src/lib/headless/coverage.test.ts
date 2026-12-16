@@ -105,24 +105,37 @@ describe("headless coverage", () => {
     expect(offenders).toEqual([]);
   });
 
-  it("does not list excluded commands", async () => {
+  it("does not list or invoke excluded commands", async () => {
     const listed = new Set(
       (await listHeadlessCommands()).map((meaning) => meaning.id),
     );
-    const excludedIds = checks
-      .filter((check) => check.excluded)
-      .map((check) => check.id);
+    const excluded = checks.filter((check) => check.excluded);
 
-    expect(excludedIds.length).toBeGreaterThan(0);
-    expect(excludedIds.filter((id) => listed.has(id))).toEqual([]);
-  });
+    expect(excluded.length).toBeGreaterThan(0);
 
-  it("rejects excluded commands", async () => {
-    await expect(
-      invokeCommand("container:exec", [], {
+    const failures: string[] = [];
+    for (const check of excluded) {
+      if (listed.has(check.id)) {
+        failures.push(`${check.id}: listed by listHeadlessCommands()`);
+      }
+
+      const error = await invokeCommand(check.id, [], {
         token: "placeholder-a",
         userAgent: "headless-test",
-      }),
-    ).rejects.toThrow(/Command "container:exec" is not available headless/);
+      }).then(
+        () => undefined,
+        (err: unknown) => err,
+      );
+
+      if (!(error instanceof Error)) {
+        failures.push(`${check.id}: invokeCommand did not reject`);
+      } else if (!error.message.includes("not available headless")) {
+        failures.push(
+          `${check.id}: invokeCommand rejected with "${error.message}"`,
+        );
+      }
+    }
+
+    expect(failures.join("\n")).toBe("");
   });
 });

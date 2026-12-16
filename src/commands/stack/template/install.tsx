@@ -12,6 +12,7 @@ import { assertStatus } from "@mittwald/api-client";
 import assertSuccess from "../../../lib/apiutil/assert_success.js";
 import { parseEnvironmentVariablesFromArray } from "../../../lib/util/parser.js";
 import { collectTemplateUserInputs } from "../../../lib/resources/stack/template-inputs.js";
+import { isHeadlessConfig } from "../../../lib/headless/config.js";
 
 type Result = {
   stackId: string;
@@ -66,6 +67,14 @@ Template user inputs can be supplied non-interactively with one or more --input 
       "Installing template into container stack",
       this.config,
     );
+    const providedInputs = parseEnvironmentVariablesFromArray(
+      this.flags.input,
+      undefined,
+      {
+        allowHostInput: !isHeadlessConfig(this.config),
+        flag: "--input",
+      },
+    );
     const stackId = await this.withStackId(Install);
     const templateId = this.args["template-id"];
 
@@ -84,7 +93,6 @@ Template user inputs can be supplied non-interactively with one or more --input 
       );
     }
 
-    const providedInputs = parseEnvironmentVariablesFromArray(this.flags.input);
     const userInputs = await collectTemplateUserInputs(
       template.userInputs ?? [],
       providedInputs,

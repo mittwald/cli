@@ -9,6 +9,7 @@ import {
   parseEnvironmentVariablesFromArray,
   parseEnvironmentVariablesFromStr,
 } from "../../util/parser.js";
+import { HeadlessInteractionError } from "../../../rendering/process/process_headless.js";
 
 type ContainerContainerImageConfig =
   MittwaldAPIV2.Components.Schemas.ContainerContainerImageConfig;
@@ -20,15 +21,21 @@ type ContainerContainerImageConfigExposedPort =
  *
  * @param envFlags Array of environment variable strings in KEY=VALUE format
  * @param envFiles Array of paths to env files
+ * @param options Pass allowHostInput: false to refuse reading the caller
+ *   environment or host files
  * @returns An object containing environment variable key-value pairs
  */
 export async function parseEnvironmentVariables(
   envFlags: string[] = [],
   envFiles: string[] = [],
+  options: { allowHostInput: boolean } = { allowHostInput: true },
 ): Promise<Record<string, string>> {
   return {
-    ...parseEnvironmentVariablesFromArray(envFlags),
-    ...(await parseEnvironmentVariablesFromFile(envFiles)),
+    ...parseEnvironmentVariablesFromArray(envFlags, undefined, {
+      allowHostInput: options.allowHostInput,
+      flag: "--env",
+    }),
+    ...(await parseEnvironmentVariablesFromFile(envFiles, options)),
   };
 }
 
@@ -36,11 +43,19 @@ export async function parseEnvironmentVariables(
  * Parses environment variables from env files
  *
  * @param envFiles Array of paths to env files
+ * @param options Pass allowHostInput: false to refuse reading host files
  * @returns An object containing environment variable key-value pairs
  */
 export async function parseEnvironmentVariablesFromFile(
   envFiles: string[] = [],
+  options: { allowHostInput: boolean } = { allowHostInput: true },
 ): Promise<Record<string, string>> {
+  if (!options.allowHostInput && envFiles.length > 0) {
+    throw new HeadlessInteractionError(
+      "Flag --env-file reads files from the host and is not available when running headless; pass --env KEY=VALUE instead",
+    );
+  }
+
   const result: Record<string, string> = {};
   for (const envFile of envFiles) {
     if (!(await pathExists(envFile))) {

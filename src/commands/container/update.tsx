@@ -7,6 +7,7 @@ import {
 } from "../../rendering/process/process_flags.js";
 import { projectFlags } from "../../lib/resources/project/flags.js";
 import { withContainerAndStackId } from "../../lib/resources/container/flags.js";
+import { isHeadlessConfig } from "../../lib/headless/config.js";
 import assertSuccess from "../../lib/apiutil/assert_success.js";
 import { Success } from "../../rendering/react/components/Success.js";
 import { Value } from "../../rendering/react/components/Value.js";
@@ -89,6 +90,15 @@ export class Update extends ExecRenderBaseCommand<typeof Update, Result> {
       "Updating container",
       this.config,
     );
+    const environment = isHeadlessConfig(this.config)
+      ? await parseEnvironmentVariables(
+          this.flags.env,
+          this.flags["env-file"],
+          {
+            allowHostInput: false,
+          },
+        )
+      : undefined;
     const [serviceId, stackId] = await withContainerAndStackId(
       this.apiClient,
       Update,
@@ -112,7 +122,7 @@ export class Update extends ExecRenderBaseCommand<typeof Update, Result> {
 
     const updatePayload = await p.runStep(
       "preparing update request",
-      this.buildUpdateRequest(),
+      this.buildUpdateRequest(environment),
     );
 
     if (Object.keys(updatePayload).length === 0) {
@@ -162,7 +172,9 @@ export class Update extends ExecRenderBaseCommand<typeof Update, Result> {
    * @returns A properly formatted container service request with only the
    *   fields to update
    */
-  private async buildUpdateRequest(): Promise<ContainerServiceRequest> {
+  private async buildUpdateRequest(
+    preparedEnvironment?: Record<string, string>,
+  ): Promise<ContainerServiceRequest> {
     const updateRequest: ContainerServiceRequest = {};
 
     if (this.flags.image) {
@@ -193,10 +205,12 @@ export class Update extends ExecRenderBaseCommand<typeof Update, Result> {
     }
 
     if (this.flags.env || this.flags["env-file"]) {
-      updateRequest.envs = await parseEnvironmentVariables(
-        this.flags.env,
-        this.flags["env-file"],
-      );
+      updateRequest.envs =
+        preparedEnvironment ??
+        (await parseEnvironmentVariables(
+          this.flags.env,
+          this.flags["env-file"],
+        ));
     }
 
     if (this.flags.publish) {

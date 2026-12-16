@@ -184,6 +184,85 @@ describe("headless custom run commands", () => {
     expect(stderrSpy).not.toHaveBeenCalled();
   });
 
+  it("creates a conversation with the given title and category", async () => {
+    const categoryId = "c1d2e3f4-5678-4abc-9def-0123456789ab";
+    const messageId = "10a59409-ff2d-478e-b07f-72c8f9f5b63f";
+
+    const categoriesScope = nock("https://api.mittwald.de")
+      .get("/v2/conversation-categories")
+      .reply(200, [{ categoryId, name: "billing" }]);
+    const createScope = nock("https://api.mittwald.de")
+      .post("/v2/conversations", {
+        title: "Test conversation",
+        categoryId,
+      })
+      .reply(201, { conversationId });
+    const messageScope = nock("https://api.mittwald.de")
+      .post(`/v2/conversations/${conversationId}/messages`, {
+        messageContent: "Hello, World!",
+      })
+      .reply(201, { conversationId, messageId });
+
+    const stdoutSpy = jest
+      .spyOn(process.stdout, "write")
+      .mockImplementation(() => true);
+    const stderrSpy = jest
+      .spyOn(process.stderr, "write")
+      .mockImplementation(() => true);
+
+    const result = await invokeCommand(
+      "conversation:create",
+      [
+        "--title",
+        "Test conversation",
+        "--category",
+        "billing",
+        "--message",
+        "Hello, World!",
+      ],
+      headlessOptions,
+    );
+
+    expect(result).toEqual({ conversationId, messageId });
+    expect(categoriesScope.isDone()).toBe(true);
+    expect(createScope.isDone()).toBe(true);
+    expect(messageScope.isDone()).toBe(true);
+    expect(stdoutSpy).not.toHaveBeenCalled();
+    expect(stderrSpy).not.toHaveBeenCalled();
+  });
+
+  it("replies to a conversation and returns the response data", async () => {
+    const messageId = "10a59409-ff2d-478e-b07f-72c8f9f5b63f";
+    const messageBody = "This is my reply.";
+
+    nock("https://api.mittwald.de")
+      .get(`/v2/conversations/${conversationId}`)
+      .reply(200, { conversationId });
+    const messageScope = nock("https://api.mittwald.de")
+      .post(`/v2/conversations/${conversationId}/messages`, {
+        messageContent: messageBody,
+      })
+      .reply(201, { conversationId, messageId });
+
+    const stdoutSpy = jest
+      .spyOn(process.stdout, "write")
+      .mockImplementation(() => true);
+    const stderrSpy = jest
+      .spyOn(process.stderr, "write")
+      .mockImplementation(() => true);
+
+    const result = await invokeCommand(
+      "conversation:reply",
+      [conversationId, "--message", messageBody],
+      headlessOptions,
+    );
+
+    expect(result).toEqual({ conversationId, messageId });
+    expect(messageScope.isDone()).toBe(true);
+    expect(stdoutSpy).not.toHaveBeenCalled();
+    expect(stderrSpy).not.toHaveBeenCalled();
+  });
+
   it("requires --message for headless conversation commands", async () => {
     const createError = await invokeCommand(
       "conversation:create",
@@ -217,5 +296,23 @@ describe("headless custom run commands", () => {
 
     expect(replyError).toBeInstanceOf(HeadlessInteractionError);
     expect((replyError as Error).message).toContain("--message");
+  });
+
+  it("rejects --message-from in headless conversation commands", async () => {
+    const error = await invokeCommand(
+      "conversation:create",
+      [
+        "--title",
+        "Test conversation",
+        "--category",
+        "general",
+        "--message-from",
+        "/nonexistent/headless-message.txt",
+      ],
+      headlessOptions,
+    ).catch((err: unknown) => err);
+
+    expect(error).toBeInstanceOf(HeadlessInteractionError);
+    expect((error as Error).message).toContain("--message");
   });
 });

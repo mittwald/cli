@@ -8,6 +8,12 @@ import {
   getAppUuidFromAppName,
 } from "../../lib/resources/app/uuid.js";
 
+type AppVersionsInfo = {
+  appId: string;
+  appName: string;
+  versions: string[];
+};
+
 export default class AppVersions extends BaseCommand {
   static description = "List supported Apps and Versions";
   static args = {
@@ -19,14 +25,18 @@ export default class AppVersions extends BaseCommand {
 
   public async headlessResult(): Promise<unknown> {
     const { args } = await this.parse(AppVersions);
-    return this.loadVersions(args.app);
+    const apps: AppVersionsInfo[] = [];
+    for (const appUuid of await this.getAppUuids(args.app)) {
+      apps.push(await this.loadAppVersions(appUuid));
+    }
+    return apps;
   }
 
   async run(): Promise<void> {
     const { args } = await this.parse(AppVersions);
-    const apps = await this.loadVersions(args.app);
 
-    for (const { appName, versions } of apps) {
+    for (const appUuid of await this.getAppUuids(args.app)) {
+      const { appName, versions } = await this.loadAppVersions(appUuid);
       console.log(`Available ${appName} Versions:`);
       for (const version of versions) {
         console.log(version);
@@ -35,21 +45,18 @@ export default class AppVersions extends BaseCommand {
     }
   }
 
-  private async loadVersions(app?: string) {
-    const appUuidsToGetVersionsFor = app
+  private async getAppUuids(app?: string): Promise<string[]> {
+    return app
       ? [await this.getApp(this.apiClient, app)]
       : await this.getAllApps(this.apiClient);
+  }
 
-    const apps = [];
-    for (const appUuid of appUuidsToGetVersionsFor) {
-      apps.push({
-        appId: appUuid,
-        appName: await getAppNameFromUuid(this.apiClient, appUuid),
-        versions: await this.getVersionsForAppUuid(this.apiClient, appUuid),
-      });
-    }
-
-    return apps;
+  private async loadAppVersions(appUuid: string): Promise<AppVersionsInfo> {
+    return {
+      appId: appUuid,
+      appName: await getAppNameFromUuid(this.apiClient, appUuid),
+      versions: await this.getVersionsForAppUuid(this.apiClient, appUuid),
+    };
   }
 
   protected async getApp(

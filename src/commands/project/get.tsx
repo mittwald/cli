@@ -20,6 +20,7 @@ import { ProjectStatus } from "../../rendering/react/components/Project/ProjectS
 import ByteQuantity from "../../lib/units/ByteQuantity.js";
 import { GetFormatter } from "../../rendering/formatter/GetFormatter.js";
 import { useProjectDiskUsage } from "../../lib/resources/project/hooks.js";
+import { getProject } from "../../lib/resources/project/get.js";
 
 type ProjectHardwareSpec = MittwaldAPIV2.Components.Schemas.ProjectHardwareSpec;
 type ProjectVisitorSpec = MittwaldAPIV2.Components.Schemas.ProjectVisitorSpec;
@@ -177,23 +178,20 @@ export class Get extends RenderBaseCommand<typeof Get> {
   );
 
   public async headlessResult(): Promise<ProjectProject> {
-    return this.loadProject();
+    const projectId = await this.withProjectId(Get);
+    return getProject(this.apiClient, projectId);
   }
 
   protected render(): ReactNode {
-    const project = usePromise(() => this.loadProject(), []);
+    const project = usePromise(async () => {
+      const projectId = await this.withProjectId(Get);
+      return getProject(this.apiClient, projectId);
+    }, []);
 
     if (this.flags.output === "json") {
       return <RenderJson name="project" data={project} />;
     }
 
     return <GetProject response={project} />;
-  }
-
-  private async loadProject(): Promise<ProjectProject> {
-    const projectId = await this.withProjectId(Get);
-    const response = await this.apiClient.project.getProject({ projectId });
-    assertStatus(response, 200);
-    return response.data;
   }
 }

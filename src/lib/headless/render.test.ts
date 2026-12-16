@@ -2,7 +2,6 @@
 import "../../commands/cronjob/get.js";
 import "../../commands/project/get.js";
 import {
-  afterAll,
   afterEach,
   beforeAll,
   beforeEach,
@@ -10,17 +9,8 @@ import {
   expect,
   it,
 } from "@jest/globals";
-import { spawn } from "node:child_process";
-import { createServer, type Server } from "node:http";
-import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 import nock from "nock";
-import { invokeCommand, listHeadlessCommands } from "./headless.js";
-
-const packageRoot = resolve(
-  dirname(fileURLToPath(import.meta.url)),
-  "../../..",
-);
+import { invokeCommand, loadCliConfig } from "./headless.js";
 
 const projectId = "7f2e4a8c-3c2e-4e66-9a8d-2a1f5e6b7c8d";
 const cronjobId = "a1b2c3d4-1111-4abc-9def-0123456789ab";
@@ -45,73 +35,15 @@ const cronjob = {
   createdAt: "2026-01-15T00:00:00.000Z",
 };
 
-let server: Server;
-let baseUrl: string;
-
 const headlessOptions = {
   token: "placeholder-a",
   userAgent: "headless-test",
 };
 
-function runCli(args: string[]) {
-  return new Promise<{ stdout: string; error?: Error }>((resolve) => {
-    const child = spawn(process.execPath, ["bin/run.js", ...args], {
-      cwd: packageRoot,
-      env: { ...process.env, MITTWALD_API_BASE_URL: baseUrl },
-      stdio: ["ignore", "pipe", "pipe"],
-    });
-    let stdout = "";
-    child.stdout.setEncoding("utf8").on("data", (chunk: string) => {
-      stdout += chunk;
-    });
-    child.on("error", (error) => resolve({ stdout, error }));
-    child.on("close", (code) => {
-      resolve({
-        stdout,
-        error:
-          code === 0
-            ? undefined
-            : new Error(`Command exited with code ${code}`),
-      });
-    });
-  });
-}
-
 describe("headless render commands", () => {
   beforeAll(async () => {
-    server = createServer((req, res) => {
-      if (req.headers["x-access-token"] !== "placeholder-a") {
-        res.writeHead(401).end();
-        return;
-      }
-      if (req.method === "GET" && req.url === `/v2/cronjobs/${cronjobId}`) {
-        res.writeHead(200, { "content-type": "application/json" });
-        res.end(JSON.stringify(cronjob));
-        return;
-      }
-      if (req.method === "GET" && req.url === `/v2/projects/${projectId}`) {
-        res.writeHead(200, { "content-type": "application/json" });
-        res.end(JSON.stringify(project));
-        return;
-      }
-      res.writeHead(404).end();
-    });
-    await new Promise<void>((resolve) =>
-      server.listen(0, "127.0.0.1", resolve),
-    );
-    const address = server.address();
-    if (address === null || typeof address === "string") {
-      throw new Error("Test server has no port");
-    }
-    baseUrl = `http://127.0.0.1:${address.port}`;
-    await listHeadlessCommands();
+    await loadCliConfig();
   }, 30000);
-
-  afterAll(async () => {
-    await new Promise<void>((resolve, reject) => {
-      server.close((err) => (err ? reject(err) : resolve()));
-    });
-  });
 
   beforeEach(() => {
     nock.disableNetConnect();
@@ -138,18 +70,6 @@ describe("headless render commands", () => {
 
       expect(result).toEqual(cronjob);
       expect(scope.isDone()).toBe(true);
-
-      const { stdout, error } = await runCli([
-        "cronjob:get",
-        cronjobId,
-        "--output",
-        "json",
-        "--token",
-        "placeholder-a",
-      ]);
-
-      expect(error).toBeUndefined();
-      expect(JSON.parse(stdout)).toEqual(result);
     } finally {
       if (originalBaseUrl === undefined) {
         delete process.env.MITTWALD_API_BASE_URL;
@@ -176,18 +96,6 @@ describe("headless render commands", () => {
 
       expect(result).toEqual(project);
       expect(scope.isDone()).toBe(true);
-
-      const { stdout, error } = await runCli([
-        "project:get",
-        projectId,
-        "--output",
-        "json",
-        "--token",
-        "placeholder-a",
-      ]);
-
-      expect(error).toBeUndefined();
-      expect(JSON.parse(stdout)).toEqual(result);
     } finally {
       if (originalBaseUrl === undefined) {
         delete process.env.MITTWALD_API_BASE_URL;

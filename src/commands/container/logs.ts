@@ -5,7 +5,12 @@ import { withContainerAndStackId } from "../../lib/resources/container/flags.js"
 import { projectFlags } from "../../lib/resources/project/flags.js";
 import { printToPager } from "../../lib/util/pager.js";
 import * as http2 from "node:http2";
-import { AxiosAdapter } from "@mittwald/api-client-commons";
+import {
+  assertStatus,
+  AxiosAdapter,
+  AxiosError,
+  CanceledError,
+} from "@mittwald/api-client-commons";
 
 export class Logs extends BaseCommand {
   static summary = "Display logs of a specific container.";
@@ -49,17 +54,15 @@ export class Logs extends BaseCommand {
     serviceId: string,
     flags: { tail?: number },
   ): Promise<string> {
-    const queryParams = {
-      ...(flags.tail && { tail: flags.tail.toString() }),
-    };
-    const url =
-      this.apiClient.axios.defaults.baseURL +
-      `v2/stacks/${stackId}/services/${serviceId}/logs?` +
-      new URLSearchParams(queryParams).toString();
-
     const http2Adapter: AxiosAdapter = (config) =>
       new Promise((resolve, reject) => {
-        const parsedUrl = new URL(config.url!, config.baseURL);
+        const signal = config.signal;
+        if (signal?.aborted) {
+          reject(new CanceledError(undefined, config));
+          return;
+        }
+
+        const parsedUrl = new URL(this.apiClient.axios.getUri(config));
         const headers: http2.OutgoingHttpHeaders = {
           ":method": config.method?.toUpperCase() ?? "GET",
           ":path": parsedUrl.pathname + parsedUrl.search,
@@ -78,6 +81,34 @@ export class Logs extends BaseCommand {
         let status = 200;
         const responseHeaders: Record<string, string | string[] | undefined> =
           {};
+        let settled = false;
+
+        function cleanup() {
+          signal?.removeEventListener?.("abort", onAbort);
+        }
+
+        function fail(err: unknown) {
+          if (settled) {
+            return;
+          }
+          settled = true;
+          cleanup();
+          client.close();
+          reject(err);
+        }
+
+        function onAbort() {
+          if (settled) {
+            return;
+          }
+          settled = true;
+          cleanup();
+          req.close(http2.constants.NGHTTP2_CANCEL);
+          client.close();
+          reject(new CanceledError(undefined, config, req));
+        }
+
+        signal?.addEventListener?.("abort", onAbort, { once: true });
 
         req.on("response", (received) => {
           status = Number(received[":status"] ?? 200);
@@ -92,15 +123,35 @@ export class Logs extends BaseCommand {
 
         // 'close' fires after all data is received, even on RST_STREAM
         req.on("close", () => {
+          if (settled) {
+            return;
+          }
+          settled = true;
+          cleanup();
           client.close();
-          resolve({
+          const response = {
             data: Buffer.concat(chunks).toString("utf8"),
             status,
             statusText: "",
             headers: responseHeaders,
             config,
             request: req,
-          });
+          };
+          if (config.validateStatus && !config.validateStatus(status)) {
+            reject(
+              new AxiosError(
+                `Request failed with status code ${status}`,
+                status >= 400 && status < 500
+                  ? AxiosError.ERR_BAD_REQUEST
+                  : AxiosError.ERR_BAD_RESPONSE,
+                config,
+                req,
+                response,
+              ),
+            );
+            return;
+          }
+          resolve(response);
         });
 
         req.on("error", (err) => {
@@ -113,24 +164,31 @@ export class Logs extends BaseCommand {
             // 'close' will still fire and resolve — don't reject
             return;
           }
-          client.close();
-          reject(err);
+          fail(err);
         });
 
         client.on("error", (err) => {
-          reject(err);
+          fail(err);
         });
 
         req.end();
       });
 
-    const response = await this.apiClient.axios.request<string>({
-      url,
-      method: "GET",
-      adapter: http2Adapter,
-      transformResponse: [(data) => data],
-    });
+    const response = await this.apiClient.container.getServiceLogs(
+      {
+        stackId,
+        serviceId,
+        queryParameters: flags.tail !== undefined ? { tail: flags.tail } : {},
+      },
+      {
+        onBeforeRequest: (request) => {
+          request.requestConfig.adapter = http2Adapter;
+          request.requestConfig.transformResponse = [(data) => data];
+        },
+      },
+    );
 
+    assertStatus(response, 200);
     return response.data;
   }
 

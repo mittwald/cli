@@ -3,7 +3,6 @@ import "../../commands/project/update.js";
 import "../../commands/cronjob/delete.js";
 import "../../commands/database/mysql/create.js";
 import "../../commands/domain/virtualhost/update.js";
-import { Errors } from "@oclif/core";
 import {
   afterEach,
   beforeAll,
@@ -15,7 +14,6 @@ import {
 } from "@jest/globals";
 import nock from "nock";
 import { HeadlessInteractionError } from "../../api/headless.js";
-import { HeadlessProcessRenderer } from "../../rendering/process/process_headless.js";
 import { invokeCommand, listHeadlessCommands } from "./headless.js";
 
 const projectId = "7f2e4a8c-3c2e-4e66-9a8d-2a1f5e6b7c8d";
@@ -99,6 +97,39 @@ describe("headless exec commands", () => {
     expect(scope.isDone()).toBe(false);
   });
 
+  it("rejects with the API error when a forced delete is refused", async () => {
+    const errorBody = {
+      message: "The cron job cannot be deleted",
+      type: "Conflict",
+    };
+    const scope = nock("https://api.mittwald.de")
+      .delete(`/v2/cronjobs/${cronjobId}`)
+      .reply(409, errorBody);
+
+    const error = await invokeCommand(
+      "cronjob:delete",
+      [cronjobId, "--force"],
+      headlessOptions,
+    ).catch((err: unknown) => err);
+
+    if (!(error instanceof Error)) {
+      throw new Error("expected invokeCommand to reject with an Error");
+    }
+    expect(error).not.toBeInstanceOf(HeadlessInteractionError);
+
+    const response =
+      "response" in error && typeof error.response === "object"
+        ? error.response
+        : null;
+    const status =
+      response !== null && "status" in response ? response.status : undefined;
+    const data =
+      response !== null && "data" in response ? response.data : undefined;
+    expect(status).toBe(409);
+    expect(data).toEqual(errorBody);
+    expect(scope.isDone()).toBe(true);
+  });
+
   it("rejects when a command needs input", async () => {
     nock("https://api.mittwald.de")
       .get(`/v2/projects/${projectId}`)
@@ -123,11 +154,7 @@ describe("headless exec commands", () => {
     }
   });
 
-  it("reports ux.exit as an error naming the command", async () => {
-    jest
-      .spyOn(HeadlessProcessRenderer.prototype, "error")
-      .mockResolvedValue(undefined);
-
+  it("rejects with a normalized Error for a command failure", async () => {
     const error = await invokeCommand(
       "domain:virtualhost:update",
       [virtualHostId],
@@ -136,8 +163,7 @@ describe("headless exec commands", () => {
 
     expect(error).toBeInstanceOf(Error);
     expect((error as Error).message).toContain(
-      'Command "domain:virtualhost:update" failed with exit code 1',
+      "You need to specify at least one path mapping",
     );
-    expect((error as Error).cause).toBeInstanceOf(Errors.ExitError);
   });
 });

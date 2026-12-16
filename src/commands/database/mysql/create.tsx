@@ -11,6 +11,8 @@ import { assertStatus } from "@mittwald/api-client-commons";
 import { Success } from "../../../rendering/react/components/Success.js";
 import { Value } from "../../../rendering/react/components/Value.js";
 import type { MittwaldAPIV2, MittwaldAPIV2Client } from "@mittwald/api-client";
+import { isHeadlessConfig } from "../../../lib/headless/config.js";
+import { HeadlessInteractionError } from "../../../rendering/process/process_headless.js";
 
 type Database = MittwaldAPIV2.Components.Schemas.DatabaseMySqlDatabase;
 type User = MittwaldAPIV2.Components.Schemas.DatabaseMySqlUser;
@@ -70,6 +72,7 @@ export class Create extends ExecRenderBaseCommand<typeof Create, Result> {
       "Creating a new MySQL database",
       this.config,
     );
+    this.assertHeadlessPasswordInput();
     const projectId = await this.withProjectId(Create);
 
     const {
@@ -140,6 +143,21 @@ export class Create extends ExecRenderBaseCommand<typeof Create, Result> {
       assertStatus(r, 201);
       return r.data;
     });
+  }
+
+  private assertHeadlessPasswordInput(): void {
+    if (!isHeadlessConfig(this.config) || !this.flags["user-password"]) {
+      return;
+    }
+
+    const providedByFlag = this.argv.some(
+      (arg) => arg === "--user-password" || arg.startsWith("--user-password="),
+    );
+    if (!providedByFlag) {
+      throw new HeadlessInteractionError(
+        "Flag --user-password does not read MYSQL_PWD when running headless; pass --user-password explicitly",
+      );
+    }
   }
 
   private async getPassword(p: ProcessRenderer): Promise<string> {
