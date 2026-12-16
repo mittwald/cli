@@ -1,6 +1,4 @@
-import { phpInstaller } from "../../../commands/app/create/php.js";
-import { nodeInstaller } from "../../../commands/app/create/node.js";
-import { pythonInstaller } from "../../../commands/app/create/python.js";
+import { nodeInstaller, phpInstaller, pythonInstaller } from "./installers.js";
 
 /**
  * Tests if an app installation is for a custom app (for example, a custom PHP

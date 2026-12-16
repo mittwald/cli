@@ -1,8 +1,10 @@
 import type { MittwaldAPIV2 } from "@mittwald/api-client";
 import { MittwaldAPIV2Client } from "@mittwald/api-client";
-import { typo3Installer } from "../../commands/app/install/typo3.js";
-import { wordpressInstaller } from "../../commands/app/install/wordpress.js";
-import { shopware6Installer } from "../../commands/app/install/shopware6.js";
+import {
+  shopware6Installer,
+  typo3Installer,
+  wordpressInstaller,
+} from "../resources/app/installers.js";
 import { ProcessRenderer } from "../../rendering/process/process.js";
 
 type AppInstallation = MittwaldAPIV2.Components.Schemas.AppAppInstallation;

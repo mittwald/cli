@@ -1,27 +1,7 @@
 import { ExecRenderBaseCommand } from "../../../lib/basecommands/ExecRenderBaseCommand.js";
 import React from "react";
-import {
-  AppInstallationResult,
-  AppInstaller,
-} from "../../../lib/resources/app/Installer.js";
-
-export const shopware6Installer = new AppInstaller(
-  "12d54d05-7e55-4cf3-90c4-093516e0eaf8",
-  "Shopware 6",
-  [
-    "version",
-    "host",
-    "admin-user",
-    "admin-email",
-    "admin-pass",
-    "admin-firstname",
-    "admin-lastname",
-    "site-title",
-    "shop-email",
-    "shop-lang",
-    "shop-currency",
-  ] as const,
-);
+import { AppInstallationResult } from "../../../lib/resources/app/Installer.js";
+import { shopware6Installer } from "../../../lib/resources/app/installers.js";
 
 export default class InstallShopware6 extends ExecRenderBaseCommand<
   typeof InstallShopware6,
