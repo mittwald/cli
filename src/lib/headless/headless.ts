@@ -122,29 +122,21 @@ function mapArg(arg: Command.Arg.Cached): HeadlessArg {
   return mapped;
 }
 
-async function loadSupportedCommand(
-  loadable: Command.Loadable,
-): Promise<HeadlessCommandConstructor | undefined> {
-  const loaded = await loadable.load();
-
-  if (
-    !(loaded.prototype instanceof ListBaseCommand) &&
-    !(loaded.prototype instanceof GetBaseCommand)
-  ) {
-    return undefined;
+function headlessBaseFlags(
+  commandClass: Command.Class,
+): Record<string, unknown> | undefined {
+  if (commandClass.prototype instanceof ListBaseCommand) {
+    return ListBaseCommand.baseFlags;
   }
 
-  return loaded as unknown as HeadlessCommandConstructor;
+  if (commandClass.prototype instanceof GetBaseCommand) {
+    return GetBaseCommand.baseFlags;
+  }
+
+  return undefined;
 }
 
-let commandsPromise: Promise<HeadlessCommand[]> | undefined;
-
-export function listHeadlessCommands(): Promise<HeadlessCommand[]> {
-  commandsPromise ??= buildCommandList();
-  return commandsPromise;
-}
-
-async function buildCommandList(): Promise<HeadlessCommand[]> {
+export async function listHeadlessCommands(): Promise<HeadlessCommand[]> {
   const config = await loadCliConfig();
   const canonical = config.commands.filter(
     (c) =>
@@ -159,14 +151,7 @@ async function buildCommandList(): Promise<HeadlessCommand[]> {
       continue;
     }
 
-    const loaded = await loadable.load();
-    const baseFlags =
-      loaded.prototype instanceof ListBaseCommand
-        ? ListBaseCommand.baseFlags
-        : loaded.prototype instanceof GetBaseCommand
-          ? GetBaseCommand.baseFlags
-          : undefined;
-
+    const baseFlags = headlessBaseFlags(await loadable.load());
     if (baseFlags === undefined) {
       continue;
     }
@@ -204,8 +189,8 @@ export async function invokeCommand(
     throw new Error(`Command "${commandId}" is not available headless`);
   }
 
-  const commandClass = await loadSupportedCommand(loadable);
-  if (commandClass === undefined) {
+  const commandClass = await loadable.load();
+  if (headlessBaseFlags(commandClass) === undefined) {
     throw new Error(`Command "${commandId}" is not available headless`);
   }
 
@@ -221,7 +206,10 @@ export async function invokeCommand(
     });
   }
 
-  const command = new commandClass(argv, config);
+  const command = new (commandClass as unknown as HeadlessCommandConstructor)(
+    argv,
+    config,
+  );
   command.injectApiClient(client);
   await command.init();
   return await command.exec();
