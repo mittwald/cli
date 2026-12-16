@@ -1,10 +1,7 @@
 import { Flags } from "@oclif/core";
-import { MittwaldAPIV2Client } from "@mittwald/api-client";
 import { getTokenFilename, readApiToken } from "../auth/token.js";
 import { CoreBaseCommand } from "./CoreBaseCommand.js";
-import { configureAxiosLogging } from "../apiutil/api_logging.js";
-import { configureAxiosRetry } from "../apiutil/api_retry.js";
-import { configureConsistencyHandling } from "../apiutil/api_consistency.js";
+import { createApiClient } from "../apiutil/createApiClient.js";
 import { configureAxiosBaseURL } from "../apiutil/api_baseurl.js";
 import NoTokenFoundError from "../error/NoTokenFoundError.js";
 
@@ -29,9 +26,10 @@ export abstract class BaseCommand extends CoreBaseCommand {
         throw new NoTokenFoundError(getTokenFilename(this.config));
       }
 
-      this.apiClient = MittwaldAPIV2Client.newWithToken(token);
-      this.apiClient.axios.defaults.headers["User-Agent"] =
-        `mittwald-cli/${this.config.version}`;
+      this.apiClient = createApiClient({
+        token,
+        userAgent: `mittwald-cli/${this.config.version}`,
+      });
 
       // Allow overriding API base URL for local testing/mocking.
       // NOTE: This is intentionally dangerous; be careful not to leak tokens
@@ -53,10 +51,6 @@ export abstract class BaseCommand extends CoreBaseCommand {
           );
         }
       }
-
-      configureAxiosLogging(this.apiClient.axios);
-      configureAxiosRetry(this.apiClient.axios);
-      configureConsistencyHandling(this.apiClient.axios);
     }
   }
 
