@@ -3,6 +3,8 @@ import { fileURLToPath } from "node:url";
 import { Command, Config } from "@oclif/core";
 import type { MittwaldAPIV2Client } from "@mittwald/api-client";
 import { createApiClient } from "../apiutil/createApiClient.js";
+import Duration from "../units/Duration.js";
+import ByteQuantity from "../units/ByteQuantity.js";
 import { markHeadlessConfig } from "./config.js";
 
 export type HeadlessFlag = {
@@ -114,6 +116,93 @@ export function loadCliConfig(): Promise<Config> {
   return configPromise;
 }
 
+function toHeadlessDefault(value: unknown): unknown {
+  if (value instanceof Duration || value instanceof ByteQuantity) {
+    return value.toString();
+  }
+
+  return value;
+}
+
+const authHeaderNames: Record<string, true> = {
+  authorization: true,
+  "x-access-token": true,
+};
+
+function containsToken(value: unknown, token: string): boolean {
+  if (token.length === 0) {
+    return false;
+  }
+
+  if (Array.isArray(value)) {
+    return value.some((entry) => containsToken(entry, token));
+  }
+
+  if (typeof value === "string") {
+    return value.includes(token);
+  }
+
+  if (typeof value === "number" || typeof value === "boolean") {
+    return String(value).includes(token);
+  }
+
+  return false;
+}
+
+function scrubHeaders(headers: unknown, token: string): void {
+  if (typeof headers !== "object" || headers === null) {
+    return;
+  }
+
+  const record = headers as Record<string, unknown>;
+  const remove = record.delete;
+  for (const name of Object.keys(record)) {
+    if (
+      authHeaderNames[name.toLowerCase()] === true ||
+      containsToken(record[name], token)
+    ) {
+      if (typeof remove === "function") {
+        remove.call(record, name);
+      } else {
+        delete record[name];
+      }
+    }
+  }
+}
+
+function scrubError(
+  error: unknown,
+  token: string,
+  seen = new WeakSet<object>(),
+): void {
+  if (typeof error !== "object" || error === null || seen.has(error)) {
+    return;
+  }
+  seen.add(error);
+
+  const record = error as Record<string, unknown>;
+  const config = record.config;
+  if (typeof config === "object" && config !== null) {
+    scrubHeaders((config as Record<string, unknown>).headers, token);
+  }
+
+  const response = record.response;
+  if (typeof response === "object" && response !== null) {
+    const responseRecord = response as Record<string, unknown>;
+    const responseConfig = responseRecord.config;
+    if (typeof responseConfig === "object" && responseConfig !== null) {
+      scrubHeaders((responseConfig as Record<string, unknown>).headers, token);
+    }
+    delete responseRecord.request;
+  }
+
+  delete record.request;
+
+  if ("cause" in record) {
+    scrubError(record.cause, token, seen);
+  }
+}
+
 function mapFlag(flag: Command.Flag.Cached): HeadlessFlag {
   const mapped: HeadlessFlag = {
     name: flag.name,
@@ -138,8 +227,8 @@ function mapFlag(flag: Command.Flag.Cached): HeadlessFlag {
     mapped.options = [...flag.options];
   }
 
-  if (flag.default !== undefined) {
-    mapped.default = flag.default;
+  if (flag.default !== undefined && typeof flag.default !== "function") {
+    mapped.default = toHeadlessDefault(flag.default);
   }
 
   return mapped;
@@ -159,8 +248,8 @@ function mapArg(arg: Command.Arg.Cached): HeadlessArg {
     mapped.options = [...arg.options];
   }
 
-  if (arg.default !== undefined) {
-    mapped.default = arg.default;
+  if (arg.default !== undefined && typeof arg.default !== "function") {
+    mapped.default = toHeadlessDefault(arg.default);
   }
 
   return mapped;
@@ -282,6 +371,11 @@ export async function invokeCommand(
 
   const command = new commandClass(argv, config);
   command.injectApiClient(client);
-  await command.init();
-  return await command.headlessResult();
+  try {
+    await command.init();
+    return await command.headlessResult();
+  } catch (error) {
+    scrubError(error, opts.token);
+    throw error;
+  }
 }
