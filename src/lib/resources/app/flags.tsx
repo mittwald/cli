@@ -274,10 +274,7 @@ export async function autofillFlags(
   projectId: string,
   appName: string,
   defaults: Partial<Record<AvailableFlagName, string>>,
-  config: Config,
 ): Promise<void> {
-  assertHeadlessAdminFlags(necessaryFlags, flags, config);
-
   const ownUser = await apiClient.user.getUser({ userId: "self" });
   assertStatus(ownUser, 200);
 

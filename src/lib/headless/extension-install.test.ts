@@ -36,6 +36,9 @@ describe("headless extension:install", () => {
     nock("https://api.mittwald.de")
       .get(`/v2/extensions/${extensionId}`)
       .reply(200, { scopes: ["placeholder:read"] });
+    nock("https://api.mittwald.de")
+      .get(`/v2/projects/${projectId}`)
+      .reply(200, { id: projectId });
     const installScope = nock("https://api.mittwald.de")
       .post("/v2/extension-instances")
       .reply(201, { id: "placeholder-instance" });

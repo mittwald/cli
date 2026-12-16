@@ -118,7 +118,6 @@ export class AppInstaller<TFlagName extends AvailableFlagName> {
       projectId,
       this.appName,
       this.defaultFlagValues,
-      config,
     );
 
     const appVersion: AppVersion = await normalizeToAppVersionUuid(

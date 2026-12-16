@@ -17,7 +17,7 @@ import * as http2 from "node:http2";
 import type { AddressInfo } from "node:net";
 import { setTimeout as delay } from "node:timers/promises";
 import nock from "nock";
-import { Descriptors } from "@mittwald/api-client";
+import { Descriptors, MittwaldAPIV2Client } from "@mittwald/api-client";
 import type { HeadlessOperation } from "../../api/headless.js";
 import { invokeCommand, listHeadlessCommands } from "./headless.js";
 
@@ -395,17 +395,34 @@ describe("headless onRequest hook", () => {
     }
   });
 
-  it("rejects an invalid operation descriptor without calling onRequest", async () => {
+  function mockProjectListRequest(request: {
+    operationDescriptor?: unknown;
+    requestConfig: { method: string; url: string };
+  }) {
+    const newWithToken =
+      MittwaldAPIV2Client.newWithToken.bind(MittwaldAPIV2Client);
+    return jest
+      .spyOn(MittwaldAPIV2Client, "newWithToken")
+      .mockImplementation((token: string) => {
+        const client = newWithToken(token);
+        client.project.listProjects = (async () => {
+          client.defaultRequestOptions.onBeforeRequest?.(request as never);
+          return await client.axios.request(request.requestConfig as never);
+        }) as typeof client.project.listProjects;
+        return client;
+      });
+  }
+
+  async function expectDescriptorRejected(request: {
+    operationDescriptor?: unknown;
+    requestConfig: { method: string; url: string };
+  }): Promise<void> {
     const scope = nock("https://api.mittwald.de")
       .get("/v2/projects")
       .reply(200, []);
     const onRequest = jest.fn();
-    const descriptor = Descriptors.projectListProjects as {
-      operationId?: string;
-    };
-    const originalOperationId = descriptor.operationId;
+    const spy = mockProjectListRequest(request);
     try {
-      descriptor.operationId = undefined;
       const error = await invokeCommand("project:list", [], {
         ...headlessOptions,
         onRequest,
@@ -416,8 +433,24 @@ describe("headless onRequest hook", () => {
       expect(onRequest).not.toHaveBeenCalled();
       expect(scope.isDone()).toBe(false);
     } finally {
-      descriptor.operationId = originalOperationId;
+      spy.mockRestore();
     }
+  }
+
+  it("rejects an invalid operation descriptor without calling onRequest", async () => {
+    await expectDescriptorRejected({
+      operationDescriptor: {
+        ...Descriptors.projectListProjects,
+        operationId: undefined,
+      },
+      requestConfig: { method: "GET", url: "/v2/projects" },
+    });
+  });
+
+  it("rejects a request without an operation descriptor without calling onRequest", async () => {
+    await expectDescriptorRejected({
+      requestConfig: { method: "GET", url: "/v2/projects" },
+    });
   });
 
   it("reports the container:logs operation", async () => {

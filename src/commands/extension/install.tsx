@@ -62,6 +62,18 @@ export default class Install extends ExecRenderBaseCommand<
       return response.data;
     });
 
+    const ctx = new Context(this.apiClient, this.config);
+
+    if (orgId !== undefined) {
+      const normalizer = contextIDNormalizers["org-id"]!;
+      orgId = await normalizer(this.apiClient, orgId, ctx);
+    }
+
+    if (projectId !== undefined) {
+      const normalizer = contextIDNormalizers["project-id"]!;
+      projectId = await normalizer(this.apiClient, projectId, ctx);
+    }
+
     if (!consent) {
       p.addInfo(
         `This extension requires access to the following scopes: ${ext.scopes.join(", ")}. Please confirm your consent, or run the command with the --consent flag.`,
@@ -76,18 +88,6 @@ export default class Install extends ExecRenderBaseCommand<
           "Consent was not given; skipping extension installation",
         );
       }
-    }
-
-    const ctx = new Context(this.apiClient, this.config);
-
-    if (orgId !== undefined) {
-      const normalizer = contextIDNormalizers["org-id"]!;
-      orgId = await normalizer(this.apiClient, orgId, ctx);
-    }
-
-    if (projectId !== undefined) {
-      const normalizer = contextIDNormalizers["project-id"]!;
-      projectId = await normalizer(this.apiClient, projectId, ctx);
     }
 
     const result = await p.runStep("installing extension", async () => {
