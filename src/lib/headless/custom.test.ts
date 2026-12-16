@@ -298,6 +298,41 @@ describe("headless custom run commands", () => {
     expect((replyError as Error).message).toContain("--message");
   });
 
+  it("rejects when creating the conversation message fails", async () => {
+    const categoryId = "c1d2e3f4-5678-4abc-9def-0123456789ab";
+
+    const categoriesScope = nock("https://api.mittwald.de")
+      .get("/v2/conversation-categories")
+      .reply(200, [{ categoryId, name: "billing" }]);
+    const createScope = nock("https://api.mittwald.de")
+      .post("/v2/conversations", {
+        title: "Test conversation",
+        categoryId,
+      })
+      .reply(201, { conversationId });
+    const messageScope = nock("https://api.mittwald.de")
+      .post(`/v2/conversations/${conversationId}/messages`)
+      .reply(500, { message: "placeholder message failure" });
+
+    const error = await invokeCommand(
+      "conversation:create",
+      [
+        "--title",
+        "Test conversation",
+        "--category",
+        "billing",
+        "--message",
+        "Hello, World!",
+      ],
+      headlessOptions,
+    ).catch((err: unknown) => err);
+
+    expect(error).toBeInstanceOf(Error);
+    expect(categoriesScope.isDone()).toBe(true);
+    expect(createScope.isDone()).toBe(true);
+    expect(messageScope.isDone()).toBe(true);
+  });
+
   it("rejects --message-from in headless conversation commands", async () => {
     const error = await invokeCommand(
       "conversation:create",

@@ -97,6 +97,22 @@ describe("headless exec commands", () => {
     expect(scope.isDone()).toBe(false);
   });
 
+  it("rejects a delete with --quiet and without --force", async () => {
+    const scope = nock("https://api.mittwald.de")
+      .delete(`/v2/cronjobs/${cronjobId}`)
+      .reply(204);
+
+    const error = await invokeCommand(
+      "cronjob:delete",
+      [cronjobId, "--quiet"],
+      headlessOptions,
+    ).catch((err: unknown) => err);
+
+    expect(error).toBeInstanceOf(HeadlessInteractionError);
+    expect((error as Error).message).toContain("--force");
+    expect(scope.isDone()).toBe(false);
+  });
+
   it("rejects with the API error when a forced delete is refused", async () => {
     const errorBody = {
       message: "The cron job cannot be deleted",

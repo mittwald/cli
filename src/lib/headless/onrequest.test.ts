@@ -17,6 +17,7 @@ import * as http2 from "node:http2";
 import type { AddressInfo } from "node:net";
 import { setTimeout as delay } from "node:timers/promises";
 import nock from "nock";
+import { Descriptors } from "@mittwald/api-client";
 import type { HeadlessOperation } from "../../api/headless.js";
 import { invokeCommand, listHeadlessCommands } from "./headless.js";
 
@@ -391,6 +392,31 @@ describe("headless onRequest hook", () => {
       logsConnectTarget = undefined;
       await server.close();
       nock.activate();
+    }
+  });
+
+  it("rejects an invalid operation descriptor without calling onRequest", async () => {
+    const scope = nock("https://api.mittwald.de")
+      .get("/v2/projects")
+      .reply(200, []);
+    const onRequest = jest.fn();
+    const descriptor = Descriptors.projectListProjects as {
+      operationId?: string;
+    };
+    const originalOperationId = descriptor.operationId;
+    try {
+      descriptor.operationId = undefined;
+      const error = await invokeCommand("project:list", [], {
+        ...headlessOptions,
+        onRequest,
+      }).catch((err: unknown) => err);
+
+      expect(error).toBeInstanceOf(Error);
+      expect((error as Error).message).toContain("operation descriptor");
+      expect(onRequest).not.toHaveBeenCalled();
+      expect(scope.isDone()).toBe(false);
+    } finally {
+      descriptor.operationId = originalOperationId;
     }
   });
 

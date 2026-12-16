@@ -10,7 +10,11 @@ import {
   jest,
 } from "@jest/globals";
 import axios from "axios";
-import type { AxiosAdapter, AxiosResponse } from "@mittwald/api-client-commons";
+import type {
+  AxiosAdapter,
+  AxiosError,
+  AxiosResponse,
+} from "@mittwald/api-client-commons";
 import * as http2 from "node:http2";
 import type { AddressInfo } from "node:net";
 import { dirname, resolve } from "node:path";
@@ -262,6 +266,73 @@ describe("container:logs", () => {
       );
 
       expect(result).toBe("partial logs");
+    } finally {
+      logsConnectTarget = undefined;
+      await server.close();
+    }
+  });
+
+  it("rejects a headless response over maxContentLength", async () => {
+    const limit = 16 * 1024 * 1024;
+    const server = await startLogsServer((stream) => {
+      stream.respond({ ":status": 200 });
+      stream.end(Buffer.alloc(limit + 1, "a"));
+    });
+    logsConnectTarget = server.baseURL;
+    try {
+      const error = await invokeCommand(
+        "container:logs",
+        [serviceId, "--project-id", projectId],
+        headlessOptions,
+      ).catch((err: unknown) => err);
+
+      expect(error).toBeInstanceOf(Error);
+      expect((error as AxiosError).code).toBe("ERR_BAD_RESPONSE");
+      expect((error as Error).message).toBe(
+        `maxContentLength size of ${limit} exceeded`,
+      );
+    } finally {
+      logsConnectTarget = undefined;
+      await server.close();
+    }
+  }, 30000);
+
+  it("preserves response headers on a failed response", async () => {
+    const server = await startLogsServer((stream) => {
+      stream.respond({ ":status": 404, "retry-after": "17" });
+      stream.end('{"message":"not found"}');
+    });
+    logsConnectTarget = server.baseURL;
+    try {
+      const error = await invokeCommand(
+        "container:logs",
+        [serviceId, "--project-id", projectId],
+        headlessOptions,
+      ).catch((err: unknown) => err);
+
+      const response = (error as AxiosError).response;
+      expect(response?.status).toBe(404);
+      expect(response?.headers?.["retry-after"]).toBe("17");
+    } finally {
+      logsConnectTarget = undefined;
+      await server.close();
+    }
+  });
+
+  it("rejects when the stream resets before any data", async () => {
+    const server = await startLogsServer((stream) => {
+      stream.respond({ ":status": 200 });
+      stream.close(http2.constants.NGHTTP2_INTERNAL_ERROR);
+    });
+    logsConnectTarget = server.baseURL;
+    try {
+      const error = await invokeCommand(
+        "container:logs",
+        [serviceId, "--project-id", projectId],
+        headlessOptions,
+      ).catch((err: unknown) => err);
+
+      expect(error).toHaveProperty("code", "ERR_HTTP2_STREAM_ERROR");
     } finally {
       logsConnectTarget = undefined;
       await server.close();
