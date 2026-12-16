@@ -12,18 +12,21 @@ import {
   jest,
 } from "@jest/globals";
 import axios from "axios";
-import type { AxiosAdapter, AxiosResponse } from "@mittwald/api-client-commons";
 import * as http2 from "node:http2";
-import type { AddressInfo } from "node:net";
 import { setTimeout as delay } from "node:timers/promises";
 import nock from "nock";
 import { Descriptors, MittwaldAPIV2Client } from "@mittwald/api-client";
 import type { HeadlessOperation } from "../../api/headless.js";
 import { invokeCommand, listHeadlessCommands } from "./headless.js";
+import {
+  mockApiAdapter,
+  projectId,
+  serviceId,
+  setLogsConnectTarget,
+  stackId,
+  startLogsServer,
+} from "./test_helpers.js";
 
-const projectId = "7f2e4a8c-3c2e-4e66-9a8d-2a1f5e6b7c8d";
-const stackId = "c1d2e3f4-5678-4abc-9def-0123456789ab";
-const serviceId = "9b4e6c0f-5e4a-4a88-bc0f-4c3b7d8e9f0a";
 const conversationId = "8a91a2b3-4444-4abc-9def-0123456789ab";
 const appId = "5d6e7f80-1111-4abc-9def-0123456789ab";
 const currentVersionId = "6e7f8091-2222-4abc-9def-0123456789ab";
@@ -32,73 +35,6 @@ const desiredVersionId = "7f8091a2-3333-4abc-9def-0123456789ab";
 const headlessOptions = {
   token: "placeholder-a",
   userAgent: "headless-test",
-};
-
-let logsConnectTarget: string | undefined;
-
-jest.unstable_mockModule("node:http2", () => ({
-  ...http2,
-  connect: (origin: string | URL, ...args: unknown[]) =>
-    (http2.connect as (...connectArgs: unknown[]) => unknown)(
-      logsConnectTarget ?? origin,
-      ...args,
-    ),
-}));
-
-async function startLogsServer(
-  handler: (
-    stream: http2.ServerHttp2Stream,
-    headers: http2.IncomingHttpHeaders,
-  ) => void,
-): Promise<{
-  baseURL: string;
-  close: () => Promise<void>;
-}> {
-  const server = http2.createServer();
-  server.on("stream", (stream, headers) => {
-    stream.on("error", () => undefined);
-    handler(stream as http2.ServerHttp2Stream, headers);
-  });
-  server.on("sessionError", () => undefined);
-  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-  const address = server.address() as AddressInfo;
-  return {
-    baseURL: `http://127.0.0.1:${address.port}/`,
-    close: () =>
-      new Promise<void>((resolve, reject) => {
-        server.close((err) => (err ? reject(err) : resolve()));
-      }),
-  };
-}
-
-const mockApiAdapter: AxiosAdapter = async (config) => {
-  const respond = (data: unknown): AxiosResponse => ({
-    data,
-    status: 200,
-    statusText: "OK",
-    headers: {},
-    config,
-  });
-  const path = new URL(
-    config.url ?? "",
-    config.baseURL ?? "http://placeholder.invalid/",
-  ).pathname;
-  if (config.method?.toLowerCase() === "get") {
-    if (path === `/v2/projects/${projectId}`) {
-      return respond({ id: projectId });
-    }
-    if (path === `/v2/projects/${projectId}/services`) {
-      return respond([
-        {
-          id: serviceId,
-          shortId: "c-abc123",
-          serviceName: "web",
-          stackId,
-        },
-      ]);
-    }
-  }
-  throw new Error(`Unexpected API request: ${config.method} ${config.url}`);
 };
 
 describe("headless onRequest hook", () => {
@@ -113,7 +49,7 @@ describe("headless onRequest hook", () => {
   });
 
   afterEach(() => {
-    logsConnectTarget = undefined;
+    setLogsConnectTarget(undefined);
     nock.cleanAll();
     nock.enableNetConnect();
   });
@@ -370,7 +306,7 @@ describe("headless onRequest hook", () => {
     nock.restore();
     axios.defaults.adapter = mockApiAdapter;
     const expectedError = new Error("placeholder-onrequest-error");
-    logsConnectTarget = server.baseURL;
+    setLogsConnectTarget(server.baseURL);
     try {
       const error = await invokeCommand(
         "container:logs",
@@ -389,7 +325,7 @@ describe("headless onRequest hook", () => {
       expect(logsRequests).toBe(0);
     } finally {
       axios.defaults.adapter = originalAdapter;
-      logsConnectTarget = undefined;
+      setLogsConnectTarget(undefined);
       await server.close();
       nock.activate();
     }
@@ -467,7 +403,7 @@ describe("headless onRequest hook", () => {
     axios.defaults.adapter = mockApiAdapter;
 
     const operations: HeadlessOperation[] = [];
-    logsConnectTarget = server.baseURL;
+    setLogsConnectTarget(server.baseURL);
     try {
       const result = await invokeCommand(
         "container:logs",
@@ -485,7 +421,7 @@ describe("headless onRequest hook", () => {
       );
     } finally {
       axios.defaults.adapter = originalAdapter;
-      logsConnectTarget = undefined;
+      setLogsConnectTarget(undefined);
       await server.close();
       nock.activate();
     }

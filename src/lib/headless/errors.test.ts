@@ -8,90 +8,35 @@ import {
   describe,
   expect,
   it,
-  jest,
 } from "@jest/globals";
 import { AxiosError } from "@mittwald/api-client-commons";
-import type { AxiosAdapter, AxiosResponse } from "@mittwald/api-client-commons";
 import axios from "axios";
-import * as http2 from "node:http2";
-import type { AddressInfo } from "node:net";
 import { inspect } from "node:util";
 import nock from "nock";
 import { invokeCommand, listHeadlessCommands } from "./headless.js";
+import {
+  mockApiAdapter,
+  projectId,
+  serviceId,
+  setLogsConnectTarget,
+  startLogsServer,
+} from "./test_helpers.js";
 
-const projectId = "7f2e4a8c-3c2e-4e66-9a8d-2a1f5e6b7c8d";
 const redisDatabaseId = "4b1f8e2a-1111-4bcd-9abc-1234567890ab";
-const stackId = "8a3f5b9d-4d3f-4f77-ab9e-3b2a6c7d8e9f";
-const serviceId = "9b4e6c0f-5e4a-4a88-bc0f-4c3b7d8e9f0a";
 const token = "placeholder-secret-token-7f3a9c";
 const headlessOptions = {
   token,
   userAgent: "headless-test",
 };
 
-let logsConnectTarget: string | undefined;
-
-jest.unstable_mockModule("node:http2", () => ({
-  ...http2,
-  connect: (origin: string | URL, ...args: unknown[]) =>
-    (http2.connect as (...connectArgs: unknown[]) => unknown)(
-      logsConnectTarget ?? origin,
-      ...args,
-    ),
-}));
-
-async function startLogsServer(
-  handler: (stream: http2.ServerHttp2Stream) => void,
-): Promise<{
-  baseURL: string;
-  close: () => Promise<void>;
-}> {
-  const server = http2.createServer();
-  server.on("stream", (stream) => {
-    stream.on("error", () => undefined);
-    handler(stream as http2.ServerHttp2Stream);
-  });
-  server.on("sessionError", () => undefined);
-  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-  const address = server.address() as AddressInfo;
-  return {
-    baseURL: `http://127.0.0.1:${address.port}/`,
-    close: () =>
-      new Promise<void>((resolve, reject) => {
-        server.close((err) => (err ? reject(err) : resolve()));
-      }),
-  };
+async function rejectWith(error: unknown): Promise<unknown> {
+  return await invokeCommand("project:list", [], {
+    ...headlessOptions,
+    onRequest: () => {
+      throw error;
+    },
+  }).catch((err: unknown) => err);
 }
-
-const mockApiAdapter: AxiosAdapter = async (config) => {
-  const respond = (data: unknown): AxiosResponse => ({
-    data,
-    status: 200,
-    statusText: "OK",
-    headers: {},
-    config,
-  });
-  const path = new URL(
-    config.url ?? "",
-    config.baseURL ?? "http://placeholder.invalid/",
-  ).pathname;
-  if (config.method?.toLowerCase() === "get") {
-    if (path === `/v2/projects/${projectId}`) {
-      return respond({ id: projectId });
-    }
-    if (path === `/v2/projects/${projectId}/services`) {
-      return respond([
-        {
-          id: serviceId,
-          shortId: "c-abc123",
-          serviceName: "web",
-          stackId,
-        },
-      ]);
-    }
-  }
-  throw new Error(`Unexpected API request: ${config.method} ${config.url}`);
-};
 
 describe("headless error scrubbing", () => {
   const originalAdapter = axios.defaults.adapter;
@@ -107,7 +52,7 @@ describe("headless error scrubbing", () => {
   });
 
   afterEach(() => {
-    logsConnectTarget = undefined;
+    setLogsConnectTarget(undefined);
     axios.defaults.adapter = originalAdapter;
     nock.cleanAll();
     nock.enableNetConnect();
@@ -186,17 +131,94 @@ describe("headless error scrubbing", () => {
       cause,
     });
 
-    const error = await invokeCommand("project:list", [], {
-      ...headlessOptions,
-      onRequest: () => {
-        throw expectedError;
-      },
-    }).catch((err: unknown) => err);
+    const error = await rejectWith(expectedError);
 
     expect(error).toBe(expectedError);
     expect(expectedError.cause).toBeInstanceOf(AxiosError);
     expect(cause.request).toBeUndefined();
     expect(cause.config?.headers).toEqual({ "x-keep": "keep" });
+    expect(JSON.stringify(error)).not.toContain(token);
+    expect(inspect(error, { depth: null })).not.toContain(token);
+  });
+
+  it("removes auth headers case-insensitively", async () => {
+    const headers = {
+      "X-Access-Token": "placeholder-other-token",
+      AUTHORIZATION: "Bearer placeholder-other-token",
+      "x-keep": "keep",
+    };
+    const expectedError = new AxiosError(
+      "placeholder auth header error",
+      "ECONNABORTED",
+      { headers } as never,
+    );
+
+    const error = await rejectWith(expectedError);
+
+    expect(error).toBe(expectedError);
+    expect(headers).toEqual({ "x-keep": "keep" });
+    expect(expectedError.config?.headers).toEqual({ "x-keep": "keep" });
+    expect(JSON.stringify(error)).not.toContain("placeholder-other-token");
+    expect(inspect(error, { depth: null })).not.toContain(
+      "placeholder-other-token",
+    );
+  });
+
+  it("scrubs distinct error and response config headers", async () => {
+    const errorHeaders = {
+      "x-access-token": token,
+      "x-error-keep": "error-keep",
+    };
+    const responseHeaders = {
+      "x-response-token": `prefix-${token}-suffix`,
+      "x-response-keep": "response-keep",
+    };
+    const errorConfig = { headers: errorHeaders };
+    const responseConfig = { headers: responseHeaders };
+    const response = {
+      status: 403,
+      statusText: "Forbidden",
+      headers: {},
+      config: responseConfig,
+      data: { message: "placeholder forbidden" },
+      request: { rawHeaders: ["x-access-token", token] },
+    };
+    const expectedError = new AxiosError(
+      "placeholder response error",
+      "ERR_BAD_REQUEST",
+      errorConfig as never,
+      { rawHeaders: ["x-access-token", token] } as never,
+      response as never,
+    );
+    expect(expectedError.config).not.toBe(expectedError.response?.config);
+
+    const error = await rejectWith(expectedError);
+
+    expect(error).toBe(expectedError);
+    expect((error as AxiosError).status).toBe(403);
+    expect(errorHeaders).toEqual({ "x-error-keep": "error-keep" });
+    expect(responseHeaders).toEqual({ "x-response-keep": "response-keep" });
+    expect(expectedError.request).toBeUndefined();
+    expect(response.request).toBeUndefined();
+    expect(JSON.stringify(error)).not.toContain(token);
+    expect(inspect(error, { depth: null })).not.toContain(token);
+  });
+
+  it("scrubs array-valued headers containing the token", async () => {
+    const headers = {
+      "x-values": ["safe", `prefix-${token}-suffix`],
+      "x-keep": "keep",
+    };
+    const expectedError = new AxiosError(
+      "placeholder array header error",
+      "ECONNABORTED",
+      { headers } as never,
+    );
+
+    const error = await rejectWith(expectedError);
+
+    expect(error).toBe(expectedError);
+    expect(headers).toEqual({ "x-keep": "keep" });
     expect(JSON.stringify(error)).not.toContain(token);
     expect(inspect(error, { depth: null })).not.toContain(token);
   });
@@ -208,7 +230,7 @@ describe("headless error scrubbing", () => {
     });
     nock.restore();
     axios.defaults.adapter = mockApiAdapter;
-    logsConnectTarget = server.baseURL;
+    setLogsConnectTarget(server.baseURL);
     try {
       const error = await invokeCommand(
         "container:logs",
@@ -230,7 +252,7 @@ describe("headless error scrubbing", () => {
       expect(inspect(error, { depth: null })).not.toContain(token);
     } finally {
       axios.defaults.adapter = originalAdapter;
-      logsConnectTarget = undefined;
+      setLogsConnectTarget(undefined);
       await server.close();
       nock.activate();
     }

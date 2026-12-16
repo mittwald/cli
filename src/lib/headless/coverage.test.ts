@@ -1,15 +1,9 @@
-import { readdir } from "node:fs/promises";
-import { dirname, join, relative, resolve } from "node:path";
+import { dirname, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Command } from "@oclif/core";
 import { beforeAll, describe, expect, it } from "@jest/globals";
 import { invokeCommand, listHeadlessCommands } from "./headless.js";
-
-const packageRoot = resolve(
-  dirname(fileURLToPath(import.meta.url)),
-  "../../..",
-);
-const commandsDir = resolve(packageRoot, "src/commands");
+import { commandsDir, listCommandFiles } from "./test_helpers.js";
 
 type CommandCheck = {
   id: string;
@@ -17,26 +11,6 @@ type CommandCheck = {
   hasHeadlessResult: boolean;
   excluded: boolean;
 };
-
-async function listCommandFiles(dir: string): Promise<string[]> {
-  const entries = await readdir(dir, { withFileTypes: true });
-  const files: string[] = [];
-
-  for (const entry of entries) {
-    const path = join(dir, entry.name);
-    if (entry.isDirectory()) {
-      files.push(...(await listCommandFiles(path)));
-    } else if (
-      /\.tsx?$/.test(entry.name) &&
-      !entry.name.includes(".test.") &&
-      !entry.name.endsWith(".d.ts")
-    ) {
-      files.push(path);
-    }
-  }
-
-  return files.sort();
-}
 
 const expectedExcludedCommandIds = [
   "app:download",
