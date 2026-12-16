@@ -253,10 +253,20 @@ export async function invokeCommand(
   if (opts.onRequest !== undefined) {
     const onRequest = opts.onRequest;
     client.defaultRequestOptions.onBeforeRequest = (request) => {
-      const result: unknown = onRequest(readOperation(request));
-      if (isThenable(result)) {
-        Promise.resolve(result).catch(() => {});
-        throw new Error("onRequest must be synchronous");
+      let veto: { error: unknown } | undefined;
+      try {
+        const result: unknown = onRequest(readOperation(request));
+        if (isThenable(result)) {
+          Promise.resolve(result).catch(() => {});
+          veto = { error: new Error("onRequest must be synchronous") };
+        }
+      } catch (error) {
+        veto = { error };
+      }
+
+      if (veto !== undefined) {
+        const { error } = veto;
+        request.requestConfig.adapter = () => Promise.reject(error);
       }
     };
   }

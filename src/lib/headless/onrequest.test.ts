@@ -1,5 +1,6 @@
 // Jest cannot import many command modules concurrently; these command modules are statically imported before Config.load.
 import "../../commands/app/list.js";
+import "../../commands/conversation/show.js";
 import "../../commands/project/list.js";
 import {
   afterEach,
@@ -22,6 +23,7 @@ import { invokeCommand, listHeadlessCommands } from "./headless.js";
 const projectId = "7f2e4a8c-3c2e-4e66-9a8d-2a1f5e6b7c8d";
 const stackId = "c1d2e3f4-5678-4abc-9def-0123456789ab";
 const serviceId = "9b4e6c0f-5e4a-4a88-bc0f-4c3b7d8e9f0a";
+const conversationId = "8a91a2b3-4444-4abc-9def-0123456789ab";
 const appId = "5d6e7f80-1111-4abc-9def-0123456789ab";
 const currentVersionId = "6e7f8091-2222-4abc-9def-0123456789ab";
 const desiredVersionId = "7f8091a2-3333-4abc-9def-0123456789ab";
@@ -253,6 +255,82 @@ describe("headless onRequest hook", () => {
     await expectAsyncOnRequestRejected(async () => {
       throw new Error("placeholder-async-onrequest-error");
     });
+  });
+
+  it("rejects an object thenable returned by onRequest", async () => {
+    await expectAsyncOnRequestRejected(() => ({
+      then: (resolve: (value: unknown) => void) => resolve(undefined),
+    }));
+  });
+
+  it("rejects a callable thenable returned by onRequest", async () => {
+    const thenable = Object.assign(() => undefined, {
+      then: (resolve: (value: unknown) => void) => resolve(undefined),
+    });
+
+    await expectAsyncOnRequestRejected(() => thenable);
+  });
+
+  it("allows a return value whose then property is not callable", async () => {
+    const scope = nock("https://api.mittwald.de")
+      .get("/v2/projects")
+      .reply(200, []);
+    const result = await invokeCommand("project:list", [], {
+      ...headlessOptions,
+      onRequest: () => ({ then: 1 }),
+    });
+
+    expect(result).toEqual([]);
+    expect(scope.isDone()).toBe(true);
+  });
+
+  it("rejects conversation:show when onRequest vetoes the second parallel request", async () => {
+    const expectedError = new Error("placeholder-second-onrequest-error");
+    const conversation = {
+      conversationId,
+      shortId: "CONV-ID",
+      createdAt: new Date().toJSON(),
+      title: "Test conversation",
+      status: "open",
+      visibility: "shared",
+      mainUser: {
+        userId: "6dbd84b5-74e0-43ed-8a81-b0b8a0405a47",
+        clearName: "John Doe",
+      },
+    };
+    nock("https://api.mittwald.de")
+      .get(`/v2/conversations/${conversationId}`)
+      .twice()
+      .reply(200, conversation);
+    const messagesScope = nock("https://api.mittwald.de")
+      .get(`/v2/conversations/${conversationId}/messages`)
+      .reply(200, []);
+    const unhandled: unknown[] = [];
+    const onUnhandled = (reason: unknown): void => {
+      unhandled.push(reason);
+    };
+    process.on("unhandledRejection", onUnhandled);
+    try {
+      const error = await invokeCommand("conversation:show", [conversationId], {
+        ...headlessOptions,
+        onRequest: (operation) => {
+          if (
+            operation.operationId ===
+            "conversation-list-messages-by-conversation"
+          ) {
+            throw expectedError;
+          }
+        },
+      }).catch((err: unknown) => err);
+
+      await delay(0);
+
+      expect(error).toBe(expectedError);
+      expect(messagesScope.isDone()).toBe(false);
+      expect(unhandled).toEqual([]);
+    } finally {
+      process.off("unhandledRejection", onUnhandled);
+    }
   });
 
   it("stops container:logs when onRequest throws on the logs operation", async () => {
