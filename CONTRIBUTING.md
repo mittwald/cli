@@ -61,8 +61,10 @@ result depends on the command type: list and get commands return what
 `--output json` prints, render-based commands return the data their JSON output
 shows, exec and delete commands return the command's result (often an ID or
 nothing), and commands with their own output (such as logs and conversation
-show) return their data. Interactive input (confirmations, prompts, and editor,
-file or stdin message input) is rejected with `HeadlessInteractionError`; pass
+show) return their data. Commands whose CLI output is not JSON, such as
+`app version-info` and `project filesystem usage`, return the API data headless.
+Interactive input (confirmations, prompts, and editor, file or stdin message
+input) is rejected with `HeadlessInteractionError`; pass
 flags instead. Headless takes the API token and user agent from the caller,
 ignores the `--token` flag, the token file, `MITTWALD_API_TOKEN`,
 `MITTWALD_API_BASE_URL` and the context (context files and the working

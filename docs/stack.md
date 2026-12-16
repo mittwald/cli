@@ -45,8 +45,8 @@ DESCRIPTION
   Creates a new, empty container stack, or a stack based on a container template.
 
   When --from-template is given, the referenced template may define user inputs. These can be supplied non-interactively
-  with one or more --input flags in 'name=value' format; any required inputs that are neither provided nor have a
-  default value are prompted for interactively.
+  with one or more --input flags in 'name=value' format. Required inputs that are neither provided nor have a default
+  value are prompted for interactively in the CLI only; headless callers must pass them via --input.
 
   Use "mw stack template list" to discover available templates and their IDs. To add a template to a stack that already
   exists, use "mw stack template install" instead.
@@ -83,7 +83,8 @@ FLAG DESCRIPTIONS
   --input=<value>...  user input for a template, in 'name=value' format
 
     May be repeated to provide multiple inputs. Only applicable together with --from-template. Required inputs that are
-    not provided (and have no default) are prompted for interactively. Headless callers must pass them via --input.
+    not provided (and have no default) are prompted for interactively in the CLI only. Headless callers must pass them
+    via --input.
 ```
 
 
@@ -396,8 +397,9 @@ DESCRIPTION
   This is intended for templates of type "component"; use "mw stack create --from-template" to create a new stack from a
   standalone template.
 
-  Template user inputs can be supplied non-interactively with one or more --input flags in 'name=value' format; any
-  required inputs that are neither provided nor have a default value are prompted for interactively.
+  Template user inputs can be supplied non-interactively with one or more --input flags in 'name=value' format. Required
+  inputs that are neither provided nor have a default value are prompted for interactively in the CLI only; headless
+  callers must pass them via --input.
 
 EXAMPLES
   Install a template into the stack from the current context
@@ -422,7 +424,7 @@ FLAG DESCRIPTIONS
   --input=<value>...  user input for the template, in 'name=value' format
 
     May be repeated to provide multiple inputs. Required inputs that are not provided (and have no default) are prompted
-    for interactively.
+    for interactively in the CLI only; headless callers must pass them via --input.
 ```
 
 

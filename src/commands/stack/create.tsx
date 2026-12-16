@@ -14,7 +14,7 @@ import Context from "../../lib/context/Context.js";
 import { parseEnvironmentVariablesFromArray } from "../../lib/util/parser.js";
 import { collectTemplateUserInputs } from "../../lib/resources/stack/template-inputs.js";
 import { isHeadlessConfig } from "../../lib/headless/config.js";
-import { HeadlessInteractionError } from "../../rendering/process/process_headless.js";
+import { assertUpdateContextAllowed } from "../../lib/headless/update_context.js";
 
 type ContainerCreateStack =
   MittwaldAPIV2.Components.Schemas.ContainerCreateStack;
@@ -28,7 +28,7 @@ export class Create extends ExecRenderBaseCommand<typeof Create, Result> {
   static description = `\
 Creates a new, empty container stack, or a stack based on a container template.
 
-When --from-template is given, the referenced template may define user inputs. These can be supplied non-interactively with one or more --input flags in 'name=value' format; any required inputs that are neither provided nor have a default value are prompted for interactively.
+When --from-template is given, the referenced template may define user inputs. These can be supplied non-interactively with one or more --input flags in 'name=value' format. Required inputs that are neither provided nor have a default value are prompted for interactively in the CLI only; headless callers must pass them via --input.
 
 Use "<%= config.bin %> stack template list" to discover available templates and their IDs. To add a template to a stack that already exists, use "<%= config.bin %> stack template install" instead.`;
 
@@ -60,7 +60,7 @@ Use "<%= config.bin %> stack template list" to discover available templates and 
     input: Flags.string({
       summary: "user input for a template, in 'name=value' format",
       description:
-        "May be repeated to provide multiple inputs. Only applicable together with --from-template. Required inputs that are not provided (and have no default) are prompted for interactively. Headless callers must pass them via --input.",
+        "May be repeated to provide multiple inputs. Only applicable together with --from-template. Required inputs that are not provided (and have no default) are prompted for interactively in the CLI only. Headless callers must pass them via --input.",
       multiple: true,
       dependsOn: ["from-template"],
     }),
@@ -72,11 +72,7 @@ Use "<%= config.bin %> stack template list" to discover available templates and 
   };
 
   protected async exec(): Promise<Result> {
-    if (isHeadlessConfig(this.config) && this.flags["update-context"]) {
-      throw new HeadlessInteractionError(
-        "Flag --update-context is not available when running headless",
-      );
-    }
+    assertUpdateContextAllowed(this.config, this.flags["update-context"]);
 
     const process = makeProcessRenderer(
       this.flags,

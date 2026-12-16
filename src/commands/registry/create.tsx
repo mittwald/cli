@@ -40,7 +40,7 @@ export class Create extends ExecRenderBaseCommand<typeof Create, Result> {
       summary: "password for registry authentication",
       required: false,
       description:
-        "If omitted but username is provided, the command will prompt interactively for a password.\n\nCAUTION: providing this flag may log your password in your shell history!",
+        "If omitted but username is provided, the command will prompt interactively for a password. Headless callers that pass --username must also pass --password.\n\nCAUTION: providing this flag may log your password in your shell history!",
     }),
   };
 

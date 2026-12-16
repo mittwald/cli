@@ -11,8 +11,7 @@ import {
 import { waitFlags, waitUntil } from "../../lib/wait.js";
 import Context from "../../lib/context/Context.js";
 import { Value } from "../../rendering/react/components/Value.js";
-import { isHeadlessConfig } from "../../lib/headless/config.js";
-import { HeadlessInteractionError } from "../../rendering/process/process_headless.js";
+import { assertUpdateContextAllowed } from "../../lib/headless/update_context.js";
 
 export default class Create extends ExecRenderBaseCommand<
   typeof Create,
@@ -38,11 +37,7 @@ export default class Create extends ExecRenderBaseCommand<
 
   protected async exec(): Promise<{ projectId: string }> {
     const { flags } = await this.parse(Create);
-    if (isHeadlessConfig(this.config) && flags["update-context"]) {
-      throw new HeadlessInteractionError(
-        "Flag --update-context is not available when running headless",
-      );
-    }
+    assertUpdateContextAllowed(this.config, flags["update-context"]);
 
     const { description } = flags;
     const process = makeProcessRenderer(flags, "Creating project", this.config);

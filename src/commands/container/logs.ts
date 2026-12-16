@@ -4,17 +4,9 @@ import { Args, Flags } from "@oclif/core";
 import { withContainerAndStackId } from "../../lib/resources/container/flags.js";
 import { projectFlags } from "../../lib/resources/project/flags.js";
 import { printToPager } from "../../lib/util/pager.js";
-import {
-  HEADLESS_MAX_CONTENT_LENGTH,
-  isHeadlessConfig,
-} from "../../lib/headless/config.js";
-import * as http2 from "node:http2";
-import {
-  assertStatus,
-  AxiosAdapter,
-  AxiosError,
-  CanceledError,
-} from "@mittwald/api-client-commons";
+import { createHeadlessOnBeforeRequest } from "../../lib/headless/request.js";
+import { createHttp2Adapter } from "../../lib/resources/container/http2_adapter.js";
+import { assertStatus } from "@mittwald/api-client-commons";
 
 export class Logs extends BaseCommand {
   static summary = "Display logs of a specific container.";
@@ -44,157 +36,12 @@ export class Logs extends BaseCommand {
     }),
   };
 
-  /**
-   * Note: This entire function is just a big workaround for the mStudio logs
-   * API behaving erratically; the container logs endpoint tends to reset the
-   * HTTP/2 stream instead of correctly closing it, which confuses the default
-   * Axios HTTP adapters.
-   *
-   * For this reason, this function uses a custom Axios adapter built on the
-   * low-level node:http2 library.
-   */
   private async fetchLogs(
     stackId: string,
     serviceId: string,
     flags: { tail?: number },
   ): Promise<string> {
-    const http2Adapter: AxiosAdapter = (config) =>
-      new Promise((resolve, reject) => {
-        const signal = config.signal;
-        if (signal?.aborted) {
-          reject(new CanceledError(undefined, config));
-          return;
-        }
-
-        const parsedUrl = new URL(this.apiClient.axios.getUri(config));
-        const headers: http2.OutgoingHttpHeaders = {
-          ":method": config.method?.toUpperCase() ?? "GET",
-          ":path": parsedUrl.pathname + parsedUrl.search,
-        };
-
-        for (const [name, value] of Object.entries(config.headers.toJSON())) {
-          if (value !== undefined && value !== null) {
-            headers[name] = String(value);
-          }
-        }
-
-        const client = http2.connect(parsedUrl.origin);
-        const req = client.request(headers);
-
-        const chunks: Buffer[] = [];
-        let receivedBytes = 0;
-        let status = 200;
-        const responseHeaders: Record<string, string | string[] | undefined> =
-          {};
-        let settled = false;
-        const maxContentLength = config.maxContentLength;
-
-        function cleanup() {
-          signal?.removeEventListener?.("abort", onAbort);
-        }
-
-        function fail(err: unknown, closeStream = false) {
-          if (settled) {
-            return;
-          }
-          settled = true;
-          cleanup();
-          if (closeStream) {
-            req.close(http2.constants.NGHTTP2_CANCEL);
-          }
-          client.close();
-          reject(err);
-        }
-
-        function onAbort() {
-          fail(new CanceledError(undefined, config, req), true);
-        }
-
-        signal?.addEventListener?.("abort", onAbort, { once: true });
-
-        req.on("response", (received) => {
-          status = Number(received[":status"] ?? 200);
-          for (const [name, value] of Object.entries(received)) {
-            if (!name.startsWith(":") && typeof value !== "number") {
-              responseHeaders[name] = value;
-            }
-          }
-        });
-
-        req.on("data", (chunk: Buffer) => {
-          if (settled) {
-            return;
-          }
-          receivedBytes += chunk.length;
-          if (
-            typeof maxContentLength === "number" &&
-            maxContentLength > -1 &&
-            receivedBytes > maxContentLength
-          ) {
-            fail(
-              new AxiosError(
-                `maxContentLength size of ${maxContentLength} exceeded`,
-                AxiosError.ERR_BAD_RESPONSE,
-              ),
-              true,
-            );
-            return;
-          }
-          chunks.push(chunk);
-        });
-
-        // 'close' fires after all data is received, even on RST_STREAM
-        req.on("close", () => {
-          if (settled) {
-            return;
-          }
-          settled = true;
-          cleanup();
-          client.close();
-          const response = {
-            data: Buffer.concat(chunks).toString("utf8"),
-            status,
-            statusText: "",
-            headers: responseHeaders,
-            config,
-            request: req,
-          };
-          if (config.validateStatus && !config.validateStatus(status)) {
-            reject(
-              new AxiosError(
-                `Request failed with status code ${status}`,
-                status >= 400 && status < 500
-                  ? AxiosError.ERR_BAD_REQUEST
-                  : AxiosError.ERR_BAD_RESPONSE,
-                config,
-                req,
-                response,
-              ),
-            );
-            return;
-          }
-          resolve(response);
-        });
-
-        req.on("error", (err) => {
-          // Swallow RST_STREAM / aborted errors if we already have data
-          if (
-            chunks.length > 0 &&
-            (("code" in err && err.code === "ERR_HTTP2_STREAM_ERROR") ||
-              err.message?.includes("aborted"))
-          ) {
-            // 'close' will still fire and resolve — don't reject
-            return;
-          }
-          fail(err);
-        });
-
-        client.on("error", (err) => {
-          fail(err);
-        });
-
-        req.end();
-      });
+    const http2Adapter = createHttp2Adapter(this.apiClient.axios);
 
     const response = await this.apiClient.container.getServiceLogs(
       {
@@ -203,17 +50,16 @@ export class Logs extends BaseCommand {
         queryParameters: flags.tail !== undefined ? { tail: flags.tail } : {},
       },
       {
-        onBeforeRequest: (request) => {
-          this.apiClient.defaultRequestOptions.onBeforeRequest?.(request);
-          if (isHeadlessConfig(this.config)) {
-            request.requestConfig.maxContentLength =
-              HEADLESS_MAX_CONTENT_LENGTH;
-          }
-          if (request.requestConfig.adapter === undefined) {
-            request.requestConfig.adapter = http2Adapter;
-            request.requestConfig.transformResponse = [(data) => data];
-          }
-        },
+        onBeforeRequest: createHeadlessOnBeforeRequest(
+          this.apiClient,
+          this.config,
+          (requestConfig) => {
+            if (requestConfig.adapter === undefined) {
+              requestConfig.adapter = http2Adapter;
+              requestConfig.transformResponse = [(data) => data];
+            }
+          },
+        ),
       },
     );
 

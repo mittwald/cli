@@ -43,7 +43,8 @@ FLAG DESCRIPTIONS
 
   --password=<value>  password for registry authentication
 
-    If omitted but username is provided, the command will prompt interactively for a password.
+    If omitted but username is provided, the command will prompt interactively for a password. Headless callers that
+    pass --username must also pass --password.
 
     CAUTION: providing this flag may log your password in your shell history!
 ```
@@ -143,7 +144,8 @@ FLAG DESCRIPTIONS
 
   --password=<value>  password for registry authentication
 
-    If omitted but username is provided, the command will prompt interactively for a password.
+    If omitted but username is provided, the command will prompt interactively for a password. Headless callers that
+    pass --username must also pass --password.
 
     CAUTION: providing this flag may log your password in your shell history!
 ```

@@ -29,7 +29,7 @@ Adds the services and volumes of a container template to a stack that already ex
 
 This is intended for templates of type "component"; use "<%= config.bin %> stack create --from-template" to create a new stack from a standalone template.
 
-Template user inputs can be supplied non-interactively with one or more --input flags in 'name=value' format; any required inputs that are neither provided nor have a default value are prompted for interactively.`;
+Template user inputs can be supplied non-interactively with one or more --input flags in 'name=value' format. Required inputs that are neither provided nor have a default value are prompted for interactively in the CLI only; headless callers must pass them via --input.`;
 
   static examples = [
     {
@@ -56,7 +56,7 @@ Template user inputs can be supplied non-interactively with one or more --input 
     input: Flags.string({
       summary: "user input for the template, in 'name=value' format",
       description:
-        "May be repeated to provide multiple inputs. Required inputs that are not provided (and have no default) are prompted for interactively.",
+        "May be repeated to provide multiple inputs. Required inputs that are not provided (and have no default) are prompted for interactively in the CLI only; headless callers must pass them via --input.",
       multiple: true,
     }),
   };

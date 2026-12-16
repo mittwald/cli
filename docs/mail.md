@@ -91,7 +91,7 @@ FLAG DESCRIPTIONS
   --password=<value>  mailbox password
 
     This is the password that should be used for the mailbox; if omitted, the command will prompt interactively for a
-    password.
+    password. Headless callers must pass --password or --random-password.
 
     CAUTION: providing this flag may log your password in your shell history!
 
@@ -324,7 +324,7 @@ FLAG DESCRIPTIONS
   --password=<value>  delivery box password
 
     This is the password that should be used for the delivery box; if omitted, the command will prompt interactively for
-    a password.
+    a password. Headless callers must pass --password or --random-password.
 
     CAUTION: providing this flag may log your password in your shell history!
 

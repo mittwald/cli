@@ -4,10 +4,7 @@ import { Args, Flags } from "@oclif/core";
 import { BaseCommand } from "../../../lib/basecommands/BaseCommand.js";
 import { assertStatus } from "@mittwald/api-client-commons";
 import { printToPager } from "../../../lib/util/pager.js";
-import {
-  HEADLESS_MAX_CONTENT_LENGTH,
-  isHeadlessConfig,
-} from "../../../lib/headless/config.js";
+import { createHeadlessOnBeforeRequest } from "../../../lib/headless/request.js";
 
 export type PathParams =
   MittwaldAPIV2.Paths.V2CronjobsCronjobIdExecutionsExecutionId.Get.Parameters.Path;
@@ -92,13 +89,10 @@ export class Logs extends BaseCommand {
         queryParameters: { file: execution.data.logPath, inline: true },
       },
       {
-        onBeforeRequest: (request) => {
-          this.apiClient.defaultRequestOptions.onBeforeRequest?.(request);
-          if (isHeadlessConfig(this.config)) {
-            request.requestConfig.maxContentLength =
-              HEADLESS_MAX_CONTENT_LENGTH;
-          }
-        },
+        onBeforeRequest: createHeadlessOnBeforeRequest(
+          this.apiClient,
+          this.config,
+        ),
       },
     );
     assertStatus(response, 200);
