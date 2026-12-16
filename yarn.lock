@@ -2391,14 +2391,14 @@ __metadata:
   linkType: soft
 
 "@mittwald/container-deploy@npm:^2.0.1":
-  version: 2.0.2
-  resolution: "@mittwald/container-deploy@npm:2.0.2"
+  version: 2.1.0
+  resolution: "@mittwald/container-deploy@npm:2.1.0"
   peerDependencies:
     "@mittwald/api-client": ^4.331.0
   peerDependenciesMeta:
     "@mittwald/api-client":
       optional: false
-  checksum: f6454b3aff9a73bdae8d2b355b3a89aea431e2f14b50428d2c86bf321a715480267a123f748a4ab4a4ee700214ee5a9f4b7e5b91865000f6733a17a46e277f63
+  checksum: dad54ea978e3e25a8dad9fda3fd164ee25c4e7433c91ede362e33fe2305e4a8892d87c2f1137077e1e9ee1ed6306df7a2def47dfd3911be8d8291059de501cd3
   languageName: node
   linkType: hard
 
