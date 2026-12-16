@@ -4,21 +4,17 @@ import axiosRetry from "axios-retry";
 
 const d = debug("mw:api-retry");
 
-const retryConditions = new WeakMap<
-  AxiosInstance,
-  (error: AxiosError) => boolean
->();
-
-export function getRetryCondition(
-  axios: AxiosInstance,
-): (error: AxiosError) => boolean {
-  return retryConditions.get(axios) ?? defaultRetryCondition;
-}
-
 export function defaultRetryCondition(
   error: AxiosError,
   shouldRetryAccessDenied = false,
 ): boolean {
+  if (
+    error.code === AxiosError.ERR_BAD_RESPONSE &&
+    error.message.startsWith("maxContentLength size of ")
+  ) {
+    return false;
+  }
+
   if (error.code === "ERR_FR_TOO_MANY_REDIRECTS") {
     return false;
   }
@@ -56,11 +52,6 @@ export function configureAxiosRetry(axios: AxiosInstance) {
     return config;
   });
 
-  const retryCondition = (error: AxiosError): boolean =>
-    defaultRetryCondition(error, shouldRetryAccessDenied);
-
-  retryConditions.set(axios, retryCondition);
-
   axiosRetry(axios, {
     retries: 10,
     retryDelay: axiosRetry.exponentialDelay,
@@ -70,8 +61,7 @@ export function configureAxiosRetry(axios: AxiosInstance) {
       }
       d("retrying request after %d attempts; error: %o", count, error.message);
     },
-    retryCondition,
+    retryCondition: (error) =>
+      defaultRetryCondition(error, shouldRetryAccessDenied),
   });
-
-  return retryCondition;
 }
