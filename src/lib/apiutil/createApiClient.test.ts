@@ -1,4 +1,11 @@
-import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
+import {
+  afterAll,
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+} from "@jest/globals";
 import nock from "nock";
 import { createApiClient } from "./createApiClient.js";
 
@@ -10,6 +17,10 @@ describe("createApiClient", () => {
     process.env.MITTWALD_API_BASE_URL = "https://example.invalid";
     process.env.MITTWALD_API_TOKEN = "placeholder-env";
     nock.disableNetConnect();
+  });
+
+  afterAll(() => {
+    nock.restore();
   });
 
   afterEach(() => {

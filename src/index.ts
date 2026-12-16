@@ -2,8 +2,8 @@
  * Public API of the mittwald CLI for plugins: base commands and common types.
  *
  * Plugins import everything they need from "@mittwald/cli" and its subpaths
- * ("@mittwald/cli/flags", "@mittwald/cli/rendering" and
- * "@mittwald/cli/resources", see src/api/); the "exports" field of the
+ * ("@mittwald/cli/flags", "@mittwald/cli/rendering", "@mittwald/cli/resources"
+ * and "@mittwald/cli/headless", see src/api/); the "exports" field of the
  * package.json prevents imports of any other module of this package. Everything
  * exported there is covered by semantic versioning, so removing or incompatibly
  * changing an export is a breaking change of the CLI.

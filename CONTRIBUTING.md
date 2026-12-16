@@ -49,8 +49,13 @@ rendering components from the following entry points:
 | ------------------------- | ---------------------------------------------- | ------------------------------------------- |
 | `@mittwald/cli`           | [`src/index.ts`](src/index.ts)                 | Base commands, common types, error handling |
 | `@mittwald/cli/flags`     | [`src/api/flags.ts`](src/api/flags.ts)         | Resource ID flags, wait/SSH/container flags |
+| `@mittwald/cli/headless`  | [`src/api/headless.ts`](src/api/headless.ts)   | Run list and get commands in-process        |
 | `@mittwald/cli/rendering` | [`src/api/rendering.ts`](src/api/rendering.ts) | Process renderer and React (Ink) components |
 | `@mittwald/cli/resources` | [`src/api/resources.ts`](src/api/resources.ts) | Helpers for API resources                   |
+
+Headless runs only commands based on `ListBaseCommand` or `GetBaseCommand` and
+returns what `--output json` prints. It takes the API client from the caller and
+reads no token, environment, context or working directory.
 
 ```typescript
 import { ExecRenderBaseCommand } from "@mittwald/cli";
