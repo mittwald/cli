@@ -68,7 +68,8 @@ ignores the `--token` flag, the token file, `MITTWALD_API_TOKEN`,
 `MITTWALD_API_BASE_URL` and the context (context files and the working
 directory), reads the environment only once per process when command metadata is
 loaded and by axios for HTTP proxy settings, and never fills flags from
-environment variables.
+environment variables. The `onRequest` callback is synchronous; throwing from it
+stops the request.
 
 ```typescript
 import { ExecRenderBaseCommand } from "@mittwald/cli";

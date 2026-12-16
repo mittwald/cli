@@ -214,6 +214,42 @@ describe("headless onRequest hook", () => {
     ]);
   });
 
+  it("stops container:logs when onRequest throws on the logs operation", async () => {
+    let logsRequests = 0;
+    const server = await startLogsServer((stream) => {
+      logsRequests += 1;
+      stream.respond({ ":status": 200 });
+      stream.end("{}");
+    });
+    const originalAdapter = axios.defaults.adapter;
+    nock.restore();
+    axios.defaults.adapter = mockApiAdapter;
+    const expectedError = new Error("placeholder-onrequest-error");
+    logsConnectTarget = server.baseURL;
+    try {
+      const error = await invokeCommand(
+        "container:logs",
+        [serviceId, "--project-id", projectId, "--tail", "5"],
+        {
+          ...headlessOptions,
+          onRequest: (operation) => {
+            if (operation.operationId === "container-get-service-logs") {
+              throw expectedError;
+            }
+          },
+        },
+      ).catch((err: unknown) => err);
+
+      expect(error).toBe(expectedError);
+      expect(logsRequests).toBe(0);
+    } finally {
+      axios.defaults.adapter = originalAdapter;
+      logsConnectTarget = undefined;
+      await server.close();
+      nock.activate();
+    }
+  });
+
   it("reports the container:logs operation", async () => {
     let requestHeaders: http2.IncomingHttpHeaders | undefined;
     let requestedPath: string | undefined;

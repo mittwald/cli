@@ -89,8 +89,7 @@ describe("headless flag parsing", () => {
           projectId,
           "--version",
           "8.0",
-          "--description",
-          "--user-password",
+          "--description=--user-password",
         ],
         headlessOptions,
       ).catch((err: unknown) => err);
