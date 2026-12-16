@@ -29,6 +29,12 @@ export class VersionInfo extends RenderBaseCommand<typeof VersionInfo> {
     }),
   };
 
+  public async headlessResult(): Promise<AppVersion> {
+    const { app, version } = this.args;
+    const appData = await this.getApp(app);
+    return this.getAppVersion(appData, version);
+  }
+
   protected render(): React.ReactNode {
     const { app, version } = this.args;
 

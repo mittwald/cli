@@ -13,7 +13,7 @@ import { Header } from "../../../rendering/react/components/Header.js";
 import { DnsValidationErrors } from "../../../rendering/react/components/Ingress/DnsValidationErrors.js";
 import { OwnershipVerification } from "../../../rendering/react/components/Ingress/OwnershipVerification.js";
 import { needsOwnershipVerification } from "../../../lib/resources/domain/virtualhost/ownership.js";
-import { useVirtualHost } from "../../../lib/resources/domain/virtualhost/hooks.js";
+import { getVirtualHost } from "../../../lib/resources/domain/virtualhost/ingress.js";
 
 type IngressIngress = MittwaldAPIV2.Components.Schemas.IngressIngress;
 type IngressPath = MittwaldAPIV2.Components.Schemas.IngressPath;
@@ -135,13 +135,21 @@ export class Get extends RenderBaseCommand<typeof Get> {
     }),
   };
 
+  public async headlessResult(): Promise<IngressIngress> {
+    return this.loadVirtualHost();
+  }
+
   protected render(): ReactNode {
-    const ingress = useVirtualHost(this.args["ingress-id"]);
+    const ingress = usePromise(() => this.loadVirtualHost(), []);
 
     if (this.flags.output === "json") {
       return <RenderJson name="ingress" data={ingress} />;
     }
 
     return <VirtualHostDetails ingress={ingress} />;
+  }
+
+  private async loadVirtualHost(): Promise<IngressIngress> {
+    return getVirtualHost(this.apiClient, this.args["ingress-id"]);
   }
 }

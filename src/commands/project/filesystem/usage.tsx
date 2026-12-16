@@ -1,4 +1,6 @@
 import type { MittwaldAPIV2 } from "@mittwald/api-client";
+import { assertStatus } from "@mittwald/api-client-commons";
+import { usePromise } from "@mittwald/react-use-promise";
 import { projectArgs } from "../../../lib/resources/project/flags.js";
 import { RenderBaseCommand } from "../../../lib/basecommands/RenderBaseCommand.js";
 import { ReactNode } from "react";
@@ -10,13 +12,14 @@ import { Note, noteColor } from "../../../rendering/react/components/Note.js";
 import { ListItem } from "../../../rendering/react/components/ListItem.js";
 import ByteQuantity from "../../../lib/units/ByteQuantity.js";
 import maybe from "../../../lib/util/maybe.js";
-import {
-  useProject,
-  useProjectDiskUsage,
-} from "../../../lib/resources/project/hooks.js";
+import { getProjectDiskUsage } from "../../../lib/resources/project/diskUsage.js";
 
 export type PathParams =
   MittwaldAPIV2.Paths.V2ProjectsProjectIdFilesystemDiskUsage.Get.Parameters.Path;
+
+type ProjectProject = MittwaldAPIV2.Components.Schemas.ProjectProject;
+type ProjectFilesystemUsagesDisk =
+  MittwaldAPIV2.Components.Schemas.ProjectFilesystemUsagesDisk;
 
 export class Usage extends RenderBaseCommand<typeof Usage> {
   static description = "Get a project directory filesystem usage.";
@@ -29,10 +32,17 @@ export class Usage extends RenderBaseCommand<typeof Usage> {
   };
   static args = { ...projectArgs };
 
+  public async headlessResult(): Promise<ProjectFilesystemUsagesDisk> {
+    const project = await this.loadProject();
+    return this.loadDiskUsage(project);
+  }
+
   protected render(): ReactNode {
-    const projectId = this.useProjectId(Usage);
-    const project = useProject(projectId);
-    const projectDiskUsage = useProjectDiskUsage(project);
+    const project = usePromise(() => this.loadProject(), []);
+    const projectDiskUsage = usePromise(
+      (p: ProjectProject) => this.loadDiskUsage(p),
+      [project],
+    );
 
     const planLimitStr = project.spec?.storage ?? undefined;
     const planLimit = planLimitStr
@@ -109,5 +119,18 @@ export class Usage extends RenderBaseCommand<typeof Usage> {
         </Note>
       </Box>
     );
+  }
+
+  private async loadProject(): Promise<ProjectProject> {
+    const projectId = await this.withProjectId(Usage);
+    const response = await this.apiClient.project.getProject({ projectId });
+    assertStatus(response, 200);
+    return response.data;
+  }
+
+  private async loadDiskUsage(
+    project: ProjectProject,
+  ): Promise<ProjectFilesystemUsagesDisk> {
+    return getProjectDiskUsage(this.apiClient, project);
   }
 }

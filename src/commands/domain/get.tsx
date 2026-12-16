@@ -20,6 +20,10 @@ export class Get extends RenderBaseCommand<typeof Get> {
     ...domainArgs,
   };
 
+  public async headlessResult(): Promise<DomainDomain> {
+    return this.getDomain();
+  }
+
   protected render(): React.ReactNode {
     const domain = usePromise(() => this.getDomain(), []);
 

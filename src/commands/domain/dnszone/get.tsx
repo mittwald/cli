@@ -23,6 +23,10 @@ export class Get extends RenderBaseCommand<typeof Get> {
     ...dnsZoneArgs,
   };
 
+  public async headlessResult(): Promise<DnsZone> {
+    return this.getDnsZone();
+  }
+
   protected render(): React.ReactNode {
     const dnsZone = usePromise(() => this.getDnsZone(), []);
 

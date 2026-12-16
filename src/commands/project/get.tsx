@@ -176,19 +176,24 @@ export class Get extends RenderBaseCommand<typeof Get> {
     new ComponentPrinter((r) => <GetProject response={r} />),
   );
 
-  protected render(): ReactNode {
-    const projectId = this.useProjectId(Get);
-    const projectResponse = usePromise(
-      (projectId: string) => this.apiClient.project.getProject({ projectId }),
-      [projectId],
-    );
+  public async headlessResult(): Promise<ProjectProject> {
+    return this.loadProject();
+  }
 
-    assertStatus(projectResponse, 200);
+  protected render(): ReactNode {
+    const project = usePromise(() => this.loadProject(), []);
 
     if (this.flags.output === "json") {
-      return <RenderJson name="project" data={projectResponse.data} />;
+      return <RenderJson name="project" data={project} />;
     }
 
-    return <GetProject response={projectResponse.data} />;
+    return <GetProject response={project} />;
+  }
+
+  private async loadProject(): Promise<ProjectProject> {
+    const projectId = await this.withProjectId(Get);
+    const response = await this.apiClient.project.getProject({ projectId });
+    assertStatus(response, 200);
+    return response.data;
   }
 }
