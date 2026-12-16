@@ -14,6 +14,7 @@ import Context from "../../lib/context/Context.js";
 import { parseEnvironmentVariablesFromArray } from "../../lib/util/parser.js";
 import { collectTemplateUserInputs } from "../../lib/resources/stack/template-inputs.js";
 import { isHeadlessConfig } from "../../lib/headless/config.js";
+import { HeadlessInteractionError } from "../../rendering/process/process_headless.js";
 
 type ContainerCreateStack =
   MittwaldAPIV2.Components.Schemas.ContainerCreateStack;
@@ -59,17 +60,24 @@ Use "<%= config.bin %> stack template list" to discover available templates and 
     input: Flags.string({
       summary: "user input for a template, in 'name=value' format",
       description:
-        "May be repeated to provide multiple inputs. Only applicable together with --from-template. Required inputs that are not provided (and have no default) are prompted for interactively.",
+        "May be repeated to provide multiple inputs. Only applicable together with --from-template. Required inputs that are not provided (and have no default) are prompted for interactively. Headless callers must pass them via --input.",
       multiple: true,
       dependsOn: ["from-template"],
     }),
     "update-context": Flags.boolean({
       char: "c",
       summary: "update the CLI context to use the newly created stack",
+      description: "Not available headless.",
     }),
   };
 
   protected async exec(): Promise<Result> {
+    if (isHeadlessConfig(this.config) && this.flags["update-context"]) {
+      throw new HeadlessInteractionError(
+        "Flag --update-context is not available when running headless",
+      );
+    }
+
     const process = makeProcessRenderer(
       this.flags,
       "Creating a new container stack",

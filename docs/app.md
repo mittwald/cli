@@ -80,7 +80,7 @@ USAGE
     <value>...] [-w] [--wait-timeout <value>] [--install-path <value>] [-c]
 
 FLAGS
-  -c, --update-context        update the CLI context to use the newly created app installation
+  -c, --update-context        update the CLI context to use the newly created app installation; not available headless
   -p, --project-id=<value>    ID or short ID of a project; this flag is optional if a default project is set in the
                               context
   -q, --quiet                 suppress process output and only display a machine-readable summary
@@ -152,7 +152,7 @@ USAGE
     <value>...] [-w] [--wait-timeout <value>] [--install-path <value>] [-c]
 
 FLAGS
-  -c, --update-context         update the CLI context to use the newly created app installation
+  -c, --update-context         update the CLI context to use the newly created app installation; not available headless
   -p, --project-id=<value>     ID or short ID of a project; this flag is optional if a default project is set in the
                                context
   -q, --quiet                  suppress process output and only display a machine-readable summary
@@ -226,7 +226,7 @@ USAGE
     <value>...] [-w] [--wait-timeout <value>] [--install-path <value>] [-c]
 
 FLAGS
-  -c, --update-context        update the CLI context to use the newly created app installation
+  -c, --update-context        update the CLI context to use the newly created app installation; not available headless
   -p, --project-id=<value>    ID or short ID of a project; this flag is optional if a default project is set in the
                               context
   -q, --quiet                 suppress process output and only display a machine-readable summary
@@ -292,7 +292,7 @@ USAGE
     <value>...] [-w] [--wait-timeout <value>] [--install-path <value>] [-c]
 
 FLAGS
-  -c, --update-context        update the CLI context to use the newly created app installation
+  -c, --update-context        update the CLI context to use the newly created app installation; not available headless
   -p, --project-id=<value>    ID or short ID of a project; this flag is optional if a default project is set in the
                               context
   -q, --quiet                 suppress process output and only display a machine-readable summary
@@ -363,7 +363,7 @@ USAGE
     [--wait-timeout <value>] [--install-path <value>] [-c]
 
 FLAGS
-  -c, --update-context         update the CLI context to use the newly created app installation
+  -c, --update-context         update the CLI context to use the newly created app installation; not available headless
   -p, --project-id=<value>     ID or short ID of a project; this flag is optional if a default project is set in the
                                context
   -q, --quiet                  suppress process output and only display a machine-readable summary
@@ -864,7 +864,8 @@ USAGE
     [--site-title <value>] [-w] [--wait-timeout <value>] [--install-path <value>] [-c]
 
 FLAGS
-  -c, --update-context           update the CLI context to use the newly created app installation
+  -c, --update-context           update the CLI context to use the newly created app installation; not available
+                                 headless
   -p, --project-id=<value>       ID or short ID of a project; this flag is optional if a default project is set in the
                                  context
   -q, --quiet                    suppress process output and only display a machine-readable summary
@@ -924,12 +925,14 @@ FLAG DESCRIPTIONS
     The password must satisfy the platform's password-complexity policy, which may vary depending on the application; a
     password that is too weak (for example too short, or missing a mix of character types) may be rejected by the API.
     If unspecified, a random secure password will be generated and printed to stdout. This password can be changed after
-    the installation is finished
+    the installation is finished.
+    Required when the command is invoked headless.
 
   --admin-user=<value>  Username for your administrator user.
 
     Username of the first administrator user which will be created during the Contao installation.
     If unspecified, an adequate username will be generated.
+    Required when the command is invoked headless.
     After the installation is finished, the username can be changed and additional administrator users can be created.
 
   --host=<value>  host to initially configure your Contao installation with; needs to be created separately.
@@ -969,7 +972,8 @@ USAGE
     <value>] [-w] [--wait-timeout <value>] [--install-path <value>] [-c]
 
 FLAGS
-  -c, --update-context           update the CLI context to use the newly created app installation
+  -c, --update-context           update the CLI context to use the newly created app installation; not available
+                                 headless
   -p, --project-id=<value>       ID or short ID of a project; this flag is optional if a default project is set in the
                                  context
   -q, --quiet                    suppress process output and only display a machine-readable summary
@@ -1029,12 +1033,14 @@ FLAG DESCRIPTIONS
     The password must satisfy the platform's password-complexity policy, which may vary depending on the application; a
     password that is too weak (for example too short, or missing a mix of character types) may be rejected by the API.
     If unspecified, a random secure password will be generated and printed to stdout. This password can be changed after
-    the installation is finished
+    the installation is finished.
+    Required when the command is invoked headless.
 
   --admin-user=<value>  Username for your administrator user.
 
     Username of the first administrator user which will be created during the Joomla! installation.
     If unspecified, an adequate username will be generated.
+    Required when the command is invoked headless.
     After the installation is finished, the username can be changed and additional administrator users can be created.
 
   --host=<value>  host to initially configure your Joomla! installation with; needs to be created separately.
@@ -1074,7 +1080,7 @@ USAGE
     <value>] [-c]
 
 FLAGS
-  -c, --update-context        update the CLI context to use the newly created app installation
+  -c, --update-context        update the CLI context to use the newly created app installation; not available headless
   -p, --project-id=<value>    ID or short ID of a project; this flag is optional if a default project is set in the
                               context
   -q, --quiet                 suppress process output and only display a machine-readable summary
@@ -1119,12 +1125,14 @@ FLAG DESCRIPTIONS
     The password must satisfy the platform's password-complexity policy, which may vary depending on the application; a
     password that is too weak (for example too short, or missing a mix of character types) may be rejected by the API.
     If unspecified, a random secure password will be generated and printed to stdout. This password can be changed after
-    the installation is finished
+    the installation is finished.
+    Required when the command is invoked headless.
 
   --admin-user=<value>  Username for your administrator user.
 
     Username of the first administrator user which will be created during the Matomo installation.
     If unspecified, an adequate username will be generated.
+    Required when the command is invoked headless.
     After the installation is finished, the username can be changed and additional administrator users can be created.
 
   --host=<value>  host to initially configure your Matomo installation with; needs to be created separately.
@@ -1164,7 +1172,7 @@ USAGE
     <value>] [-c]
 
 FLAGS
-  -c, --update-context        update the CLI context to use the newly created app installation
+  -c, --update-context        update the CLI context to use the newly created app installation; not available headless
   -p, --project-id=<value>    ID or short ID of a project; this flag is optional if a default project is set in the
                               context
   -q, --quiet                 suppress process output and only display a machine-readable summary
@@ -1210,12 +1218,14 @@ FLAG DESCRIPTIONS
     The password must satisfy the platform's password-complexity policy, which may vary depending on the application; a
     password that is too weak (for example too short, or missing a mix of character types) may be rejected by the API.
     If unspecified, a random secure password will be generated and printed to stdout. This password can be changed after
-    the installation is finished
+    the installation is finished.
+    Required when the command is invoked headless.
 
   --admin-user=<value>  Username for your administrator user.
 
     Username of the first administrator user which will be created during the Nextcloud installation.
     If unspecified, an adequate username will be generated.
+    Required when the command is invoked headless.
     After the installation is finished, the username can be changed and additional administrator users can be created.
 
   --host=<value>  host to initially configure your Nextcloud installation with; needs to be created separately.
@@ -1256,7 +1266,8 @@ USAGE
     [--install-path <value>] [-c]
 
 FLAGS
-  -c, --update-context           update the CLI context to use the newly created app installation
+  -c, --update-context           update the CLI context to use the newly created app installation; not available
+                                 headless
   -p, --project-id=<value>       ID or short ID of a project; this flag is optional if a default project is set in the
                                  context
   -q, --quiet                    suppress process output and only display a machine-readable summary
@@ -1320,12 +1331,14 @@ FLAG DESCRIPTIONS
     The password must satisfy the platform's password-complexity policy, which may vary depending on the application; a
     password that is too weak (for example too short, or missing a mix of character types) may be rejected by the API.
     If unspecified, a random secure password will be generated and printed to stdout. This password can be changed after
-    the installation is finished
+    the installation is finished.
+    Required when the command is invoked headless.
 
   --admin-user=<value>  Username for your administrator user.
 
     Username of the first administrator user which will be created during the Shopware 5 installation.
     If unspecified, an adequate username will be generated.
+    Required when the command is invoked headless.
     After the installation is finished, the username can be changed and additional administrator users can be created.
 
   --host=<value>  host to initially configure your Shopware 5 installation with; needs to be created separately.
@@ -1383,7 +1396,8 @@ USAGE
     [--install-path <value>] [-c]
 
 FLAGS
-  -c, --update-context           update the CLI context to use the newly created app installation
+  -c, --update-context           update the CLI context to use the newly created app installation; not available
+                                 headless
   -p, --project-id=<value>       ID or short ID of a project; this flag is optional if a default project is set in the
                                  context
   -q, --quiet                    suppress process output and only display a machine-readable summary
@@ -1447,12 +1461,14 @@ FLAG DESCRIPTIONS
     The password must satisfy the platform's password-complexity policy, which may vary depending on the application; a
     password that is too weak (for example too short, or missing a mix of character types) may be rejected by the API.
     If unspecified, a random secure password will be generated and printed to stdout. This password can be changed after
-    the installation is finished
+    the installation is finished.
+    Required when the command is invoked headless.
 
   --admin-user=<value>  Username for your administrator user.
 
     Username of the first administrator user which will be created during the Shopware 6 installation.
     If unspecified, an adequate username will be generated.
+    Required when the command is invoked headless.
     After the installation is finished, the username can be changed and additional administrator users can be created.
 
   --host=<value>  host to initially configure your Shopware 6 installation with; needs to be created separately.
@@ -1509,7 +1525,7 @@ USAGE
     [--wait-timeout <value>] [--install-path <value>] [-c]
 
 FLAGS
-  -c, --update-context         update the CLI context to use the newly created app installation
+  -c, --update-context         update the CLI context to use the newly created app installation; not available headless
   -p, --project-id=<value>     ID or short ID of a project; this flag is optional if a default project is set in the
                                context
   -q, --quiet                  suppress process output and only display a machine-readable summary
@@ -1556,12 +1572,14 @@ FLAG DESCRIPTIONS
     The password must satisfy the platform's password-complexity policy, which may vary depending on the application; a
     password that is too weak (for example too short, or missing a mix of character types) may be rejected by the API.
     If unspecified, a random secure password will be generated and printed to stdout. This password can be changed after
-    the installation is finished
+    the installation is finished.
+    Required when the command is invoked headless.
 
   --admin-user=<value>  Username for your administrator user.
 
     Username of the first administrator user which will be created during the TYPO3 installation.
     If unspecified, an adequate username will be generated.
+    Required when the command is invoked headless.
     After the installation is finished, the username can be changed and additional administrator users can be created.
 
   --host=<value>  host to initially configure your TYPO3 installation with; needs to be created separately.
@@ -1607,7 +1625,7 @@ USAGE
     <value>] [-c]
 
 FLAGS
-  -c, --update-context        update the CLI context to use the newly created app installation
+  -c, --update-context        update the CLI context to use the newly created app installation; not available headless
   -p, --project-id=<value>    ID or short ID of a project; this flag is optional if a default project is set in the
                               context
   -q, --quiet                 suppress process output and only display a machine-readable summary
@@ -1653,12 +1671,14 @@ FLAG DESCRIPTIONS
     The password must satisfy the platform's password-complexity policy, which may vary depending on the application; a
     password that is too weak (for example too short, or missing a mix of character types) may be rejected by the API.
     If unspecified, a random secure password will be generated and printed to stdout. This password can be changed after
-    the installation is finished
+    the installation is finished.
+    Required when the command is invoked headless.
 
   --admin-user=<value>  Username for your administrator user.
 
     Username of the first administrator user which will be created during the WordPress installation.
     If unspecified, an adequate username will be generated.
+    Required when the command is invoked headless.
     After the installation is finished, the username can be changed and additional administrator users can be created.
 
   --host=<value>  host to initially configure your WordPress installation with; needs to be created separately.

@@ -4,7 +4,10 @@ import { Args, Flags } from "@oclif/core";
 import { withContainerAndStackId } from "../../lib/resources/container/flags.js";
 import { projectFlags } from "../../lib/resources/project/flags.js";
 import { printToPager } from "../../lib/util/pager.js";
-import { isHeadlessConfig } from "../../lib/headless/config.js";
+import {
+  HEADLESS_MAX_CONTENT_LENGTH,
+  isHeadlessConfig,
+} from "../../lib/headless/config.js";
 import * as http2 from "node:http2";
 import {
   assertStatus,
@@ -104,14 +107,7 @@ export class Logs extends BaseCommand {
         }
 
         function onAbort() {
-          if (settled) {
-            return;
-          }
-          settled = true;
-          cleanup();
-          req.close(http2.constants.NGHTTP2_CANCEL);
-          client.close();
-          reject(new CanceledError(undefined, config, req));
+          fail(new CanceledError(undefined, config, req), true);
         }
 
         signal?.addEventListener?.("abort", onAbort, { once: true });
@@ -210,7 +206,8 @@ export class Logs extends BaseCommand {
         onBeforeRequest: (request) => {
           this.apiClient.defaultRequestOptions.onBeforeRequest?.(request);
           if (isHeadlessConfig(this.config)) {
-            request.requestConfig.maxContentLength = 16 * 1024 * 1024;
+            request.requestConfig.maxContentLength =
+              HEADLESS_MAX_CONTENT_LENGTH;
           }
           if (request.requestConfig.adapter === undefined) {
             request.requestConfig.adapter = http2Adapter;

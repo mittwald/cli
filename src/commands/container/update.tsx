@@ -90,15 +90,13 @@ export class Update extends ExecRenderBaseCommand<typeof Update, Result> {
       "Updating container",
       this.config,
     );
-    const environment = isHeadlessConfig(this.config)
-      ? await parseEnvironmentVariables(
-          this.flags.env,
-          this.flags["env-file"],
-          {
-            allowHostInput: false,
-          },
-        )
-      : undefined;
+    const environment = await parseEnvironmentVariables(
+      this.flags.env,
+      this.flags["env-file"],
+      {
+        allowHostInput: !isHeadlessConfig(this.config),
+      },
+    );
     const [serviceId, stackId] = await withContainerAndStackId(
       this.apiClient,
       Update,
@@ -173,7 +171,7 @@ export class Update extends ExecRenderBaseCommand<typeof Update, Result> {
    *   fields to update
    */
   private async buildUpdateRequest(
-    preparedEnvironment?: Record<string, string>,
+    environment: Record<string, string>,
   ): Promise<ContainerServiceRequest> {
     const updateRequest: ContainerServiceRequest = {};
 
@@ -205,12 +203,7 @@ export class Update extends ExecRenderBaseCommand<typeof Update, Result> {
     }
 
     if (this.flags.env || this.flags["env-file"]) {
-      updateRequest.envs =
-        preparedEnvironment ??
-        (await parseEnvironmentVariables(
-          this.flags.env,
-          this.flags["env-file"],
-        ));
+      updateRequest.envs = environment;
     }
 
     if (this.flags.publish) {

@@ -62,6 +62,10 @@ EXAMPLES
       ADMIN_EMAIL=admin@example.com
 
 FLAG DESCRIPTIONS
+  -c, --update-context  update the CLI context to use the newly created stack
+
+    Not available headless.
+
   -p, --project-id=<value>  ID or short ID of a project; this flag is optional if a default project is set in the context
 
     May contain a short ID or a full ID of a project; you can also use the "mw context set --project-id=<VALUE>" command
@@ -79,7 +83,7 @@ FLAG DESCRIPTIONS
   --input=<value>...  user input for a template, in 'name=value' format
 
     May be repeated to provide multiple inputs. Only applicable together with --from-template. Required inputs that are
-    not provided (and have no default) are prompted for interactively.
+    not provided (and have no default) are prompted for interactively. Headless callers must pass them via --input.
 ```
 
 

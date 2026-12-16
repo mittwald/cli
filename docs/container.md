@@ -553,7 +553,8 @@ FLAG DESCRIPTIONS
   -e, --env=<value>...  set environment variables in the container
 
     Format: KEY=VALUE or KEY. If only KEY is provided, the value is resolved from the caller environment (exported
-    variables only). Multiple environment variables can be specified with multiple --env flags.
+    variables only). Multiple environment variables can be specified with multiple --env flags. Headless invocations
+    need the KEY=VALUE form.
 
   -m, --memory=<value>  set memory limit for the container
 
@@ -604,7 +605,7 @@ FLAG DESCRIPTIONS
   --env-file=<value>...  read environment variables from a file
 
     The file should contain lines in the format KEY=VALUE. Multiple files can be specified with multiple --env-file
-    flags.
+    flags. Not available headless.
 
   --name=<value>  assign a custom name to the container
 
@@ -797,7 +798,8 @@ FLAG DESCRIPTIONS
   -e, --env=<value>...  set environment variables in the container
 
     Format: KEY=VALUE or KEY. If only KEY is provided, the value is resolved from the caller environment (exported
-    variables only). Multiple environment variables can be specified with multiple --env flags.
+    variables only). Multiple environment variables can be specified with multiple --env flags. Headless invocations
+    need the KEY=VALUE form.
 
   -p, --project-id=<value>  ID or short ID of a project; this flag is optional if a default project is set in the context
 
@@ -842,7 +844,7 @@ FLAG DESCRIPTIONS
   --env-file=<value>...  read environment variables from a file
 
     The file should contain lines in the format KEY=VALUE. Multiple files can be specified with multiple --env-file
-    flags.
+    flags. Not available headless.
 
   --image=<value>  update the container image
 

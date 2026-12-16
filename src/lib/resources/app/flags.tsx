@@ -95,6 +95,7 @@ function buildFlagsWithDescription(appName: string): AvailableFlags {
       summary: "Username for your administrator user.",
       description: `Username of the first administrator user which will be created during the ${appName} installation. 
       If unspecified, an adequate username will be generated.
+      Required when the command is invoked headless.
       After the installation is finished, the username can be changed and additional administrator users can be created.`,
       default: undefined,
     }),
@@ -110,7 +111,8 @@ function buildFlagsWithDescription(appName: string): AvailableFlags {
       summary: "password of your administrator user.",
       description: `The password that will be used for the first administrator user that is created during the ${appName} installation.
       The password must satisfy the platform's password-complexity policy, which may vary depending on the application; a password that is too weak (for example too short, or missing a mix of character types) may be rejected by the API.
-      If unspecified, a random secure password will be generated and printed to stdout. This password can be changed after the installation is finished`,
+      If unspecified, a random secure password will be generated and printed to stdout. This password can be changed after the installation is finished.
+      Required when the command is invoked headless.`,
       default: undefined,
     }),
     "admin-firstname": Flags.string({
@@ -200,7 +202,7 @@ function buildFlagsWithDescription(appName: string): AvailableFlags {
     }),
     "update-context": Flags.boolean({
       description:
-        "update the CLI context to use the newly created app installation",
+        "update the CLI context to use the newly created app installation; not available headless",
       char: "c",
       required: false,
       default: false,

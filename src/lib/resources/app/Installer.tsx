@@ -22,6 +22,8 @@ import React from "react";
 import { MittwaldAPIV2, MittwaldAPIV2Client } from "@mittwald/api-client";
 import { Config } from "@oclif/core";
 import Context from "../../context/Context.js";
+import { isHeadlessConfig } from "../../headless/config.js";
+import { HeadlessInteractionError } from "../../../rendering/process/process_headless.js";
 
 type AppVersion = MittwaldAPIV2.Components.Schemas.AppAppVersion;
 type AppInstallation = MittwaldAPIV2.Components.Schemas.AppAppInstallation;
@@ -91,6 +93,12 @@ export class AppInstaller<TFlagName extends AvailableFlagName> {
     flags: OutputFlags<RelevantFlagInput<(TFlagName | ImplicitDefaultFlag)[]>>,
     config: Config,
   ): Promise<AppInstallationResult> {
+    if (isHeadlessConfig(config) && flags["update-context"]) {
+      throw new HeadlessInteractionError(
+        "Flag --update-context is not available when running headless",
+      );
+    }
+
     assertHeadlessAdminFlags(
       this.appSupportedFlags,
       flags as Partial<Record<AvailableFlagName, unknown>>,

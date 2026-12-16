@@ -3,7 +3,7 @@ import { Flags } from "@oclif/core";
 export const containerEnvFlag = Flags.custom<string[]>({
   summary: "set environment variables in the container",
   description:
-    "Format: KEY=VALUE or KEY. If only KEY is provided, the value is resolved from the caller environment (exported variables only). Multiple environment variables can be specified with multiple --env flags.",
+    "Format: KEY=VALUE or KEY. If only KEY is provided, the value is resolved from the caller environment (exported variables only). Multiple environment variables can be specified with multiple --env flags. Headless invocations need the KEY=VALUE form.",
   required: false,
   multiple: true,
   multipleNonGreedy: true,
@@ -13,7 +13,7 @@ export const containerEnvFlag = Flags.custom<string[]>({
 export const containerEnvFileFlag = Flags.custom<string[]>({
   summary: "read environment variables from a file",
   description:
-    "The file should contain lines in the format KEY=VALUE. Multiple files can be specified with multiple --env-file flags.",
+    "The file should contain lines in the format KEY=VALUE. Multiple files can be specified with multiple --env-file flags. Not available headless.",
   multiple: true,
   multipleNonGreedy: true,
   required: false,

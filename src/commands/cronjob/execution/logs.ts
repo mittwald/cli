@@ -4,6 +4,10 @@ import { Args, Flags } from "@oclif/core";
 import { BaseCommand } from "../../../lib/basecommands/BaseCommand.js";
 import { assertStatus } from "@mittwald/api-client-commons";
 import { printToPager } from "../../../lib/util/pager.js";
+import {
+  HEADLESS_MAX_CONTENT_LENGTH,
+  isHeadlessConfig,
+} from "../../../lib/headless/config.js";
 
 export type PathParams =
   MittwaldAPIV2.Paths.V2CronjobsCronjobIdExecutionsExecutionId.Get.Parameters.Path;
@@ -37,14 +41,20 @@ export class Logs extends BaseCommand {
 
   public async headlessResult(): Promise<unknown> {
     const { args } = await this.parse(Logs);
-    return this.loadLogs(args["cronjob-id"], args["execution-id"]);
+    return this.loadLogs({
+      cronjobId: args["cronjob-id"],
+      executionId: args["execution-id"],
+    });
   }
 
   public async run(): Promise<void> {
     const { flags, args } = await this.parse(Logs);
 
     const usePager = process.stdin.isTTY && !flags["no-pager"];
-    const logs = await this.loadLogs(args["cronjob-id"], args["execution-id"]);
+    const logs = await this.loadLogs({
+      cronjobId: args["cronjob-id"],
+      executionId: args["execution-id"],
+    });
 
     if (usePager) {
       printToPager(logs);
@@ -53,10 +63,13 @@ export class Logs extends BaseCommand {
     }
   }
 
-  private async loadLogs(
-    cronjobId: string,
-    executionId: string,
-  ): Promise<string> {
+  private async loadLogs({
+    cronjobId,
+    executionId,
+  }: {
+    cronjobId: string;
+    executionId: string;
+  }): Promise<string> {
     const cronJob = await this.apiClient.cronjob.getCronjob({
       cronjobId,
     });
@@ -73,10 +86,21 @@ export class Logs extends BaseCommand {
       throw new Error("Cronjob has no project ID");
     }
 
-    const response = await this.apiClient.projectFileSystem.getFileContent({
-      projectId,
-      queryParameters: { file: execution.data.logPath, inline: true },
-    });
+    const response = await this.apiClient.projectFileSystem.getFileContent(
+      {
+        projectId,
+        queryParameters: { file: execution.data.logPath, inline: true },
+      },
+      {
+        onBeforeRequest: (request) => {
+          this.apiClient.defaultRequestOptions.onBeforeRequest?.(request);
+          if (isHeadlessConfig(this.config)) {
+            request.requestConfig.maxContentLength =
+              HEADLESS_MAX_CONTENT_LENGTH;
+          }
+        },
+      },
+    );
     assertStatus(response, 200);
 
     return response.data;

@@ -8,7 +8,7 @@ import { HeadlessInteractionError } from "../../../rendering/process/process_hea
 export const messageFlags = {
   message: Flags.string({
     description:
-      "The body of the message to send; if neither this nor --message-from is given, an editor will be opened to enter the message.",
+      "The body of the message to send; if neither this nor --message-from is given, an editor will be opened to enter the message. Headless callers must pass --message.",
     exclusive: ["message-from"],
   }),
   "message-from": Flags.string({

@@ -128,15 +128,13 @@ export class Run extends ExecRenderBaseCommand<typeof Run, Result> {
       "Creating a container",
       this.config,
     );
-    const environment = isHeadlessConfig(this.config)
-      ? await parseEnvironmentVariables(
-          this.flags.env,
-          this.flags["env-file"],
-          {
-            allowHostInput: false,
-          },
-        )
-      : undefined;
+    const environment = await parseEnvironmentVariables(
+      this.flags.env,
+      this.flags["env-file"],
+      {
+        allowHostInput: !isHeadlessConfig(this.config),
+      },
+    );
 
     const projectId = await this.withProjectId(Run);
     const stackId = await this.withStackId(Run);
@@ -313,16 +311,13 @@ export class Run extends ExecRenderBaseCommand<typeof Run, Result> {
     image: string,
     imageMeta: ContainerContainerImageConfig,
     serviceName: string,
-    preparedEnvironment?: Record<string, string>,
+    environment: Record<string, string>,
   ): Promise<ContainerServiceDeclareRequest> {
     const command = this.buildContainerCommand(imageMeta);
     const entrypoint = this.flags.entrypoint
       ? [this.flags.entrypoint]
       : imageMeta.entrypoint;
     const description = this.flags.description ?? serviceName;
-    const environment =
-      preparedEnvironment ??
-      (await parseEnvironmentVariables(this.flags.env, this.flags["env-file"]));
     const ports = getPortMappings(
       imageMeta,
       this.flags["publish-all"],
