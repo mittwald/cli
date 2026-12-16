@@ -3,7 +3,11 @@ import { fileURLToPath } from "node:url";
 import { Command, Config } from "@oclif/core";
 import { GetBaseCommand } from "../basecommands/GetBaseCommand.js";
 import { ListBaseCommand } from "../basecommands/ListBaseCommand.js";
-import { runHeadless, type HeadlessInvocation } from "./invocation.js";
+import {
+  currentHeadlessInvocation,
+  runHeadless,
+  type HeadlessInvocation,
+} from "./invocation.js";
 
 export type HeadlessCommand = {
   id: string;
@@ -137,9 +141,26 @@ export async function invokeCommand(
     throw new Error(`Command "${commandId}" is not supported headless`);
   }
 
-  return runHeadless(opts, async () => {
-    const command = new entry.commandClass(argv, registry.config);
-    await command.init();
-    return entry.kind === "list" ? command.fetchItems() : command.fetchData();
-  });
+  const signal = opts.signal;
+  const interceptor =
+    signal === undefined
+      ? undefined
+      : opts.apiClient.axios.interceptors.request.use((config) => {
+          if (currentHeadlessInvocation() === opts) {
+            config.signal = signal;
+          }
+          return config;
+        });
+
+  try {
+    return await runHeadless(opts, async () => {
+      const command = new entry.commandClass(argv, registry.config);
+      await command.init();
+      return entry.kind === "list" ? command.fetchItems() : command.fetchData();
+    });
+  } finally {
+    if (interceptor !== undefined) {
+      opts.apiClient.axios.interceptors.request.eject(interceptor);
+    }
+  }
 }
