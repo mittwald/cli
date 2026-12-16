@@ -122,7 +122,11 @@ export class Run extends ExecRenderBaseCommand<typeof Run, Result> {
   };
 
   protected async exec(): Promise<Result> {
-    const p = makeProcessRenderer(this.flags, "Creating a container");
+    const p = makeProcessRenderer(
+      this.flags,
+      "Creating a container",
+      this.config,
+    );
 
     const projectId = await this.withProjectId(Run);
     const stackId = await this.withStackId(Run);

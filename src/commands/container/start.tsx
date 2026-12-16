@@ -29,7 +29,11 @@ export class Start extends ExecRenderBaseCommand<typeof Start, Result> {
   };
 
   protected async exec(): Promise<Result> {
-    const p = makeProcessRenderer(this.flags, "Starting a container");
+    const p = makeProcessRenderer(
+      this.flags,
+      "Starting a container",
+      this.config,
+    );
     const [serviceId, stackId] = await withContainerAndStackId(
       this.apiClient,
       Start,

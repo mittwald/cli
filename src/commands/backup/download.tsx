@@ -90,7 +90,11 @@ export class Download extends ExecRenderBaseCommand<typeof Download, Result> {
   }
 
   protected async exec(): Promise<Result> {
-    const p = makeProcessRenderer(this.flags, "Downloading backup");
+    const p = makeProcessRenderer(
+      this.flags,
+      "Downloading backup",
+      this.config,
+    );
     const projectBackupId = await withBackupId(
       this.apiClient,
       Download,

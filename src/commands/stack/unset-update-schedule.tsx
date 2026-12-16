@@ -34,6 +34,7 @@ export default class UnsetUpdateSchedule extends ExecRenderBaseCommand<
     const p = makeProcessRenderer(
       this.flags,
       "Unsetting stack update schedule",
+      this.config,
     );
 
     const stackId = this.args["stack-id"];

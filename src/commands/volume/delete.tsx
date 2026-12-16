@@ -41,7 +41,11 @@ export class Delete extends ExecRenderBaseCommand<typeof Delete, Result> {
   };
 
   protected async exec(): Promise<Result> {
-    const process = makeProcessRenderer(this.flags, "Removing volume");
+    const process = makeProcessRenderer(
+      this.flags,
+      "Removing volume",
+      this.config,
+    );
     const projectId = await this.withProjectId(Delete);
     const stackId = await this.withStackId(Delete);
     const { name: volumeName } = this.args;

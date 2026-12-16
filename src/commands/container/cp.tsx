@@ -101,6 +101,7 @@ Where CONTAINER can be a container ID, short ID, or service name.`;
     const p = makeProcessRenderer(
       flags,
       `Copying files ${isDownload ? "from" : "to"} container`,
+      this.config,
     );
 
     // Get container connection info

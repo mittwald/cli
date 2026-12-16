@@ -1,7 +1,4 @@
-/**
- * Public API of the mittwald CLI for plugins: headless invocation of list and
- * get commands.
- */
+/** Public API of the mittwald CLI for plugins: headless invocation of commands. */
 
 export {
   invokeCommand,
@@ -11,3 +8,4 @@ export {
   type HeadlessFlag,
   type HeadlessInvokeOptions,
 } from "../lib/headless/headless.js";
+export { HeadlessInteractionError } from "../rendering/process/process_headless.js";

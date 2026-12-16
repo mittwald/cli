@@ -55,6 +55,7 @@ export default class Update extends ExecRenderBaseCommand<
     const process = makeProcessRenderer(
       this.flags,
       "Updating the paths of a virtual host",
+      this.config,
     );
     const paths = buildIngressPaths(this.flags);
 

@@ -24,7 +24,11 @@ export default class Token extends ExecRenderBaseCommand<typeof Token, string> {
   authenticationRequired = false;
 
   public async exec(): Promise<string> {
-    const r = makeProcessRenderer(this.flags, "Authenticating with API token");
+    const r = makeProcessRenderer(
+      this.flags,
+      "Authenticating with API token",
+      this.config,
+    );
     const tokenFilename = getTokenFilename(this.config);
 
     if ((await this.tokenFileExists()) && !this.flags.overwrite) {

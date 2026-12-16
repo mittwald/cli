@@ -27,6 +27,7 @@ export class Revoke extends ExecRenderBaseCommand<
     const process = makeProcessRenderer(
       this.flags,
       "Revoking organization membership",
+      this.config,
     );
 
     const user = await process.runStep("Fetching existing member", async () => {

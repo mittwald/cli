@@ -45,6 +45,7 @@ export class Create extends ExecRenderBaseCommand<typeof Create, Result> {
     const process = makeProcessRenderer(
       this.flags,
       "Creating a new MySQL User",
+      this.config,
     );
 
     const {

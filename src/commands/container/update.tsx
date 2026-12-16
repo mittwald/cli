@@ -84,7 +84,11 @@ export class Update extends ExecRenderBaseCommand<typeof Update, Result> {
   };
 
   protected async exec(): Promise<Result> {
-    const p = makeProcessRenderer(this.flags, "Updating container");
+    const p = makeProcessRenderer(
+      this.flags,
+      "Updating container",
+      this.config,
+    );
     const [serviceId, stackId] = await withContainerAndStackId(
       this.apiClient,
       Update,

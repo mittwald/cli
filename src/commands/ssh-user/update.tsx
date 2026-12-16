@@ -48,7 +48,11 @@ export default class Update extends ExecRenderBaseCommand<
   };
 
   protected async exec(): Promise<void> {
-    const process = makeProcessRenderer(this.flags, "Updating SSH user");
+    const process = makeProcessRenderer(
+      this.flags,
+      "Updating SSH user",
+      this.config,
+    );
     const sshUserId = this.args["ssh-user-id"];
 
     const currentSshUser = await this.apiClient.sshsftpUser.sshUserGetSshUser({

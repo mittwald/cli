@@ -49,16 +49,18 @@ rendering components from the following entry points:
 | ------------------------- | ---------------------------------------------- | ------------------------------------------- |
 | `@mittwald/cli`           | [`src/index.ts`](src/index.ts)                 | Base commands, common types, error handling |
 | `@mittwald/cli/flags`     | [`src/api/flags.ts`](src/api/flags.ts)         | Resource ID flags, wait/SSH/container flags |
-| `@mittwald/cli/headless`  | [`src/api/headless.ts`](src/api/headless.ts)   | Run list and get commands in-process        |
+| `@mittwald/cli/headless`  | [`src/api/headless.ts`](src/api/headless.ts)   | Run commands in-process                     |
 | `@mittwald/cli/rendering` | [`src/api/rendering.ts`](src/api/rendering.ts) | Process renderer and React (Ink) components |
 | `@mittwald/cli/resources` | [`src/api/resources.ts`](src/api/resources.ts) | Helpers for API resources                   |
 
-Headless runs only commands based on `ListBaseCommand` or `GetBaseCommand` and
-returns what `--output json` prints. The caller passes the API token and user
-agent; it ignores the `--token` flag, the token file, `MITTWALD_API_TOKEN`,
-`MITTWALD_API_BASE_URL` and the context (context files and the working
-directory). The environment is still read once per process when the command
-metadata is loaded, and by axios for HTTP proxy settings.
+Headless runs every command that provides a public `headlessResult()` method and
+does not set `static headless = false`; the base classes provide it for list,
+get, exec and delete commands, and commands that need local processes, files or
+SSH opt out. It returns what `--output json` prints, takes the API token and
+user agent from the caller, ignores the `--token` flag, the token file,
+`MITTWALD_API_TOKEN`, `MITTWALD_API_BASE_URL` and the context (context files and
+the working directory), and reads the environment only once per process when
+command metadata is loaded and by axios for HTTP proxy settings.
 
 ```typescript
 import { ExecRenderBaseCommand } from "@mittwald/cli";

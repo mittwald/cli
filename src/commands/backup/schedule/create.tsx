@@ -33,6 +33,7 @@ export class Create extends ExecRenderBaseCommand<typeof Create, Result> {
     const process = makeProcessRenderer(
       this.flags,
       "Creating a new backup schedule",
+      this.config,
     );
     const projectId = await this.withProjectId(Create);
     const { description, schedule, ttl } = this.flags;

@@ -29,7 +29,11 @@ export default class Update extends ExecRenderBaseCommand<
   };
 
   protected async exec(): Promise<void> {
-    const process = makeProcessRenderer(this.flags, "Updating project");
+    const process = makeProcessRenderer(
+      this.flags,
+      "Updating project",
+      this.config,
+    );
     const projectId = await this.withProjectId(Update);
 
     const { description } = this.flags;

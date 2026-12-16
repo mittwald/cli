@@ -46,7 +46,11 @@ export default class Install extends ExecRenderBaseCommand<
     const { consent } = this.flags;
     let { "org-id": orgId, "project-id": projectId } = this.flags;
 
-    const p = makeProcessRenderer(this.flags, "Installing extension");
+    const p = makeProcessRenderer(
+      this.flags,
+      "Installing extension",
+      this.config,
+    );
 
     const ext = await p.runStep("Loading extension", async () => {
       const response = await this.apiClient.marketplace.extensionGetExtension({

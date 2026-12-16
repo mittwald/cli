@@ -59,7 +59,11 @@ export class Update extends ExecRenderBaseCommand<typeof Update, void> {
   };
 
   protected async exec(): Promise<void> {
-    const p = makeProcessRenderer(this.flags, "Updating app installation");
+    const p = makeProcessRenderer(
+      this.flags,
+      "Updating app installation",
+      this.config,
+    );
     const appInstallationId = await withAppInstallationId(
       this.apiClient,
       Update,

@@ -195,7 +195,11 @@ export default class Create extends ExecRenderBaseCommand<
     const { flags } = await this.parse(Create);
     const projectId = await this.withProjectId(Create);
 
-    const process = makeProcessRenderer(flags, "Creating a new mail address");
+    const process = makeProcessRenderer(
+      flags,
+      "Creating a new mail address",
+      this.config,
+    );
 
     if (flags["forward-to"]) {
       return this.createForwardAddress(projectId, process, flags);

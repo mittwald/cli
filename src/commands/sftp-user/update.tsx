@@ -55,7 +55,11 @@ export default class Update extends ExecRenderBaseCommand<
 
   protected async exec(): Promise<void> {
     const sftpUserId = this.args["sftp-user-id"];
-    const process = makeProcessRenderer(this.flags, "Updating SFTP user");
+    const process = makeProcessRenderer(
+      this.flags,
+      "Updating SFTP user",
+      this.config,
+    );
 
     const {
       description,

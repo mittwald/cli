@@ -29,7 +29,11 @@ export class Stop extends ExecRenderBaseCommand<typeof Stop, Result> {
   };
 
   protected async exec(): Promise<Result> {
-    const p = makeProcessRenderer(this.flags, "Stopping a container");
+    const p = makeProcessRenderer(
+      this.flags,
+      "Stopping a container",
+      this.config,
+    );
     const [serviceId, stackId] = await withContainerAndStackId(
       this.apiClient,
       Stop,

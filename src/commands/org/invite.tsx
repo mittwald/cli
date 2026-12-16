@@ -43,6 +43,7 @@ export class Invite extends ExecRenderBaseCommand<
     const process = makeProcessRenderer(
       this.flags,
       "Inviting user to organization",
+      this.config,
     );
     const customerId = await withOrgId(
       this.apiClient,

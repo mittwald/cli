@@ -62,7 +62,11 @@ Upgrading a database is disruptive; the database will be unavailable while the u
   ];
 
   protected async exec(): Promise<void> {
-    const p = makeProcessRenderer(this.flags, "Upgrading a MySQL database");
+    const p = makeProcessRenderer(
+      this.flags,
+      "Upgrading a MySQL database",
+      this.config,
+    );
     const mysqlDatabaseId = await withMySQLId(
       this.apiClient,
       this.flags,

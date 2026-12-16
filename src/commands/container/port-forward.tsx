@@ -53,7 +53,11 @@ export class PortForward extends ExecRenderBaseCommand<
       this.config,
     );
 
-    const p = makeProcessRenderer(this.flags, "Port-forwarding a container");
+    const p = makeProcessRenderer(
+      this.flags,
+      "Port-forwarding a container",
+      this.config,
+    );
 
     const { host, user } = await getSSHConnectionForContainer(
       this.apiClient,

@@ -28,7 +28,11 @@ export default class Uninstall extends ExecRenderBaseCommand<
   protected async exec(): Promise<void> {
     const { "extension-instance-id": extensionInstanceId } = this.args;
 
-    const p = makeProcessRenderer(this.flags, "Uninstalling extension");
+    const p = makeProcessRenderer(
+      this.flags,
+      "Uninstalling extension",
+      this.config,
+    );
 
     await p.runStep("removing extension instance", async () => {
       const resp =

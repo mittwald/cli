@@ -72,6 +72,7 @@ Use "<%= config.bin %> stack template list" to discover available templates and 
     const process = makeProcessRenderer(
       this.flags,
       "Creating a new container stack",
+      this.config,
     );
     const projectId = await this.withProjectId(Create);
     const { description, "from-template": fromTemplate } = this.flags;

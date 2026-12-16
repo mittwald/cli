@@ -78,7 +78,11 @@ export default class Update extends ExecRenderBaseCommand<
   };
 
   protected async exec(): Promise<void> {
-    const process = makeProcessRenderer(this.flags, "Updating cron job");
+    const process = makeProcessRenderer(
+      this.flags,
+      "Updating cron job",
+      this.config,
+    );
     const { "cronjob-id": cronjobId } = this.args;
     const currentCronjob = await this.apiClient.cronjob.getCronjob({
       cronjobId,

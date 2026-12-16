@@ -49,6 +49,7 @@ export default class Update extends ExecRenderBaseCommand<
     const process = makeProcessRenderer(
       this.flags,
       "Updating container registry",
+      this.config,
     );
 
     const { description, uri, username } = this.flags;

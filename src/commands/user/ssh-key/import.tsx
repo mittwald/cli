@@ -31,7 +31,11 @@ export default class Import extends ExecRenderBaseCommand<
   protected async exec(): Promise<undefined> {
     const inputFile = path.join(os.homedir(), ".ssh", this.flags.input);
 
-    const r = makeProcessRenderer(this.flags, "Importing an SSH key");
+    const r = makeProcessRenderer(
+      this.flags,
+      "Importing an SSH key",
+      this.config,
+    );
 
     const { expires } = this.flags;
     const publicKey = await fs.readFile(inputFile, "utf-8");

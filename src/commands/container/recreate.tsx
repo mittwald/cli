@@ -36,7 +36,11 @@ export class Recreate extends ExecRenderBaseCommand<typeof Recreate, Result> {
   };
 
   protected async exec(): Promise<Result> {
-    const p = makeProcessRenderer(this.flags, "Recreating a container");
+    const p = makeProcessRenderer(
+      this.flags,
+      "Recreating a container",
+      this.config,
+    );
     const { pull, force } = this.flags;
     const [serviceId, stackId] = await withContainerAndStackId(
       this.apiClient,

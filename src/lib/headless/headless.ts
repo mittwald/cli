@@ -1,10 +1,8 @@
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { Command, Config } from "@oclif/core";
+import { Command, Config, Errors } from "@oclif/core";
 import type { MittwaldAPIV2Client } from "@mittwald/api-client";
 import { createApiClient } from "../apiutil/createApiClient.js";
-import { GetBaseCommand } from "../basecommands/GetBaseCommand.js";
-import { ListBaseCommand } from "../basecommands/ListBaseCommand.js";
 import { markHeadlessConfig } from "./config.js";
 
 export type HeadlessFlag = {
@@ -43,12 +41,14 @@ export type HeadlessInvokeOptions = {
 
 type HeadlessCommandInstance = {
   init(): Promise<void>;
-  exec(): Promise<unknown>;
+  headlessResult(): Promise<unknown>;
   injectApiClient(client: MittwaldAPIV2Client): void;
 };
 
 type HeadlessCommandConstructor = {
   new (argv: string[], config: Config): HeadlessCommandInstance;
+  prototype: HeadlessCommandInstance;
+  headless?: boolean;
 };
 
 const packageRoot = resolve(
@@ -122,19 +122,23 @@ function mapArg(arg: Command.Arg.Cached): HeadlessArg {
   return mapped;
 }
 
-function headlessBaseFlags(
-  commandClass: Command.Class,
-): Record<string, unknown> | undefined {
-  if (commandClass.prototype instanceof ListBaseCommand) {
-    return ListBaseCommand.baseFlags;
-  }
-
-  if (commandClass.prototype instanceof GetBaseCommand) {
-    return GetBaseCommand.baseFlags;
-  }
-
-  return undefined;
+function isHeadlessCapable(commandClass: HeadlessCommandConstructor): boolean {
+  return (
+    commandClass.headless !== false &&
+    typeof commandClass.prototype.headlessResult === "function"
+  );
 }
+
+const headlessIgnoredFlags: Record<string, true> = {
+  token: true,
+  output: true,
+  extended: true,
+  "no-header": true,
+  "no-truncate": true,
+  "no-relative-dates": true,
+  "csv-separator": true,
+  quiet: true,
+};
 
 export async function listHeadlessCommands(): Promise<HeadlessCommand[]> {
   const config = await loadCliConfig();
@@ -151,14 +155,15 @@ export async function listHeadlessCommands(): Promise<HeadlessCommand[]> {
       continue;
     }
 
-    const baseFlags = headlessBaseFlags(await loadable.load());
-    if (baseFlags === undefined) {
+    const loaded =
+      (await loadable.load()) as unknown as HeadlessCommandConstructor;
+    if (!isHeadlessCapable(loaded)) {
       continue;
     }
 
     const flags = Object.fromEntries(
       Object.entries(loadable.flags)
-        .filter(([name]) => !(name in baseFlags))
+        .filter(([name]) => !(name in headlessIgnoredFlags))
         .map(([name, flag]) => [name, mapFlag(flag)]),
     );
     const args = Object.fromEntries(
@@ -189,8 +194,9 @@ export async function invokeCommand(
     throw new Error(`Command "${commandId}" is not available headless`);
   }
 
-  const commandClass = await loadable.load();
-  if (headlessBaseFlags(commandClass) === undefined) {
+  const commandClass =
+    (await loadable.load()) as unknown as HeadlessCommandConstructor;
+  if (!isHeadlessCapable(commandClass)) {
     throw new Error(`Command "${commandId}" is not available headless`);
   }
 
@@ -206,11 +212,18 @@ export async function invokeCommand(
     });
   }
 
-  const command = new (commandClass as unknown as HeadlessCommandConstructor)(
-    argv,
-    config,
-  );
+  const command = new commandClass(argv, config);
   command.injectApiClient(client);
-  await command.init();
-  return await command.exec();
+  try {
+    await command.init();
+    return await command.headlessResult();
+  } catch (err) {
+    if (err instanceof Errors.ExitError) {
+      throw new Error(
+        `Command "${commandId}" failed with exit code ${err.oclif.exit ?? 1}`,
+        { cause: err },
+      );
+    }
+    throw err;
+  }
 }

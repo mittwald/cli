@@ -33,7 +33,11 @@ export class Copy extends ExecRenderBaseCommand<typeof Copy, Result> {
     const appInstallationId = await this.withAppInstallationId(Copy);
     const { description, "install-path": installPath } = this.flags;
 
-    const p = makeProcessRenderer(this.flags, "Copying app installation");
+    const p = makeProcessRenderer(
+      this.flags,
+      "Copying app installation",
+      this.config,
+    );
 
     const result = await p.runStep("requesting app copy", async () => {
       const r = await this.apiClient.app.requestAppinstallationCopy({

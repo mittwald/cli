@@ -40,6 +40,7 @@ export class PortForward extends ExecRenderBaseCommand<
     const p = makeProcessRenderer(
       this.flags,
       "Port-forwarding a MySQL database",
+      this.config,
     );
 
     const { sshUser, sshHost, hostname, database } = await getConnectionDetails(

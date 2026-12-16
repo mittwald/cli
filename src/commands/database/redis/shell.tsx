@@ -36,7 +36,11 @@ export class Shell extends ExecRenderBaseCommand<
       this.args,
       this.config,
     );
-    const p = makeProcessRenderer(this.flags, "Starting a Redis shell");
+    const p = makeProcessRenderer(
+      this.flags,
+      "Starting a Redis shell",
+      this.config,
+    );
 
     const { sshUser, sshHost, hostname } = await getConnectionDetails(
       this.apiClient,

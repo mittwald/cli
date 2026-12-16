@@ -24,7 +24,11 @@ export class Revoke extends ExecRenderBaseCommand<
 
   protected async exec(): Promise<{ deleted: boolean }> {
     const inviteId = this.args["invite-id"];
-    const process = makeProcessRenderer(this.flags, "Revoking invite");
+    const process = makeProcessRenderer(
+      this.flags,
+      "Revoking invite",
+      this.config,
+    );
 
     const invite = await process.runStep("Fetching invite", async () => {
       const response = await this.apiClient.customer.getCustomerInvite({

@@ -42,6 +42,10 @@ export abstract class GetBaseCommand<
     return response.data;
   }
 
+  public async headlessResult(): Promise<unknown> {
+    return this.exec();
+  }
+
   public async run(): Promise<void> {
     const data = await this.exec();
 

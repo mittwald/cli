@@ -51,7 +51,11 @@ export class Dump extends ExecRenderBaseCommand<
 
   protected async exec(): Promise<Record<string, never>> {
     const databaseId = await withMySQLId(this.apiClient, this.flags, this.args);
-    const p = makeProcessRenderer(this.flags, "Dumping a MySQL database");
+    const p = makeProcessRenderer(
+      this.flags,
+      "Dumping a MySQL database",
+      this.config,
+    );
 
     const databaseName = await runWithConnectionDetails(
       this.apiClient,

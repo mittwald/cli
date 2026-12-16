@@ -241,6 +241,7 @@ This flag is mutually exclusive with --compose-file.`,
         json: undefined,
       },
       "Deploying container stack",
+      this.config,
     );
 
     const existingStack = await this.getExistingStack(stackId, r);

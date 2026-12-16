@@ -58,7 +58,11 @@ export class Download extends ExecRenderBaseCommand<typeof Download, void> {
     const appInstallationId = await this.withAppInstallationId(Download);
     const { "dry-run": dryRun, target, "ssh-user": sshUser } = this.flags;
 
-    const p = makeProcessRenderer(this.flags, "Downloading app installation");
+    const p = makeProcessRenderer(
+      this.flags,
+      "Downloading app installation",
+      this.config,
+    );
 
     const connectionData = await p.runStep(
       "getting connection data",

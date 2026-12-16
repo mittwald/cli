@@ -64,6 +64,7 @@ Template user inputs can be supplied non-interactively with one or more --input 
     const process = makeProcessRenderer(
       this.flags,
       "Installing template into container stack",
+      this.config,
     );
     const stackId = await this.withStackId(Install);
     const templateId = this.args["template-id"];

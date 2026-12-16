@@ -71,7 +71,11 @@ export class Init extends ExecRenderBaseCommand<typeof Init, void> {
 
   protected async exec(): Promise<void> {
     const appInstallationId = await this.withAppInstallationId(Init);
-    const r = makeProcessRenderer(this.flags, "Initializing DDEV project");
+    const r = makeProcessRenderer(
+      this.flags,
+      "Initializing DDEV project",
+      this.config,
+    );
 
     await assertDDEVIsInstalled(r);
 

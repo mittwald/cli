@@ -61,7 +61,11 @@ export default class Create extends ExecRenderBaseCommand<
 
   protected async exec(): Promise<CreateResult> {
     const projectId = await this.withProjectId(Create);
-    const process = makeProcessRenderer(this.flags, "Creating a new ingress");
+    const process = makeProcessRenderer(
+      this.flags,
+      "Creating a new ingress",
+      this.config,
+    );
     const { hostname } = this.flags;
     const paths = buildIngressPaths(this.flags);
 

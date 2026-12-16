@@ -48,7 +48,11 @@ export class Upload extends ExecRenderBaseCommand<typeof Upload, void> {
     const appInstallationId = await this.withAppInstallationId(Upload);
     const { "dry-run": dryRun, source, "ssh-user": sshUser } = this.flags;
 
-    const p = makeProcessRenderer(this.flags, "Uploading app installation");
+    const p = makeProcessRenderer(
+      this.flags,
+      "Uploading app installation",
+      this.config,
+    );
 
     const connectionData = await p.runStep(
       "getting connection data",

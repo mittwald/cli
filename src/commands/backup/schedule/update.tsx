@@ -34,7 +34,11 @@ export default class Update extends ExecRenderBaseCommand<
   };
 
   protected async exec(): Promise<void> {
-    const process = makeProcessRenderer(this.flags, "Updating backup schedule");
+    const process = makeProcessRenderer(
+      this.flags,
+      "Updating backup schedule",
+      this.config,
+    );
     const projectBackupScheduleId = this.args["backup-schedule-id"];
     const { description, schedule, ttl } = this.flags;
 

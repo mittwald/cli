@@ -47,7 +47,11 @@ export default class Update extends ExecRenderBaseCommand<
   };
 
   protected async exec(): Promise<void> {
-    const process = makeProcessRenderer(this.flags, "Updating MySQL user");
+    const process = makeProcessRenderer(
+      this.flags,
+      "Updating MySQL user",
+      this.config,
+    );
     const mysqlUserId = this.args["user-id"];
     let changesNecessary: boolean = false;
 

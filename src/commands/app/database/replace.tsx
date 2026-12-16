@@ -54,6 +54,7 @@ export default class Replace extends ExecRenderBaseCommand<
     const process = makeProcessRenderer(
       this.flags,
       "Replacing linked database of app installation",
+      this.config,
     );
 
     const appInstallationId = await this.withAppInstallationId(Replace);

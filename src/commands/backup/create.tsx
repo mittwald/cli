@@ -31,7 +31,7 @@ export class Create extends ExecRenderBaseCommand<typeof Create, CreateResult> {
   static deprecateAliases = true;
 
   protected async exec(): Promise<CreateResult> {
-    const p = makeProcessRenderer(this.flags, "Creating backup");
+    const p = makeProcessRenderer(this.flags, "Creating backup", this.config);
     const projectId = await this.withProjectId(Create);
     const { description, expires } = this.flags;
 

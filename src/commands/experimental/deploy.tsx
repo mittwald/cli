@@ -142,7 +142,7 @@ The service name defaults to the name of the current directory (lowercased, with
   ];
 
   protected async exec(): Promise<Result> {
-    const p = makeProcessRenderer(this.flags, "Deploying ...");
+    const p = makeProcessRenderer(this.flags, "Deploying ...", this.config);
 
     let deployedServiceId: string | undefined;
 

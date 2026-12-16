@@ -39,7 +39,11 @@ export default class Create extends ExecRenderBaseCommand<
     const cmd = "ssh-keygen";
     const outputFile = path.join(os.homedir(), ".ssh", this.flags.output);
 
-    const r = makeProcessRenderer(this.flags, "Creating a new SSH key");
+    const r = makeProcessRenderer(
+      this.flags,
+      "Creating a new SSH key",
+      this.config,
+    );
 
     const { expires } = this.flags;
     const passphrase = await this.getPassphrase(r);

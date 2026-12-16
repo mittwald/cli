@@ -49,6 +49,7 @@ export default class Link extends ExecRenderBaseCommand<typeof Link, void> {
     const process = makeProcessRenderer(
       this.flags,
       "Linking database to app installation",
+      this.config,
     );
 
     const appInstallationId = await this.withAppInstallationId(Link);

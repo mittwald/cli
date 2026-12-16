@@ -26,7 +26,11 @@ export class Execute extends ExecRenderBaseCommand<typeof Execute, Result> {
   };
 
   protected async exec(): Promise<Result> {
-    const p = makeProcessRenderer(this.flags, "Running a cron job");
+    const p = makeProcessRenderer(
+      this.flags,
+      "Running a cron job",
+      this.config,
+    );
     const { "cronjob-id": cronjobId } = this.args;
 
     const cronjob = await p.runStep("getting cron job", async () => {

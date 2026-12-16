@@ -29,7 +29,11 @@ export class Restart extends ExecRenderBaseCommand<typeof Restart, Result> {
   };
 
   protected async exec(): Promise<Result> {
-    const p = makeProcessRenderer(this.flags, "Restarting a container");
+    const p = makeProcessRenderer(
+      this.flags,
+      "Restarting a container",
+      this.config,
+    );
     const [serviceId, stackId] = await withContainerAndStackId(
       this.apiClient,
       Restart,

@@ -20,7 +20,11 @@ export class Delete extends DeleteBaseCommand<typeof Delete> {
   };
 
   protected async deleteResource(): Promise<void> {
-    const process = makeProcessRenderer(this.flags, "Deleting backup schedule");
+    const process = makeProcessRenderer(
+      this.flags,
+      "Deleting backup schedule",
+      this.config,
+    );
     const projectBackupScheduleId = this.args["backup-schedule-id"];
 
     const currentBackupSchedule =

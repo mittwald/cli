@@ -65,6 +65,7 @@ export class UpgradeApp extends ExecRenderBaseCommand<typeof UpgradeApp, void> {
     const process = makeProcessRenderer(
       this.flags as ProcessFlags,
       "App upgrade",
+      this.config,
     );
     const appInstallationId: string = await withAppInstallationId(
       this.apiClient,

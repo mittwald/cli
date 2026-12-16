@@ -38,7 +38,11 @@ export class Create extends ExecRenderBaseCommand<typeof Create, Result> {
   };
 
   protected async exec(): Promise<Result> {
-    const process = makeProcessRenderer(this.flags, "Creating a new SFTP User");
+    const process = makeProcessRenderer(
+      this.flags,
+      "Creating a new SFTP User",
+      this.config,
+    );
     const projectId = await this.withProjectId(Create);
     const {
       description,

@@ -57,7 +57,11 @@ export default class Verify extends ExecRenderBaseCommand<
   }
 
   protected async exec(): Promise<Result> {
-    const p = makeProcessRenderer(this.flags, "Verifying domain ownership");
+    const p = makeProcessRenderer(
+      this.flags,
+      "Verifying domain ownership",
+      this.config,
+    );
     const ingressId = this.args["virtual-host-id"];
 
     const ingress = await p.runStep("fetching virtual host", () =>

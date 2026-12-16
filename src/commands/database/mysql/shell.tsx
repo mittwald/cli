@@ -33,7 +33,11 @@ export class Shell extends ExecRenderBaseCommand<
 
   protected async exec(): Promise<Record<string, never>> {
     const databaseId = await withMySQLId(this.apiClient, this.flags, this.args);
-    const p = makeProcessRenderer(this.flags, "Starting a MySQL shell");
+    const p = makeProcessRenderer(
+      this.flags,
+      "Starting a MySQL shell",
+      this.config,
+    );
 
     const { sshUser, sshHost, user, hostname, database, password } =
       await getConnectionDetailsWithPassword(

@@ -90,7 +90,11 @@ export class AppInstaller<TFlagName extends AvailableFlagName> {
     flags: OutputFlags<RelevantFlagInput<(TFlagName | ImplicitDefaultFlag)[]>>,
     config: Config,
   ): Promise<AppInstallationResult> {
-    const process = makeProcessRenderer(flags, `Installing ${this.appName}`);
+    const process = makeProcessRenderer(
+      flags,
+      `Installing ${this.appName}`,
+      config,
+    );
     const projectId = await withProjectId(
       apiClient,
       "flag",

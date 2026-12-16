@@ -4,6 +4,7 @@ import { CoreBaseCommand } from "./CoreBaseCommand.js";
 import { createApiClient } from "../apiutil/createApiClient.js";
 import { configureAxiosBaseURL } from "../apiutil/api_baseurl.js";
 import NoTokenFoundError from "../error/NoTokenFoundError.js";
+import { isHeadlessConfig } from "../headless/config.js";
 
 /** Base command class for authenticated commands that includes the --token flag. */
 export abstract class BaseCommand extends CoreBaseCommand {
@@ -53,6 +54,27 @@ export abstract class BaseCommand extends CoreBaseCommand {
         }
       }
     }
+  }
+
+  public override log(message?: string, ...args: unknown[]): void {
+    if (isHeadlessConfig(this.config)) {
+      return;
+    }
+    super.log(message, ...args);
+  }
+
+  public override warn(input: Error | string): Error | string {
+    if (isHeadlessConfig(this.config)) {
+      return input;
+    }
+    return super.warn(input);
+  }
+
+  public override logToStderr(message?: string, ...args: unknown[]): void {
+    if (isHeadlessConfig(this.config)) {
+      return;
+    }
+    super.logToStderr(message, ...args);
   }
 
   private async getEffectiveTokenWithFlag(flags: {

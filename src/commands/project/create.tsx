@@ -36,7 +36,7 @@ export default class Create extends ExecRenderBaseCommand<
   protected async exec(): Promise<{ projectId: string }> {
     const { flags } = await this.parse(Create);
     const { description } = flags;
-    const process = makeProcessRenderer(flags, "Creating project");
+    const process = makeProcessRenderer(flags, "Creating project", this.config);
     const serverId = await this.withServerId(Create);
 
     const stepCreating = process.addStep("creating a new project");

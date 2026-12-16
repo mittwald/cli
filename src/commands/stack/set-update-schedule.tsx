@@ -40,7 +40,11 @@ export default class SetUpdateSchedule extends ExecRenderBaseCommand<
   };
 
   protected async exec(): Promise<Result> {
-    const p = makeProcessRenderer(this.flags, "Setting stack update schedule");
+    const p = makeProcessRenderer(
+      this.flags,
+      "Setting stack update schedule",
+      this.config,
+    );
 
     const stackId = this.args["stack-id"];
 

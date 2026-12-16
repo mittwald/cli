@@ -40,7 +40,11 @@ export default class Create extends ExecRenderBaseCommand<
   };
 
   protected async exec(): Promise<{ token: string }> {
-    const process = makeProcessRenderer(this.flags, "Creating an API token");
+    const process = makeProcessRenderer(
+      this.flags,
+      "Creating an API token",
+      this.config,
+    );
     const { description, roles, expires } = this.flags;
 
     const step = process.addStep("creating API token");

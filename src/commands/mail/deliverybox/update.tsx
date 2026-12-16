@@ -109,6 +109,7 @@ export default class Update extends ExecRenderBaseCommand<
     const process = makeProcessRenderer(
       this.flags,
       "Updating a mail delivery box",
+      this.config,
     );
     const deliveryBoxId = await withDeliveryBoxId(
       this.apiClient,

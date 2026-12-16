@@ -77,7 +77,11 @@ export class Create extends ExecRenderBaseCommand<typeof Create, Result> {
   };
 
   protected async exec(): Promise<Result> {
-    const p = makeProcessRenderer(this.flags, "Creating a new cron job");
+    const p = makeProcessRenderer(
+      this.flags,
+      "Creating a new cron job",
+      this.config,
+    );
     const {
       "container-id": containerId,
       description,

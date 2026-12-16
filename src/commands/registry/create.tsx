@@ -48,6 +48,7 @@ export class Create extends ExecRenderBaseCommand<typeof Create, Result> {
     const process = makeProcessRenderer(
       this.flags,
       "Creating a new container registry",
+      this.config,
     );
     const projectId = await this.withProjectId(Create);
     const { uri, description, username } = this.flags;

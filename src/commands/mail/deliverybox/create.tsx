@@ -117,6 +117,7 @@ export default class Create extends ExecRenderBaseCommand<
     const process = makeProcessRenderer(
       flags,
       "Creating a new mail delivery box",
+      this.config,
     );
 
     return this.createMailDeliveryBox(projectId, process, flags);

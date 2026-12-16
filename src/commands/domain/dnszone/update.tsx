@@ -80,7 +80,11 @@ export default class Update extends ExecRenderBaseCommand<
   };
 
   protected async exec(): Promise<UpdateResult> {
-    const process = makeProcessRenderer(this.flags, "Updating DNS record set");
+    const process = makeProcessRenderer(
+      this.flags,
+      "Updating DNS record set",
+      this.config,
+    );
     const dnsZoneId = await withDnsZoneId(
       this.apiClient,
       Update,

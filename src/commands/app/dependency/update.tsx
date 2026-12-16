@@ -49,6 +49,7 @@ export default class Update extends ExecRenderBaseCommand<typeof Update, void> {
     const process = makeProcessRenderer(
       this.flags,
       "Updating app dependencies",
+      this.config,
     );
 
     await updateAppDependencies(

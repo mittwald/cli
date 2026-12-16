@@ -27,6 +27,7 @@ export abstract class DeleteBaseCommand<
     const process = makeProcessRenderer(
       this.flags as ProcessFlags,
       `Deleting ${resourceName}`,
+      this.config,
     );
 
     if (!this.flags.force) {

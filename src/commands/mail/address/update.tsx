@@ -190,7 +190,11 @@ export default class Update extends ExecRenderBaseCommand<
   }
 
   protected async exec(): Promise<UpdateResult> {
-    const process = makeProcessRenderer(this.flags, "Updating a mail address");
+    const process = makeProcessRenderer(
+      this.flags,
+      "Updating a mail address",
+      this.config,
+    );
     const mailAddressId = await withMailAddressId(
       this.apiClient,
       Update,

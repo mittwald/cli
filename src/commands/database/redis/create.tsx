@@ -58,7 +58,11 @@ export class Create extends ExecRenderBaseCommand<typeof Create, Result> {
   };
 
   protected async exec(): Promise<Result> {
-    const p = makeProcessRenderer(this.flags, "Creating a new Redis database");
+    const p = makeProcessRenderer(
+      this.flags,
+      "Creating a new Redis database",
+      this.config,
+    );
     const projectId = await this.withProjectId(Create);
 
     const {
