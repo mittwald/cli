@@ -3,7 +3,6 @@ import "../../commands/project/list.js";
 import "../../commands/cronjob/list.js";
 import "../../commands/database/redis/get.js";
 import {
-  afterAll,
   afterEach,
   beforeAll,
   beforeEach,
@@ -66,10 +65,6 @@ describe("headless isolation", () => {
 
   beforeEach(() => {
     nock.disableNetConnect();
-  });
-
-  afterAll(() => {
-    nock.restore();
   });
 
   afterEach(() => {
@@ -260,6 +255,15 @@ describe("headless isolation", () => {
     const scope = nock("https://api.mittwald.de")
       .get("/v2/projects")
       .reply(200, projects);
+    const requestInterceptors = client.axios.interceptors.request;
+    const handlers =
+      "handlers" in requestInterceptors &&
+      Array.isArray(requestInterceptors.handlers)
+        ? requestInterceptors.handlers
+        : [];
+    const beforeHandlers = handlers.filter(
+      (handler) => handler !== null,
+    ).length;
 
     await expect(
       invokeCommand("project:list", [], {
@@ -268,6 +272,9 @@ describe("headless isolation", () => {
       }),
     ).rejects.toThrow();
     expect(scope.isDone()).toBe(false);
+    expect(handlers.filter((handler) => handler !== null).length).toBe(
+      beforeHandlers,
+    );
 
     nock.cleanAll();
     const freshScope = nock("https://api.mittwald.de")

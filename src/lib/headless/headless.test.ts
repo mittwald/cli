@@ -1,13 +1,6 @@
 // Jest cannot import many command modules concurrently; these command modules are statically imported before Config.load.
 import { runCommand } from "@oclif/test";
-import {
-  afterAll,
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  it,
-} from "@jest/globals";
+import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -90,10 +83,6 @@ const redisDatabase = {
 describe("headless", () => {
   beforeEach(() => {
     nock.disableNetConnect();
-  });
-
-  afterAll(() => {
-    nock.restore();
   });
 
   afterEach(() => {
