@@ -272,9 +272,11 @@ describe("container:logs", () => {
     }
   });
 
-  it("rejects a headless response over maxContentLength", async () => {
+  it("rejects a headless response over maxContentLength after one request", async () => {
     const limit = 16 * 1024 * 1024;
+    let requests = 0;
     const server = await startLogsServer((stream) => {
+      requests += 1;
       stream.respond({ ":status": 200 });
       stream.end(Buffer.alloc(limit + 1, "a"));
     });
@@ -291,6 +293,7 @@ describe("container:logs", () => {
       expect((error as Error).message).toBe(
         `maxContentLength size of ${limit} exceeded`,
       );
+      expect(requests).toBe(1);
     } finally {
       logsConnectTarget = undefined;
       await server.close();

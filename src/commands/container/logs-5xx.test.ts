@@ -1,4 +1,5 @@
 import {
+  afterAll,
   afterEach,
   beforeAll,
   beforeEach,
@@ -78,13 +79,6 @@ jest.unstable_mockModule("node:http2", () => ({
     ),
 }));
 
-jest.unstable_mockModule("axios-retry", () => {
-  const axiosRetry = Object.assign(() => undefined, {
-    exponentialDelay: () => 0,
-  });
-  return { default: axiosRetry };
-});
-
 async function startLogsServer(
   handler: (stream: http2.ServerHttp2Stream) => void,
 ): Promise<{ baseURL: string; close: () => Promise<void> }> {
@@ -105,17 +99,38 @@ async function startLogsServer(
   };
 }
 
+async function settleWithFakeTimers<T>(promise: Promise<T>): Promise<T> {
+  let settled = false;
+  promise.then(
+    () => {
+      settled = true;
+    },
+    () => {
+      settled = true;
+    },
+  );
+  for (let i = 0; i < 100 && !settled; i++) {
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    await jest.runOnlyPendingTimersAsync();
+  }
+  return promise;
+}
+
 describe("container:logs 5xx responses", () => {
   const originalAdapter = axios.defaults.adapter;
 
   beforeAll(async () => {
-    // Dynamic import so the http2 and retry mocks are registered before the command modules load.
+    // Dynamic import so the http2 mock is registered before the command modules load.
     await import("./logs.js");
     headlessApi = await import("../../lib/headless/headless.js");
     nock.restore();
     axios.defaults.adapter = mockApiAdapter;
     await headlessApi.listHeadlessCommands();
   }, 30000);
+
+  afterAll(() => {
+    nock.activate();
+  });
 
   beforeEach(() => {
     axios.defaults.adapter = mockApiAdapter;
@@ -125,24 +140,64 @@ describe("container:logs 5xx responses", () => {
     axios.defaults.adapter = originalAdapter;
   });
 
-  it("rejects a 5xx response with ERR_BAD_RESPONSE", async () => {
+  it("retries a 500 response and returns the logs", async () => {
+    let requests = 0;
     const server = await startLogsServer((stream) => {
+      requests += 1;
+      if (requests === 1) {
+        stream.respond({ ":status": 500 });
+        stream.end('{"message":"placeholder server failure"}');
+        return;
+      }
+      stream.respond({ ":status": 200 });
+      stream.end("recovered logs");
+    });
+    logsConnectTarget = server.baseURL;
+    jest.useFakeTimers({ doNotFake: ["setImmediate"] });
+    try {
+      const result = await settleWithFakeTimers(
+        headlessApi.invokeCommand(
+          "container:logs",
+          [serviceId, "--project-id", projectId],
+          headlessOptions,
+        ),
+      );
+
+      expect(result).toBe("recovered logs");
+      expect(requests).toBe(2);
+    } finally {
+      jest.useRealTimers();
+      logsConnectTarget = undefined;
+      await server.close();
+    }
+  });
+
+  it("rejects with ERR_BAD_RESPONSE when retries are exhausted", async () => {
+    let requests = 0;
+    const server = await startLogsServer((stream) => {
+      requests += 1;
       stream.respond({ ":status": 500 });
       stream.end('{"message":"placeholder server failure"}');
     });
     logsConnectTarget = server.baseURL;
+    jest.useFakeTimers({ doNotFake: ["setImmediate"] });
     try {
-      const error = await headlessApi
-        .invokeCommand(
-          "container:logs",
-          [serviceId, "--project-id", projectId],
-          headlessOptions,
-        )
-        .catch((err: unknown) => err);
+      const error = await settleWithFakeTimers(
+        headlessApi
+          .invokeCommand(
+            "container:logs",
+            [serviceId, "--project-id", projectId],
+            headlessOptions,
+          )
+          .catch((err: unknown) => err),
+      );
 
       expect(error).toBeInstanceOf(Error);
       expect((error as AxiosError).code).toBe("ERR_BAD_RESPONSE");
+      expect((error as AxiosError).response?.status).toBe(500);
+      expect(requests).toBe(11);
     } finally {
+      jest.useRealTimers();
       logsConnectTarget = undefined;
       await server.close();
     }

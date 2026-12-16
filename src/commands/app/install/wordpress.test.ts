@@ -90,7 +90,38 @@ describe("headless app:install:wordpress", () => {
         },
       ]);
     const postScope = nock("https://api.mittwald.de")
-      .post(`/v2/projects/${projectId}/app-installations`)
+      .post(`/v2/projects/${projectId}/app-installations`, (body) => {
+        if (
+          typeof body !== "object" ||
+          body === null ||
+          !("userInputs" in body)
+        ) {
+          return false;
+        }
+        const { userInputs } = body;
+        if (!Array.isArray(userInputs)) {
+          return false;
+        }
+        const entries = userInputs.filter(
+          (entry): entry is { name: unknown; value: unknown } =>
+            typeof entry === "object" &&
+            entry !== null &&
+            "name" in entry &&
+            "value" in entry,
+        );
+        return (
+          entries.some(
+            (entry) =>
+              entry.name === "admin_user" &&
+              entry.value === "placeholder-admin",
+          ) &&
+          entries.some(
+            (entry) =>
+              entry.name === "admin_pass" &&
+              entry.value === "placeholder-password",
+          )
+        );
+      })
       .reply(201, { id: installationId });
     nock("https://api.mittwald.de")
       .get(`/v2/app-installations/${installationId}`)
