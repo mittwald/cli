@@ -94,35 +94,67 @@ describe("headless interaction handler", () => {
     expect(scope.isDone()).toBe(false);
   });
 
-  it("passes mask and replacedBy for a password prompt", async () => {
+  it.each([
+    { kind: "missing", password: [] },
+    { kind: "empty", password: ["--password", ""] },
+  ])(
+    "rejects a mailbox password that is $kind instead of prompting",
+    async ({ password }) => {
+      const projectScope = nock("https://api.mittwald.de")
+        .get(`/v2/projects/${projectId}`)
+        .reply(200, { id: projectId });
+      const input = jest.fn<HeadlessInteraction["input"]>(
+        async () => "placeholder-password",
+      );
+
+      await expect(
+        invokeCommand(
+          "mail:address:create",
+          [
+            "--project-id",
+            projectId,
+            "--address",
+            "placeholder@example.invalid",
+            ...password,
+          ],
+          { ...headlessOptions, interaction: handler({ input }) },
+        ),
+      ).rejects.toThrow("Exactly one of the following must be provided");
+      expect(input).not.toHaveBeenCalled();
+      expect(projectScope.isDone()).toBe(false);
+    },
+  );
+
+  it("creates a forwarding address without asking for a password", async () => {
     nock("https://api.mittwald.de")
       .get(`/v2/projects/${projectId}`)
       .reply(200, { id: projectId });
+    const forwardTo = "target@example.invalid";
     const writeScope = nock("https://api.mittwald.de")
-      .post(`/v2/projects/${projectId}/mail-addresses`)
+      .post(`/v2/projects/${projectId}/mail-addresses`, {
+        address: "placeholder@example.invalid",
+        forwardAddresses: [forwardTo],
+      })
       .reply(201, { id: "placeholder-address" });
-    const input = jest.fn<HeadlessInteraction["input"]>(
-      async () => "placeholder-password",
-    );
 
-    const result = await invokeCommand(
-      "mail:address:create",
-      ["--project-id", projectId, "--address", "placeholder@example.invalid"],
-      {
-        ...headlessOptions,
-        interaction: handler({ input }),
-      },
-    );
-
-    expect(result).toEqual({
+    await expect(
+      invokeCommand(
+        "mail:address:create",
+        [
+          "--project-id",
+          projectId,
+          "--address",
+          "placeholder@example.invalid",
+          "--forward-to",
+          forwardTo,
+        ],
+        headlessOptions,
+      ),
+    ).resolves.toEqual({
       addressId: "placeholder-address",
       generatedPassword: null,
     });
     expect(writeScope.isDone()).toBe(true);
-    expect(input).toHaveBeenCalledWith("enter mailbox password", {
-      mask: true,
-      replacedBy: "--password",
-    });
   });
 });
 

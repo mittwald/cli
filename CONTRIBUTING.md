@@ -58,6 +58,13 @@ does not set `static headless = false`; the base classes provide it for list,
 get, exec and delete commands, and commands that need local processes, files or
 SSH opt out. Hidden commands and user and dev plugins are not available.
 
+`listHeadlessCommands()` lists available flags, including headless requirements
+and static flag relationships. For example, conversation commands require
+`--message`, and creating a mail address requires exactly one of `--password`,
+`--random-password`, or `--forward-to`, even with an interaction handler. Flags
+that access the host, such as `--message-from` and `--env-file`, are omitted and
+rejected as unknown when passed to `invokeCommand()`.
+
 List commands resolve with the data `--output json` shows, which some commands
 enrich with related objects (for example `app list`); get commands resolve with
 the API object. `ExecRenderBaseCommand` commands resolve with their internal

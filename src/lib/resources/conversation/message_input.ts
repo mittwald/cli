@@ -3,11 +3,14 @@ import { type HostAccess } from "../../host/host.js";
 import { withHeadless } from "../../headless/flags.js";
 
 export const messageFlags = {
-  message: Flags.string({
-    description:
-      "The body of the message to send; if neither this nor --message-from is given, an editor will be opened to enter the message.",
-    exclusive: ["message-from"],
-  }),
+  message: withHeadless(
+    Flags.string({
+      description:
+        "The body of the message to send; if neither this nor --message-from is given, an editor will be opened to enter the message.",
+      exclusive: ["message-from"],
+    }),
+    "required",
+  ),
   "message-from": withHeadless(
     Flags.string({
       description:

@@ -1,20 +1,18 @@
-export type HeadlessFlagMode = "reject" | "ignore" | "required";
+type HeadlessFlagBehavior =
+  "reject" | "ignore" | "required" | { exactlyOne: string[] };
 
 export function withHeadless<F extends object>(
   flag: F,
-  mode: HeadlessFlagMode,
+  behavior: HeadlessFlagBehavior,
 ): F {
-  return { ...flag, headless: mode } as F;
+  return { ...flag, headless: behavior };
 }
 
-export function headlessFlagMode(flag: unknown): HeadlessFlagMode | undefined {
-  if (typeof flag !== "object" || flag === null || !("headless" in flag)) {
-    return undefined;
-  }
-
-  const mode = flag.headless;
-  if (mode === "reject" || mode === "ignore" || mode === "required") {
-    return mode;
+export function headlessFlagBehavior(
+  flag: unknown,
+): HeadlessFlagBehavior | undefined {
+  if (typeof flag === "object" && flag !== null && "headless" in flag) {
+    return flag.headless as HeadlessFlagBehavior;
   }
 
   return undefined;

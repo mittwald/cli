@@ -11,7 +11,6 @@ import {
   it,
 } from "@jest/globals";
 import nock from "nock";
-import { HeadlessInteractionError } from "../../api/headless.js";
 import { invokeCommand, listHeadlessCommands } from "./headless.js";
 
 const projectId = "7f2e4a8c-3c2e-4e66-9a8d-2a1f5e6b7c8d";
@@ -54,9 +53,8 @@ describe("headless --update-context", () => {
       headlessOptions,
     ).catch((err: unknown) => err);
 
-    expect(error).toBeInstanceOf(HeadlessInteractionError);
-    expect((error as Error).message).toBe(
-      "Flag --update-context is not available headless",
+    expect((error as Error).message).toContain(
+      "Nonexistent flag: --update-context",
     );
     expect(projectScope.isDone()).toBe(false);
     expect(createScope.isDone()).toBe(false);
@@ -84,9 +82,8 @@ describe("headless --update-context", () => {
       headlessOptions,
     ).catch((err: unknown) => err);
 
-    expect(error).toBeInstanceOf(HeadlessInteractionError);
-    expect((error as Error).message).toBe(
-      "Flag --update-context is not available headless",
+    expect((error as Error).message).toContain(
+      "Nonexistent flag: --update-context",
     );
     expect(userScope.isDone()).toBe(false);
     expect(createScope.isDone()).toBe(false);
@@ -112,9 +109,8 @@ describe("headless --update-context", () => {
       headlessOptions,
     ).catch((err: unknown) => err);
 
-    expect(error).toBeInstanceOf(HeadlessInteractionError);
-    expect((error as Error).message).toBe(
-      "Flag --update-context is not available headless",
+    expect((error as Error).message).toContain(
+      "Nonexistent flag: --update-context",
     );
     expect(serverScope.isDone()).toBe(false);
     expect(createScope.isDone()).toBe(false);

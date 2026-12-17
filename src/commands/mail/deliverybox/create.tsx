@@ -10,6 +10,7 @@ import { ReactNode } from "react";
 import { ProcessRenderer } from "../../../rendering/process/process.js";
 import { FlagInput, OutputFlags } from "@oclif/core/interfaces";
 import { generateRandomPassword } from "../../../lib/resources/mail/commons.js";
+import { withHeadless } from "../../../lib/headless/flags.js";
 
 type CreateResult = {
   deliveryBoxId: string;
@@ -40,12 +41,15 @@ export default class Create extends ExecRenderBaseCommand<
       summary: "mail delivery box description",
       required: true,
     }),
-    password: Flags.string({
-      summary: "delivery box password",
-      exclusive: ["random-password"],
-      description:
-        "This is the password that should be used for the delivery box; if omitted, the command will prompt interactively for a password.\n\nCAUTION: providing this flag may log your password in your shell history!",
-    }),
+    password: withHeadless(
+      Flags.string({
+        summary: "delivery box password",
+        exclusive: ["random-password"],
+        description:
+          "This is the password that should be used for the delivery box; if omitted, the command will prompt interactively for a password.\n\nCAUTION: providing this flag may log your password in your shell history!",
+      }),
+      { exactlyOne: ["password", "random-password"] },
+    ),
     "random-password": Flags.boolean({
       summary: "generate a random password",
       exclusive: ["password"],

@@ -347,7 +347,8 @@ describe("headless custom run commands", () => {
       headlessOptions,
     ).catch((err: unknown) => err);
 
-    expect(error).toBeInstanceOf(HeadlessInteractionError);
-    expect((error as Error).message).toContain("--message");
+    expect((error as Error).message).toContain(
+      "Nonexistent flag: --message-from",
+    );
   });
 });

@@ -5,7 +5,7 @@ import { createApiClient } from "../apiutil/createApiClient.js";
 import { configureAxiosBaseURL } from "../apiutil/api_baseurl.js";
 import NoTokenFoundError from "../error/NoTokenFoundError.js";
 import { isHeadlessConfig } from "../headless/config.js";
-import { headlessFlagMode, withHeadless } from "../headless/flags.js";
+import { headlessFlagBehavior, withHeadless } from "../headless/flags.js";
 import {
   HeadlessInteractionError,
   type HeadlessInteraction,
@@ -16,24 +16,41 @@ import {
 } from "../../rendering/process/process_flags.js";
 import type { ProcessRenderer } from "../../rendering/process/process.js";
 
-function withoutEnvFlags<T extends Record<string, unknown>>(
+function headlessParserFlags<T extends Record<string, unknown>>(
   flags: T | undefined,
 ): T | undefined {
   if (flags === undefined) {
     return undefined;
   }
 
-  return Object.fromEntries(
-    Object.entries(flags).map(([name, flag]) => {
-      if (typeof flag !== "object" || flag === null || !("env" in flag)) {
-        return [name, flag];
-      }
+  const projected: Record<string, unknown> = {};
+  for (const [name, flag] of Object.entries(flags)) {
+    const behavior = headlessFlagBehavior(flag);
+    if (behavior === "reject") {
+      continue;
+    }
 
-      const copy = { ...(flag as Record<string, unknown>) };
-      delete copy.env;
-      return [name, copy];
-    }),
-  ) as T;
+    if (
+      typeof flag === "object" &&
+      flag !== null &&
+      ("env" in flag || typeof behavior === "object")
+    ) {
+      const parserFlag: Record<string, unknown> = {
+        ...flag,
+        ...(typeof behavior === "object" && behavior),
+      };
+      delete parserFlag.env;
+      projected[name] = parserFlag;
+    } else {
+      projected[name] = flag;
+    }
+  }
+
+  return projected as T;
+}
+
+function hasFlagValue(value: unknown): boolean {
+  return value !== undefined && value !== false && value !== "";
 }
 
 /** Base command class for authenticated commands that includes the --token flag. */
@@ -69,8 +86,8 @@ export abstract class BaseCommand extends CoreBaseCommand {
       result = await super.parse(
         {
           ...input,
-          flags: withoutEnvFlags(input.flags),
-          baseFlags: withoutEnvFlags(input.baseFlags),
+          flags: headlessParserFlags(input.flags),
+          baseFlags: headlessParserFlags(input.baseFlags),
         },
         argv,
       );
@@ -108,29 +125,31 @@ export abstract class BaseCommand extends CoreBaseCommand {
       ...ctor.flags,
     };
     const checks = Object.entries(definitions)
-      .map(([name, flag]) => ({ name, flag, mode: headlessFlagMode(flag) }))
-      .filter(({ mode }) => mode === "reject" || mode === "required");
+      .map(([name, flag]) => ({ name, behavior: headlessFlagBehavior(flag) }))
+      .filter(
+        ({ behavior }) => behavior !== undefined && behavior !== "ignore",
+      );
     if (checks.length === 0) {
       return;
     }
 
     const { flags } = await this.parse(this.ctor);
     const values = flags as Record<string, unknown>;
-    for (const { name, flag, mode } of checks) {
-      const value = values[name];
-      if (mode === "reject") {
-        const defaultValue =
-          typeof flag === "object" && flag !== null && "default" in flag
-            ? flag.default
-            : undefined;
-        if (value !== undefined && value !== false && value !== defaultValue) {
-          throw new HeadlessInteractionError(
-            `Flag --${name} is not available headless`,
-          );
-        }
-      } else if (value === undefined || value === false || value === "") {
+    for (const { name, behavior } of checks) {
+      if (behavior === "required" && !hasFlagValue(values[name])) {
         throw new HeadlessInteractionError(
           `Flag --${name} is required headless`,
+        );
+      }
+      if (
+        typeof behavior === "object" &&
+        !behavior.exactlyOne.some((option) => hasFlagValue(values[option]))
+      ) {
+        const options = behavior.exactlyOne
+          .map((option) => `--${option}`)
+          .join(", ");
+        throw new HeadlessInteractionError(
+          `Exactly one of the following must be provided: ${options}`,
         );
       }
     }
