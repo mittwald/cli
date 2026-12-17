@@ -4,7 +4,10 @@ import { Config, Flags } from "@oclif/core";
 import { SilentProcessRenderer } from "./process_quiet.js";
 import { InferredFlags } from "@oclif/core/interfaces";
 import { SimpleProcessRenderer } from "./process_simple.js";
-import { HeadlessProcessRenderer } from "./process_headless.js";
+import {
+  HeadlessProcessRenderer,
+  type HeadlessInteraction,
+} from "./process_headless.js";
 import { isHeadlessConfig } from "../../lib/headless/config.js";
 import { withHeadless } from "../../lib/headless/flags.js";
 
@@ -37,14 +40,16 @@ export type ProcessFlags = InferredFlags<typeof processFlags>;
  * @param flags
  * @param title
  * @param config
+ * @param interaction Handler for prompts in headless invocations
  */
 export const makeProcessRenderer = (
   flags: ProcessFlags,
   title: string,
   config?: Config,
+  interaction?: HeadlessInteraction,
 ): ProcessRenderer => {
   if (config !== undefined && isHeadlessConfig(config)) {
-    return new HeadlessProcessRenderer();
+    return new HeadlessProcessRenderer(interaction);
   }
 
   if (flags.quiet) {

@@ -6,7 +6,10 @@ import { configureAxiosBaseURL } from "../apiutil/api_baseurl.js";
 import NoTokenFoundError from "../error/NoTokenFoundError.js";
 import { isHeadlessConfig } from "../headless/config.js";
 import { headlessFlagMode, withHeadless } from "../headless/flags.js";
-import { HeadlessInteractionError } from "../../rendering/process/process_headless.js";
+import {
+  HeadlessInteractionError,
+  type HeadlessInteraction,
+} from "../../rendering/process/process_headless.js";
 import {
   makeProcessRenderer,
   type ProcessFlags,
@@ -48,6 +51,7 @@ export abstract class BaseCommand extends CoreBaseCommand {
   };
 
   private parsedFlags: Record<string, unknown> | undefined;
+  private interaction: HeadlessInteraction | undefined;
 
   protected override async parse<
     F extends Record<string, unknown>,
@@ -76,6 +80,10 @@ export abstract class BaseCommand extends CoreBaseCommand {
     return result;
   }
 
+  public injectInteraction(interaction: HeadlessInteraction | undefined): void {
+    this.interaction = interaction;
+  }
+
   protected makeProcessRenderer(
     title: string,
     options: { quiet?: boolean } = {},
@@ -86,6 +94,7 @@ export abstract class BaseCommand extends CoreBaseCommand {
       } as ProcessFlags,
       title,
       this.config,
+      this.interaction,
     );
   }
 

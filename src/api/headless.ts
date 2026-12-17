@@ -9,4 +9,9 @@ export {
   type HeadlessInvokeOptions,
   type HeadlessOperation,
 } from "../lib/headless/headless.js";
-export { HeadlessInteractionError } from "../rendering/process/process_headless.js";
+export {
+  HeadlessConfirmationDeclinedError,
+  HeadlessInteractionError,
+  type HeadlessInteraction,
+  type HeadlessInteractionOptions,
+} from "../rendering/process/process_headless.js";

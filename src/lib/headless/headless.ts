@@ -8,6 +8,7 @@ import ByteQuantity from "../units/ByteQuantity.js";
 import { markHeadlessConfig } from "./config.js";
 import { type HostAccess, headlessHostAccess } from "../host/host.js";
 import { headlessFlagMode } from "./flags.js";
+import type { HeadlessInteraction } from "../../rendering/process/process_headless.js";
 
 export type HeadlessFlag = {
   name: string;
@@ -48,6 +49,7 @@ export type HeadlessInvokeOptions = {
   userAgent: string;
   signal?: AbortSignal;
   onRequest?: (operation: HeadlessOperation) => void;
+  interaction?: HeadlessInteraction;
 };
 
 function readOperation(request: unknown): HeadlessOperation {
@@ -93,6 +95,7 @@ type HeadlessCommandInstance = {
   headlessResult(): Promise<unknown>;
   injectApiClient(client: MittwaldAPIV2Client): void;
   injectHost(host: HostAccess): void;
+  injectInteraction(interaction: HeadlessInteraction | undefined): void;
 };
 
 type HeadlessCommandConstructor = {
@@ -380,6 +383,7 @@ export async function invokeCommand(
   const command = new commandClass(argv, config);
   command.injectApiClient(client);
   command.injectHost(headlessHostAccess);
+  command.injectInteraction(opts.interaction);
   try {
     await command.init();
     await command.validateHeadlessFlags();
