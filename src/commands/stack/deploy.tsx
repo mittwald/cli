@@ -252,7 +252,7 @@ This flag is mutually exclusive with --compose-file.`,
 
     stackDefinition = sanitizeStackDefinition(stackDefinition);
     stackDefinition = await r.runStep("getting image configurations", () =>
-      enrichStackDefinition(stackDefinition),
+      enrichStackDefinition(stackDefinition, this.host),
     );
 
     const servicesToDelete = this.findServicesToDelete(

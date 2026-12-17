@@ -1,9 +1,5 @@
-import { Config, Flags } from "@oclif/core";
-import * as fs from "fs";
-import * as cp from "child_process";
-import tempfile from "tempfile";
-import { isHeadlessConfig } from "../../headless/config.js";
-import { HeadlessInteractionError } from "../../../rendering/process/process_headless.js";
+import { Flags } from "@oclif/core";
+import { type HostAccess } from "../../host/host.js";
 import { withHeadless } from "../../headless/flags.js";
 
 export const messageFlags = {
@@ -36,49 +32,17 @@ export async function retrieveMessage(
     "message-from"?: string;
     editor: string;
   },
-  config?: Config,
+  host: HostAccess,
 ): Promise<string | undefined> {
   if (flags.message) {
     return flags.message;
   }
 
-  if (config !== undefined && isHeadlessConfig(config)) {
-    throw new HeadlessInteractionError(
-      "Command needs a message: pass --message when running headless",
-    );
-  }
-
   if (flags["message-from"]) {
-    if (flags["message-from"] === "-") {
-      // Needs to be "readFileSync" because (according to the typings, at least)
-      // only that supports reading directly from an open file descriptor.
-      // Ding, ding.
-      return fs.readFileSync(process.stdin.fd, "utf-8");
-    }
-    return fs.readFileSync(flags["message-from"], "utf-8");
+    return flags["message-from"] === "-"
+      ? host.readStdin("--message")
+      : host.readFile(flags["message-from"], "--message");
   }
 
-  return retrieveMessageFromEditor(flags.editor);
-}
-
-async function retrieveMessageFromEditor(
-  editor: string,
-): Promise<string | undefined> {
-  const tmp = tempfile({ extension: ".md" });
-
-  try {
-    let args = [tmp];
-
-    if (editor === "vim") {
-      args = ["-c", "syntax on", "-c", "set filetype=markdown", ...args];
-    }
-
-    cp.spawnSync(editor, args, {
-      stdio: "inherit",
-    });
-
-    return fs.readFileSync(tmp, "utf-8");
-  } finally {
-    fs.unlinkSync(tmp);
-  }
+  return host.openEditor(flags.editor, "--message");
 }

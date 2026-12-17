@@ -1,6 +1,7 @@
 import { Command } from "@oclif/core";
 import { MittwaldAPIV2Client } from "@mittwald/api-client";
 import { readApiToken } from "../auth/token.js";
+import { type HostAccess, cliHostAccess } from "../host/host.js";
 
 /**
  * Core base command class that provides common functionality but no
@@ -10,9 +11,14 @@ import { readApiToken } from "../auth/token.js";
 export abstract class CoreBaseCommand extends Command {
   protected authenticationRequired = true;
   protected apiClient!: MittwaldAPIV2Client;
+  protected host: HostAccess = cliHostAccess;
 
   public injectApiClient(client: MittwaldAPIV2Client): void {
     this.apiClient = client;
+  }
+
+  public injectHost(host: HostAccess): void {
+    this.host = host;
   }
 
   public async init(): Promise<void> {

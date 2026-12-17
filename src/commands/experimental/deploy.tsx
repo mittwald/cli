@@ -158,6 +158,7 @@ The service name defaults to the name of the current directory (lowercased, with
     const environment = await parseEnvironmentVariables(
       this.flags.env,
       this.flags["env-file"],
+      this.host,
     );
 
     const registryData = await p.runStep(

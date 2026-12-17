@@ -16,6 +16,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import nock from "nock";
+import { cliHostAccess } from "../host/host.js";
 import { parseEnvironmentVariables } from "../resources/container/containerconfig.js";
 import { parseEnvironmentVariablesFromArray } from "../util/parser.js";
 import { HeadlessInteractionError } from "../../rendering/process/process_headless.js";
@@ -297,10 +298,14 @@ describe("headless host input", () => {
     const original = process.env.HOSTINPUT_ENV;
     process.env.HOSTINPUT_ENV = "placeholder-value";
     try {
-      expect(parseEnvironmentVariablesFromArray(["HOSTINPUT_ENV"])).toEqual({
+      expect(
+        parseEnvironmentVariablesFromArray(["HOSTINPUT_ENV"], cliHostAccess),
+      ).toEqual({
         HOSTINPUT_ENV: "placeholder-value",
       });
-      expect(await parseEnvironmentVariables(["HOSTINPUT_ENV"])).toEqual({
+      expect(
+        await parseEnvironmentVariables(["HOSTINPUT_ENV"], [], cliHostAccess),
+      ).toEqual({
         HOSTINPUT_ENV: "placeholder-value",
       });
     } finally {

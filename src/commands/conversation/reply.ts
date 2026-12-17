@@ -22,7 +22,7 @@ export default class Reply extends ExtendedBaseCommand<typeof Reply> {
 
   public async headlessResult(): Promise<unknown> {
     const conversationId = await this.resolveConversationId();
-    const messageContent = await retrieveMessage(this.flags, this.config);
+    const messageContent = await retrieveMessage(this.flags, this.host);
 
     return this.sendMessage(conversationId, messageContent);
   }
@@ -30,7 +30,7 @@ export default class Reply extends ExtendedBaseCommand<typeof Reply> {
   public async run(): Promise<void> {
     const conversationId = await this.resolveConversationId();
 
-    const messageContent = await retrieveMessage(this.flags, this.config);
+    const messageContent = await retrieveMessage(this.flags, this.host);
 
     ux.action.start(`replying to ${conversationId}`);
 

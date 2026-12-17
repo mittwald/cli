@@ -3,13 +3,11 @@ import {
   MittwaldAPIV2,
   MittwaldAPIV2Client,
 } from "@mittwald/api-client";
-import * as fs from "fs/promises";
-import { pathExists } from "../../util/fs/pathExists.js";
+import { type HostAccess } from "../../host/host.js";
 import {
   parseEnvironmentVariablesFromArray,
   parseEnvironmentVariablesFromStr,
 } from "../../util/parser.js";
-import { HeadlessInteractionError } from "../../../rendering/process/process_headless.js";
 
 type ContainerContainerImageConfig =
   MittwaldAPIV2.Components.Schemas.ContainerContainerImageConfig;
@@ -21,21 +19,17 @@ type ContainerContainerImageConfigExposedPort =
  *
  * @param envFlags Array of environment variable strings in KEY=VALUE format
  * @param envFiles Array of paths to env files
- * @param options Pass allowHostInput: false to refuse reading the caller
- *   environment or host files
+ * @param host Host access used to resolve KEY entries and read env files
  * @returns An object containing environment variable key-value pairs
  */
 export async function parseEnvironmentVariables(
-  envFlags: string[] = [],
-  envFiles: string[] = [],
-  options: { allowHostInput: boolean } = { allowHostInput: true },
+  envFlags: string[] | undefined,
+  envFiles: string[] | undefined,
+  host: HostAccess,
 ): Promise<Record<string, string>> {
   return {
-    ...parseEnvironmentVariablesFromArray(envFlags, undefined, {
-      allowHostInput: options.allowHostInput,
-      flag: "--env",
-    }),
-    ...(await parseEnvironmentVariablesFromFile(envFiles, options)),
+    ...parseEnvironmentVariablesFromArray(envFlags, host),
+    ...(await parseEnvironmentVariablesFromFile(envFiles, host)),
   };
 }
 
@@ -43,26 +37,25 @@ export async function parseEnvironmentVariables(
  * Parses environment variables from env files
  *
  * @param envFiles Array of paths to env files
- * @param options Pass allowHostInput: false to refuse reading host files
+ * @param host Host access used to read env files
  * @returns An object containing environment variable key-value pairs
  */
 export async function parseEnvironmentVariablesFromFile(
-  envFiles: string[] = [],
-  options: { allowHostInput: boolean } = { allowHostInput: true },
+  envFiles: string[] | undefined,
+  host: HostAccess,
 ): Promise<Record<string, string>> {
-  if (!options.allowHostInput && envFiles.length > 0) {
-    throw new HeadlessInteractionError(
-      "Flag --env-file reads files from the host and is not available when running headless; pass --env KEY=VALUE instead",
-    );
-  }
-
   const result: Record<string, string> = {};
-  for (const envFile of envFiles) {
-    if (!(await pathExists(envFile))) {
-      throw new Error(`Env file not found: ${envFile}`);
+  for (const envFile of envFiles ?? []) {
+    let fileContent: string;
+    try {
+      fileContent = await host.readFile(envFile, "--env KEY=VALUE");
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+        throw new Error(`Env file not found: ${envFile}`, { cause: error });
+      }
+      throw error;
     }
 
-    const fileContent = await fs.readFile(envFile, { encoding: "utf-8" });
     const parsed = parseEnvironmentVariablesFromStr(fileContent);
 
     Object.assign(result, parsed);

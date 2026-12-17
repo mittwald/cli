@@ -2,6 +2,7 @@ import { type MittwaldAPIV2 } from "@mittwald/api-client";
 import { readFile } from "fs/promises";
 import { ContainerServiceInput } from "./types.js";
 import { RawStackInput } from "./types.js";
+import { type HostAccess } from "../../host/host.js";
 import {
   parseEnvironmentVariablesFromArray,
   parseEnvironmentVariablesFromStr,
@@ -15,6 +16,7 @@ type StackRequest =
 
 export async function enrichStackDefinition(
   input: RawStackInput,
+  host: HostAccess,
 ): Promise<StackRequest> {
   const enriched = structuredClone(input);
 
@@ -23,7 +25,7 @@ export async function enrichStackDefinition(
 
     // resolve array into object before enriching
     if (service.envs && Array.isArray(service.envs)) {
-      service.envs = parseEnvironmentVariablesFromArray(service.envs);
+      service.envs = parseEnvironmentVariablesFromArray(service.envs, host);
     }
 
     service = await setEnvironmentFromEnvFile(service);

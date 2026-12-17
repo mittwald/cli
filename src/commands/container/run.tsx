@@ -22,7 +22,6 @@ import {
   containerVolumeFormatDescription,
 } from "../../lib/resources/container/common-flags.js";
 import { assertServiceNameAvailable } from "../../lib/resources/container/service-name.js";
-import { isHeadlessConfig } from "../../lib/headless/config.js";
 import { getStack } from "../../lib/resources/stack/get.js";
 import { Success } from "../../rendering/react/components/Success.js";
 import { Value } from "../../rendering/react/components/Value.js";
@@ -124,9 +123,7 @@ export class Run extends ExecRenderBaseCommand<typeof Run, Result> {
     const environment = await parseEnvironmentVariables(
       this.flags.env,
       this.flags["env-file"],
-      {
-        allowHostInput: !isHeadlessConfig(this.config),
-      },
+      this.host,
     );
 
     const projectId = await this.withProjectId(Run);

@@ -4,7 +4,6 @@ import { ExecRenderBaseCommand } from "../../lib/basecommands/ExecRenderBaseComm
 import { processFlags } from "../../rendering/process/process_flags.js";
 import { projectFlags } from "../../lib/resources/project/flags.js";
 import { withContainerAndStackId } from "../../lib/resources/container/flags.js";
-import { isHeadlessConfig } from "../../lib/headless/config.js";
 import assertSuccess from "../../lib/apiutil/assert_success.js";
 import { Success } from "../../rendering/react/components/Success.js";
 import { Value } from "../../rendering/react/components/Value.js";
@@ -86,9 +85,7 @@ export class Update extends ExecRenderBaseCommand<typeof Update, Result> {
     const environment = await parseEnvironmentVariables(
       this.flags.env,
       this.flags["env-file"],
-      {
-        allowHostInput: !isHeadlessConfig(this.config),
-      },
+      this.host,
     );
     const [serviceId, stackId] = await withContainerAndStackId(
       this.apiClient,

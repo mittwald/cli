@@ -6,6 +6,7 @@ import { createApiClient } from "../apiutil/createApiClient.js";
 import Duration from "../units/Duration.js";
 import ByteQuantity from "../units/ByteQuantity.js";
 import { markHeadlessConfig } from "./config.js";
+import { type HostAccess, headlessHostAccess } from "../host/host.js";
 import { headlessFlagMode } from "./flags.js";
 
 export type HeadlessFlag = {
@@ -91,6 +92,7 @@ type HeadlessCommandInstance = {
   validateHeadlessFlags(): Promise<void>;
   headlessResult(): Promise<unknown>;
   injectApiClient(client: MittwaldAPIV2Client): void;
+  injectHost(host: HostAccess): void;
 };
 
 type HeadlessCommandConstructor = {
@@ -377,6 +379,7 @@ export async function invokeCommand(
 
   const command = new commandClass(argv, config);
   command.injectApiClient(client);
+  command.injectHost(headlessHostAccess);
   try {
     await command.init();
     await command.validateHeadlessFlags();

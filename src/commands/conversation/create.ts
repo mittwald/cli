@@ -72,7 +72,7 @@ export default class Create extends BaseCommand {
   public async headlessResult(): Promise<unknown> {
     const { flags } = await this.parse(Create);
 
-    const messageContent = await retrieveMessage(flags, this.config);
+    const messageContent = await retrieveMessage(flags, this.host);
     const categoryId = await this.getCategoryId(flags.category);
     const conversationId = await this.createConversation({
       title: flags.title,
@@ -85,7 +85,7 @@ export default class Create extends BaseCommand {
   public async run(): Promise<void> {
     const { flags } = await this.parse(Create);
 
-    const messageContent = await retrieveMessage(flags, this.config);
+    const messageContent = await retrieveMessage(flags, this.host);
     const categoryId = await this.getCategoryId(flags.category);
 
     ux.action.start("creating conversation");

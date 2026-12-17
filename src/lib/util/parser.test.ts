@@ -1,14 +1,30 @@
 import { describe, expect, test } from "@jest/globals";
+import { type HostAccess } from "../host/host.js";
 import {
   parseEnvironmentVariablesFromArray,
   parseEnvironmentVariablesFromStr,
 } from "./parser.js";
 
+function fakeHost(env: Record<string, string | undefined>): HostAccess {
+  return {
+    env: (name) => env[name],
+    readFile: async () => {
+      throw new Error("unexpected readFile");
+    },
+    readStdin: async () => {
+      throw new Error("unexpected readStdin");
+    },
+    openEditor: async () => {
+      throw new Error("unexpected openEditor");
+    },
+  };
+}
+
 describe("Containerconfig handling", () => {
   describe("Config parsing", () => {
     test("call parser with simple flags", () => {
       const args = ["foo=bar", "ham=eggs"];
-      const res = parseEnvironmentVariablesFromArray(args);
+      const res = parseEnvironmentVariablesFromArray(args, fakeHost({}));
       expect(res).toStrictEqual({
         foo: "bar",
         ham: "eggs",
@@ -17,7 +33,7 @@ describe("Containerconfig handling", () => {
 
     test("call parser with flag containing another '='", () => {
       const args = ["extra_args=first=1 second=2 third=littlebitoflove"];
-      const res = parseEnvironmentVariablesFromArray(args);
+      const res = parseEnvironmentVariablesFromArray(args, fakeHost({}));
       expect(res).toStrictEqual({
         extra_args: "first=1 second=2 third=littlebitoflove",
       });
@@ -25,17 +41,50 @@ describe("Containerconfig handling", () => {
 
     test("resolve value from source environment for KEY format", () => {
       const args = ["POSTGRES_PASSWORD"];
-      const res = parseEnvironmentVariablesFromArray(args, {
-        POSTGRES_PASSWORD: "butterbrot",
-      });
+      const res = parseEnvironmentVariablesFromArray(
+        args,
+        fakeHost({ POSTGRES_PASSWORD: "butterbrot" }),
+      );
       expect(res).toStrictEqual({
         POSTGRES_PASSWORD: "butterbrot",
       });
     });
 
+    test("consult the injected host with the replacement hint for KEY format", () => {
+      const calls: Array<[string, string]> = [];
+      const host: HostAccess = {
+        env: (name, replacedBy) => {
+          calls.push([name, replacedBy]);
+          return "from-host";
+        },
+        readFile: async () => {
+          throw new Error("unexpected readFile");
+        },
+        readStdin: async () => {
+          throw new Error("unexpected readStdin");
+        },
+        openEditor: async () => {
+          throw new Error("unexpected openEditor");
+        },
+      };
+      const res = parseEnvironmentVariablesFromArray(
+        ["POSTGRES_PASSWORD"],
+        host,
+        "--input",
+      );
+      expect(res).toStrictEqual({
+        POSTGRES_PASSWORD: "from-host",
+      });
+      expect(calls).toStrictEqual([
+        ["POSTGRES_PASSWORD", "--input POSTGRES_PASSWORD=<value>"],
+      ]);
+    });
+
     test("throw error for KEY format when variable is not set", () => {
       const args = ["POSTGRES_PASSWORD"];
-      expect(() => parseEnvironmentVariablesFromArray(args, {})).toThrow(
+      expect(() =>
+        parseEnvironmentVariablesFromArray(args, fakeHost({})),
+      ).toThrow(
         "Environment variable POSTGRES_PASSWORD is not set in the caller environment.",
       );
     });
@@ -43,14 +92,14 @@ describe("Containerconfig handling", () => {
     test("throw error for empty key format", () => {
       const args = ["  "];
 
-      expect(() => parseEnvironmentVariablesFromArray(args, {})).toThrow(
-        "Invalid environment variable format:   ",
-      );
+      expect(() =>
+        parseEnvironmentVariablesFromArray(args, fakeHost({})),
+      ).toThrow("Invalid environment variable format:   ");
     });
 
     test("remove enclosing quotes from values", () => {
       const args = ['foo="bar"', 'ham="eggs and bacon"'];
-      const res = parseEnvironmentVariablesFromArray(args);
+      const res = parseEnvironmentVariablesFromArray(args, fakeHost({}));
       expect(res).toStrictEqual({
         foo: "bar",
         ham: "eggs and bacon",
@@ -59,7 +108,7 @@ describe("Containerconfig handling", () => {
 
     test("preserve values with quotes in the middle", () => {
       const args = ['foo=bar"baz', 'ham=eggs"and"bacon'];
-      const res = parseEnvironmentVariablesFromArray(args);
+      const res = parseEnvironmentVariablesFromArray(args, fakeHost({}));
       expect(res).toStrictEqual({
         foo: 'bar"baz',
         ham: 'eggs"and"bacon',

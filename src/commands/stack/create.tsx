@@ -10,7 +10,6 @@ import type { MittwaldAPIV2 } from "@mittwald/api-client";
 import Context from "../../lib/context/Context.js";
 import { parseEnvironmentVariablesFromArray } from "../../lib/util/parser.js";
 import { collectTemplateUserInputs } from "../../lib/resources/stack/template-inputs.js";
-import { isHeadlessConfig } from "../../lib/headless/config.js";
 import { withHeadless } from "../../lib/headless/flags.js";
 
 type ContainerCreateStack =
@@ -80,11 +79,8 @@ Use "<%= config.bin %> stack template list" to discover available templates and 
     if (fromTemplate) {
       const providedInputs = parseEnvironmentVariablesFromArray(
         this.flags.input,
-        undefined,
-        {
-          allowHostInput: !isHeadlessConfig(this.config),
-          flag: "--input",
-        },
+        this.host,
+        "--input",
       );
       const template = await process.runStep(
         "retrieving container template",

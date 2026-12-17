@@ -1,31 +1,23 @@
-import { HeadlessInteractionError } from "../../rendering/process/process_headless.js";
-
-export type ParseEnvironmentVariablesOptions = {
-  allowHostInput?: boolean;
-  flag?: string;
-};
+import { type HostAccess } from "../host/host.js";
 
 /**
  * Parses environment variables from array and strips unnecessary quotes from
  * values.
  *
  * Supports both KEY=VALUE and KEY formats. For KEY entries, values are resolved
- * from sourceEnv (defaults to process.env), matching docker run behavior.
+ * through the host access, matching docker run behavior.
  *
  * @param envFlags Array of environment variable strings in KEY=VALUE or KEY
  *   format
- * @param sourceEnv Source environment for KEY passthrough entries
- * @param options Host input options; set allowHostInput to false to refuse KEY
- *   entries that would read the caller environment
+ * @param host Host access used to resolve KEY passthrough entries
+ * @param flag Flag name used in the replacement hint for KEY entries
  * @returns An object containing environment variable key-value pairs
  */
 export function parseEnvironmentVariablesFromArray(
-  envFlags: string[] = [],
-  sourceEnv?: NodeJS.ProcessEnv,
-  options: ParseEnvironmentVariablesOptions = {},
+  envFlags: string[] | undefined,
+  host: HostAccess,
+  flag = "--env",
 ): Record<string, string> {
-  const { allowHostInput = true, flag = "--env" } = options;
-
   const splitIntoKeyAndValue = (e: string): [string, string] => {
     const index = e.indexOf("=");
     if (index < 0) {
@@ -34,13 +26,7 @@ export function parseEnvironmentVariablesFromArray(
         throw new Error(`Invalid environment variable format: ${e}`);
       }
 
-      if (!allowHostInput) {
-        throw new HeadlessInteractionError(
-          `Flag ${flag} cannot read ${key} from the caller environment when running headless; pass ${flag} ${key}=<value> instead`,
-        );
-      }
-
-      const value = (sourceEnv ?? process.env)[key];
+      const value = host.env(key, `${flag} ${key}=<value>`);
       if (value === undefined) {
         throw new Error(
           `Environment variable ${key} is not set in the caller environment. ` +
@@ -61,7 +47,7 @@ export function parseEnvironmentVariablesFromArray(
     return [key, value];
   };
 
-  return Object.fromEntries(envFlags.map(splitIntoKeyAndValue));
+  return Object.fromEntries((envFlags ?? []).map(splitIntoKeyAndValue));
 }
 
 /**

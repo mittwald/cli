@@ -4,7 +4,7 @@ import { withHeadless } from "../../headless/flags.js";
 export const containerEnvFlag = Flags.custom<string[]>({
   summary: "set environment variables in the container",
   description:
-    "Format: KEY=VALUE or KEY. If only KEY is provided, the value is resolved from the caller environment (exported variables only). Multiple environment variables can be specified with multiple --env flags. Headless invocations need the KEY=VALUE form.",
+    "Format: KEY=VALUE or KEY. If only KEY is provided, the value is resolved from the caller environment (exported variables only). Multiple environment variables can be specified with multiple --env flags.",
   required: false,
   multiple: true,
   multipleNonGreedy: true,
