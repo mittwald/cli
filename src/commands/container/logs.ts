@@ -1,3 +1,4 @@
+import type { HeadlessHints } from "../../lib/headless/hints.js";
 import { BaseCommand } from "../../lib/basecommands/BaseCommand.js";
 import { GetBaseCommand } from "../../lib/basecommands/GetBaseCommand.js";
 import { Args, Flags } from "@oclif/core";
@@ -6,8 +7,15 @@ import { projectFlags } from "../../lib/resources/project/flags.js";
 import { printToPager } from "../../lib/util/pager.js";
 import { createHttp2Adapter } from "../../lib/resources/container/http2_adapter.js";
 import { assertStatus } from "@mittwald/api-client-commons";
+import { withHeadless } from "../../lib/headless/flags.js";
 
 export class Logs extends BaseCommand {
+  static headlessHints: HeadlessHints = {
+    readOnly: true,
+    destructive: false,
+    idempotent: true,
+    openWorld: false,
+  };
   static summary = "Display logs of a specific container.";
   static description =
     "This command prints the log output of a specific container. " +
@@ -18,9 +26,12 @@ export class Logs extends BaseCommand {
   static flags = {
     ...GetBaseCommand.baseFlags,
     ...projectFlags,
-    "no-pager": Flags.boolean({
-      description: "Disable pager for output.",
-    }),
+    "no-pager": withHeadless(
+      Flags.boolean({
+        description: "Disable pager for output.",
+      }),
+      "ignore",
+    ),
     tail: Flags.integer({
       char: "t",
       description:
@@ -60,7 +71,10 @@ export class Logs extends BaseCommand {
     return response.data;
   }
 
-  async run(): Promise<void> {
+  private async loadLogs(): Promise<{
+    logs: string;
+    flags: { "no-pager"?: boolean; tail?: number };
+  }> {
     const { flags, args } = await this.parse(Logs);
 
     const [serviceId, stackId] = await withContainerAndStackId(
@@ -71,8 +85,20 @@ export class Logs extends BaseCommand {
       this.config,
     );
 
+    return {
+      logs: await this.fetchLogs(stackId, serviceId, flags),
+      flags,
+    };
+  }
+
+  public async headlessResult(): Promise<unknown> {
+    const { logs } = await this.loadLogs();
+    return logs;
+  }
+
+  async run(): Promise<void> {
+    const { logs, flags } = await this.loadLogs();
     const usePager = process.stdin.isTTY && !flags["no-pager"];
-    const logs = await this.fetchLogs(stackId, serviceId, flags);
 
     if (usePager) {
       printToPager(logs);

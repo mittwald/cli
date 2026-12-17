@@ -12,6 +12,7 @@ import { withContainerAndStackId } from "../../lib/resources/container/flags.js"
 import { projectFlags } from "../../lib/resources/project/flags.js";
 
 export default class Ssh extends ExtendedBaseCommand<typeof Ssh> {
+  static headless = false;
   static summary = "Connect to a container via SSH";
   static description =
     "Establishes an interactive SSH connection to a container.\n\n" +

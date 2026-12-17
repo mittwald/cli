@@ -1,10 +1,8 @@
+import type { HeadlessHints } from "../../lib/headless/hints.js";
 import { ReactNode } from "react";
 import { Args, Flags } from "@oclif/core";
 import { ExecRenderBaseCommand } from "../../lib/basecommands/ExecRenderBaseCommand.js";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../rendering/process/process_flags.js";
+import { processFlags } from "../../rendering/process/process_flags.js";
 import { projectFlags } from "../../lib/resources/project/flags.js";
 import { stackFlags } from "../../lib/resources/stack/flags.js";
 import dockerNames from "docker-names";
@@ -46,6 +44,12 @@ type Result = {
 };
 
 export class Run extends ExecRenderBaseCommand<typeof Run, Result> {
+  static headlessHints: HeadlessHints = {
+    readOnly: false,
+    destructive: false,
+    idempotent: false,
+    openWorld: false,
+  };
   static summary = "Creates and starts a new container.";
   static strict = false;
 
@@ -122,7 +126,12 @@ export class Run extends ExecRenderBaseCommand<typeof Run, Result> {
   };
 
   protected async exec(): Promise<Result> {
-    const p = makeProcessRenderer(this.flags, "Creating a container");
+    const p = this.makeProcessRenderer("Creating a container");
+    const environment = await parseEnvironmentVariables(
+      this.flags.env,
+      this.flags["env-file"],
+      this.host,
+    );
 
     const projectId = await this.withProjectId(Run);
     const stackId = await this.withStackId(Run);
@@ -140,7 +149,7 @@ export class Run extends ExecRenderBaseCommand<typeof Run, Result> {
 
     const serviceRequest = await p.runStep(
       "preparing service request",
-      this.buildServiceRequest(image, imageMeta, serviceName),
+      this.buildServiceRequest(image, imageMeta, serviceName, environment),
     );
 
     const stack = await p.runStep(
@@ -299,16 +308,13 @@ export class Run extends ExecRenderBaseCommand<typeof Run, Result> {
     image: string,
     imageMeta: ContainerContainerImageConfig,
     serviceName: string,
+    environment: Record<string, string>,
   ): Promise<ContainerServiceDeclareRequest> {
     const command = this.buildContainerCommand(imageMeta);
     const entrypoint = this.flags.entrypoint
       ? [this.flags.entrypoint]
       : imageMeta.entrypoint;
     const description = this.flags.description ?? serviceName;
-    const environment = await parseEnvironmentVariables(
-      this.flags.env,
-      this.flags["env-file"],
-    );
     const ports = getPortMappings(
       imageMeta,
       this.flags["publish-all"],

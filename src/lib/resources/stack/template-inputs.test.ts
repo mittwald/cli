@@ -67,7 +67,7 @@ describe("collectTemplateUserInputs", () => {
       { name: "ADMIN_EMAIL", value: "admin@example.com" },
     ]);
     expect(addInput).toHaveBeenCalledTimes(1);
-    expect(addInput).toHaveBeenCalledWith(expect.any(String), false);
+    expect(addInput).toHaveBeenCalledWith(expect.any(String), false, "--input");
   });
 
   it("masks the prompt for inputs with a password validation schema", async () => {
@@ -97,11 +97,13 @@ describe("collectTemplateUserInputs", () => {
       1,
       expect.stringContaining("ADMIN_PASSWORD"),
       true,
+      "--input",
     );
     expect(addInput).toHaveBeenNthCalledWith(
       2,
       expect.stringContaining("ADMIN_EMAIL"),
       false,
+      "--input",
     );
   });
 

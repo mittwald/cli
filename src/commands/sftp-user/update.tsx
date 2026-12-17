@@ -1,10 +1,8 @@
+import type { HeadlessHints } from "../../lib/headless/hints.js";
 import { ExecRenderBaseCommand } from "../../lib/basecommands/ExecRenderBaseCommand.js";
 import { Args, Flags } from "@oclif/core";
 import { ReactNode } from "react";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../rendering/process/process_flags.js";
+import { processFlags } from "../../rendering/process/process_flags.js";
 import { Success } from "../../rendering/react/components/Success.js";
 import assertSuccess from "../../lib/apiutil/assert_success.js";
 import { MittwaldAPIV2Client } from "@mittwald/api-client";
@@ -20,6 +18,12 @@ export default class Update extends ExecRenderBaseCommand<
   typeof Update,
   UpdateResult
 > {
+  static headlessHints: HeadlessHints = {
+    readOnly: false,
+    destructive: true,
+    idempotent: true,
+    openWorld: false,
+  };
   static description = "Update an existing SFTP user";
   static args = {
     "sftp-user-id": Args.string({
@@ -55,7 +59,7 @@ export default class Update extends ExecRenderBaseCommand<
 
   protected async exec(): Promise<void> {
     const sftpUserId = this.args["sftp-user-id"];
-    const process = makeProcessRenderer(this.flags, "Updating SFTP user");
+    const process = this.makeProcessRenderer("Updating SFTP user");
 
     const {
       description,

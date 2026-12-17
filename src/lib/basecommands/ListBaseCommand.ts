@@ -8,6 +8,7 @@ import {
 import { assertStatus, Response } from "@mittwald/api-client-commons";
 import { ExtendedBaseCommand } from "./ExtendedBaseCommand.js";
 import { SuccessfulResponse } from "../apiutil/SuccessfulResponse.js";
+import type { HeadlessHints } from "../headless/hints.js";
 import ListDateColumnFormatter, {
   isResourceWithCreatedAt,
 } from "../../rendering/formatter/ListDateColumnFormatter.js";
@@ -29,6 +30,12 @@ export abstract class ListBaseCommand<
   TItem extends Record<string, unknown>,
   TAPIResponse extends Response,
 > extends ExtendedBaseCommand<T> {
+  static headlessHints: HeadlessHints = {
+    readOnly: true,
+    destructive: false,
+    idempotent: true,
+    openWorld: false,
+  };
   static baseFlags = {
     ...ExtendedBaseCommand.baseFlags,
     ...ListFormatter.flags,
@@ -61,6 +68,10 @@ export abstract class ListBaseCommand<
     }
 
     return data;
+  }
+
+  public async headlessResult(): Promise<unknown> {
+    return this.exec();
   }
 
   public async run(): Promise<void> {

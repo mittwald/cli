@@ -1,9 +1,6 @@
 import { ExecRenderBaseCommand } from "../../lib/basecommands/ExecRenderBaseCommand.js";
 import { appInstallationArgs } from "../../lib/resources/app/flags.js";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../rendering/process/process_flags.js";
+import { processFlags } from "../../rendering/process/process_flags.js";
 import { Flags } from "@oclif/core";
 import { Success } from "../../rendering/react/components/Success.js";
 import { ReactNode } from "react";
@@ -21,6 +18,7 @@ import {
 import { hasBinaryInPath } from "../../lib/util/fs/hasBinaryInPath.js";
 
 export class Upload extends ExecRenderBaseCommand<typeof Upload, void> {
+  static headless = false;
   static summary = "Upload the filesystem of an app to a project";
   static description =
     "Upload the filesystem of an app from your local machine to a project.\n\n" +
@@ -48,7 +46,7 @@ export class Upload extends ExecRenderBaseCommand<typeof Upload, void> {
     const appInstallationId = await this.withAppInstallationId(Upload);
     const { "dry-run": dryRun, source, "ssh-user": sshUser } = this.flags;
 
-    const p = makeProcessRenderer(this.flags, "Uploading app installation");
+    const p = this.makeProcessRenderer("Uploading app installation");
 
     const connectionData = await p.runStep(
       "getting connection data",

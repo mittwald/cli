@@ -1,8 +1,6 @@
+import type { HeadlessHints } from "../../lib/headless/hints.js";
 import { ExecRenderBaseCommand } from "../../lib/basecommands/ExecRenderBaseCommand.js";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../rendering/process/process_flags.js";
+import { processFlags } from "../../rendering/process/process_flags.js";
 import { ReactNode } from "react";
 import { Flags } from "@oclif/core";
 import { Success } from "../../rendering/react/components/Success.js";
@@ -18,6 +16,12 @@ export default class Update extends ExecRenderBaseCommand<
   typeof Update,
   UpdateResult
 > {
+  static headlessHints: HeadlessHints = {
+    readOnly: false,
+    destructive: true,
+    idempotent: true,
+    openWorld: false,
+  };
   static description = "Update an existing project";
   static args = { ...projectArgs };
   static flags = {
@@ -29,7 +33,7 @@ export default class Update extends ExecRenderBaseCommand<
   };
 
   protected async exec(): Promise<void> {
-    const process = makeProcessRenderer(this.flags, "Updating project");
+    const process = this.makeProcessRenderer("Updating project");
     const projectId = await this.withProjectId(Update);
 
     const { description } = this.flags;

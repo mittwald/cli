@@ -1,3 +1,4 @@
+import type { HeadlessHints } from "../../../lib/headless/hints.js";
 import { ExecRenderBaseCommand } from "../../../lib/basecommands/ExecRenderBaseCommand.js";
 import {
   mysqlArgs,
@@ -8,10 +9,7 @@ import {
   compareVersions,
 } from "../../../lib/resources/database/mysql/versions.js";
 import { isUpgradeComplete } from "../../../lib/resources/database/mysql/upgrade.js";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../../rendering/process/process_flags.js";
+import { processFlags } from "../../../rendering/process/process_flags.js";
 import { ProcessRenderer } from "../../../rendering/process/process.js";
 import { Success } from "../../../rendering/react/components/Success.js";
 import { Value } from "../../../rendering/react/components/Value.js";
@@ -26,6 +24,12 @@ type Database = MittwaldAPIV2.Components.Schemas.DatabaseMySqlDatabase;
 type MySqlVersion = MittwaldAPIV2.Components.Schemas.DatabaseMySqlVersion;
 
 export class Upgrade extends ExecRenderBaseCommand<typeof Upgrade, void> {
+  static headlessHints: HeadlessHints = {
+    readOnly: false,
+    destructive: true,
+    idempotent: true,
+    openWorld: false,
+  };
   static summary = "Upgrade a MySQL database to a newer version";
   static description = `\
 MySQL does not support downgrades, so only versions newer than the one the database is currently running can be selected. If the target version is omitted, it will be prompted for interactively.
@@ -62,7 +66,7 @@ Upgrading a database is disruptive; the database will be unavailable while the u
   ];
 
   protected async exec(): Promise<void> {
-    const p = makeProcessRenderer(this.flags, "Upgrading a MySQL database");
+    const p = this.makeProcessRenderer("Upgrading a MySQL database");
     const mysqlDatabaseId = await withMySQLId(
       this.apiClient,
       this.flags,
@@ -96,6 +100,7 @@ Upgrading a database is disruptive; the database will be unavailable while the u
     if (!this.flags.force) {
       const confirmed = await p.addConfirmation(
         `Confirm upgrading ${database.name} (${database.description}) from version ${database.version} to ${targetVersion.number}`,
+        "--force",
       );
 
       if (!confirmed) {
@@ -166,6 +171,7 @@ Upgrading a database is disruptive; the database will be unavailable while the u
     return await p.addSelect(
       "Please select the version to upgrade to",
       candidates.map((c) => ({ value: c, label: c.number })),
+      "--version",
     );
   }
 

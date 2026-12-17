@@ -1,3 +1,4 @@
+import type { HeadlessHints } from "../../lib/headless/hints.js";
 import { RenderBaseCommand } from "../../lib/basecommands/RenderBaseCommand.js";
 import React from "react";
 import { Args } from "@oclif/core";
@@ -15,6 +16,12 @@ type AppVersion = MittwaldAPIV2.Components.Schemas.AppAppVersion;
 type UserInput = MittwaldAPIV2.Components.Schemas.AppUserInput;
 
 export class VersionInfo extends RenderBaseCommand<typeof VersionInfo> {
+  static headlessHints: HeadlessHints = {
+    readOnly: true,
+    destructive: false,
+    idempotent: true,
+    openWorld: false,
+  };
   static description = "show information about specific app versions";
   static summary =
     "This command shows information about a specific app version. It is useful to get information about the user inputs that are required for the version to be deployed successfully.";
@@ -28,6 +35,12 @@ export class VersionInfo extends RenderBaseCommand<typeof VersionInfo> {
       required: true,
     }),
   };
+
+  public async headlessResult(): Promise<AppVersion> {
+    const { app, version } = this.args;
+    const appData = await this.getApp(app);
+    return this.getAppVersion(appData, version);
+  }
 
   protected render(): React.ReactNode {
     const { app, version } = this.args;

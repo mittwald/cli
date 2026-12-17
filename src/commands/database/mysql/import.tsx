@@ -1,10 +1,7 @@
 import { ExecRenderBaseCommand } from "../../../lib/basecommands/ExecRenderBaseCommand.js";
 import { Flags } from "@oclif/core";
 import { ReactNode } from "react";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../../rendering/process/process_flags.js";
+import { processFlags } from "../../../rendering/process/process_flags.js";
 import { Value } from "../../../rendering/react/components/Value.js";
 import * as fs from "fs";
 import { Success } from "../../../rendering/react/components/Success.js";
@@ -23,6 +20,7 @@ export class Import extends ExecRenderBaseCommand<
   typeof Import,
   Record<string, never>
 > {
+  static headless = false;
   static summary = "Imports a dump of a MySQL database";
   static description =
     "This command imports a mysqldump file from your local filesystem into a MySQL database.\n\n" +
@@ -51,7 +49,7 @@ export class Import extends ExecRenderBaseCommand<
 
   protected async exec(): Promise<Record<string, never>> {
     const databaseId = await withMySQLId(this.apiClient, this.flags, this.args);
-    const p = makeProcessRenderer(this.flags, "Importing a MySQL database");
+    const p = this.makeProcessRenderer("Importing a MySQL database");
 
     const databaseName = await runWithConnectionDetails(
       this.apiClient,

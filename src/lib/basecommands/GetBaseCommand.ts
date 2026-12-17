@@ -4,6 +4,7 @@ import { assertStatus, Response } from "@mittwald/api-client-commons";
 import { ExtendedBaseCommand } from "./ExtendedBaseCommand.js";
 import { GetFormatter } from "../../rendering/formatter/GetFormatter.js";
 import { SuccessfulResponse } from "../apiutil/SuccessfulResponse.js";
+import type { HeadlessHints } from "../headless/hints.js";
 
 export type Flags<T extends typeof Command> = Interfaces.InferredFlags<
   (typeof GetBaseCommand)["baseFlags"] & T["flags"]
@@ -14,6 +15,12 @@ export abstract class GetBaseCommand<
   T extends typeof BaseCommand,
   TAPIResponse extends Response,
 > extends ExtendedBaseCommand<T> {
+  static headlessHints: HeadlessHints = {
+    readOnly: true,
+    destructive: false,
+    idempotent: true,
+    openWorld: false,
+  };
   static baseFlags = {
     ...ExtendedBaseCommand.baseFlags,
     ...GetFormatter.flags,
@@ -40,6 +47,10 @@ export abstract class GetBaseCommand<
     assertStatus(response, 200);
 
     return response.data;
+  }
+
+  public async headlessResult(): Promise<unknown> {
+    return this.exec();
   }
 
   public async run(): Promise<void> {

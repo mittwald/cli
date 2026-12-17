@@ -1,8 +1,6 @@
+import type { HeadlessHints } from "../../../lib/headless/hints.js";
 import { ExecRenderBaseCommand } from "../../../lib/basecommands/ExecRenderBaseCommand.js";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../../rendering/process/process_flags.js";
+import { processFlags } from "../../../rendering/process/process_flags.js";
 import { ReactNode } from "react";
 import { Args, Flags } from "@oclif/core";
 import { Success } from "../../../rendering/react/components/Success.js";
@@ -25,6 +23,12 @@ export default class Update extends ExecRenderBaseCommand<
   typeof Update,
   UpdateResult
 > {
+  static headlessHints: HeadlessHints = {
+    readOnly: false,
+    destructive: true,
+    idempotent: true,
+    openWorld: false,
+  };
   static description = "Updates a record set of a DNS zone";
   static args = {
     ...dnsZoneArgs,
@@ -80,7 +84,7 @@ export default class Update extends ExecRenderBaseCommand<
   };
 
   protected async exec(): Promise<UpdateResult> {
-    const process = makeProcessRenderer(this.flags, "Updating DNS record set");
+    const process = this.makeProcessRenderer("Updating DNS record set");
     const dnsZoneId = await withDnsZoneId(
       this.apiClient,
       Update,

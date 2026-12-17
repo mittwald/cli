@@ -1,8 +1,6 @@
+import type { HeadlessHints } from "../../lib/headless/hints.js";
 import { ExecRenderBaseCommand } from "../../lib/basecommands/ExecRenderBaseCommand.js";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../rendering/process/process_flags.js";
+import { processFlags } from "../../rendering/process/process_flags.js";
 import { projectFlags } from "../../lib/resources/project/flags.js";
 import React, { ReactNode } from "react";
 import { Flags } from "@oclif/core";
@@ -16,6 +14,12 @@ type CreateResult = {
 };
 
 export class Create extends ExecRenderBaseCommand<typeof Create, CreateResult> {
+  static headlessHints: HeadlessHints = {
+    readOnly: false,
+    destructive: false,
+    idempotent: false,
+    openWorld: false,
+  };
   static summary = "Create a new backup of a project";
   static flags = {
     ...processFlags,
@@ -31,7 +35,7 @@ export class Create extends ExecRenderBaseCommand<typeof Create, CreateResult> {
   static deprecateAliases = true;
 
   protected async exec(): Promise<CreateResult> {
-    const p = makeProcessRenderer(this.flags, "Creating backup");
+    const p = this.makeProcessRenderer("Creating backup");
     const projectId = await this.withProjectId(Create);
     const { description, expires } = this.flags;
 

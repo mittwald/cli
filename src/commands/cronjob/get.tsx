@@ -1,3 +1,4 @@
+import type { HeadlessHints } from "../../lib/headless/hints.js";
 import type { MittwaldAPIV2 } from "@mittwald/api-client";
 import { Args } from "@oclif/core";
 import { RenderBaseCommand } from "../../lib/basecommands/RenderBaseCommand.js";
@@ -12,6 +13,12 @@ import { GetFormatter } from "../../rendering/formatter/GetFormatter.js";
 type CronjobCronjob = MittwaldAPIV2.Components.Schemas.CronjobCronjob;
 
 export class Get extends RenderBaseCommand<typeof Get> {
+  static headlessHints: HeadlessHints = {
+    readOnly: true,
+    destructive: false,
+    idempotent: true,
+    openWorld: false,
+  };
   static description = "Get details of a cron job";
 
   static flags = { ...RenderBaseCommand.buildFlags() };
@@ -26,19 +33,27 @@ export class Get extends RenderBaseCommand<typeof Get> {
     new ComponentPrinter((r) => <CronJobDetails cronjob={r} />),
   );
 
+  public async headlessResult(): Promise<CronjobCronjob> {
+    return this.loadCronjob(this.args["cronjob-id"]);
+  }
+
   protected render(): ReactNode {
     const { "cronjob-id": cronjobId } = this.args;
-    const cronjobResponse = usePromise(
-      (cronjobId: string) => this.apiClient.cronjob.getCronjob({ cronjobId }),
+    const cronjob = usePromise(
+      (cronjobId: string) => this.loadCronjob(cronjobId),
       [cronjobId],
     );
 
-    assertStatus(cronjobResponse, 200);
-
     if (this.flags.output === "json") {
-      return <RenderJson name="cronjob" data={cronjobResponse.data} />;
+      return <RenderJson name="cronjob" data={cronjob} />;
     }
 
-    return <CronJobDetails cronjob={cronjobResponse.data} />;
+    return <CronJobDetails cronjob={cronjob} />;
+  }
+
+  private async loadCronjob(cronjobId: string): Promise<CronjobCronjob> {
+    const response = await this.apiClient.cronjob.getCronjob({ cronjobId });
+    assertStatus(response, 200);
+    return response.data;
   }
 }

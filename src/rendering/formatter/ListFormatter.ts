@@ -7,6 +7,7 @@ import { getTerminalWidth } from "../lib/getTerminalWidth.js";
 import TableColumnRenderer from "./TableColumnRenderer.js";
 import { TableRenderer } from "./TableRenderer.js";
 import TableCSVRenderer from "./TableCSVRenderer.js";
+import { withHeadless } from "../../lib/headless/flags.js";
 
 export type { ListColumn, ListColumns } from "./Table.js";
 
@@ -40,42 +41,61 @@ export function isListFormatterFlags(flags: {
 export class ListFormatter {
   public static get flags(): ListFormatterFlags {
     return {
-      output: Flags.option({
-        required: true,
-        description: "output in a more machine friendly format",
-        options: outputFormats,
-        char: "o",
-        default: "txt",
-        multiple: false,
-      })(),
-      extended: Flags.boolean({
-        description: "show extended information",
-        char: "x",
-        required: false,
-        default: false,
-      }),
-      "no-header": Flags.boolean({
-        description: "hide table header",
-        required: false,
-        default: false,
-      }),
-      "no-truncate": Flags.boolean({
-        description: "do not truncate output (only relevant for txt output)",
-        required: false,
-        default: false,
-      }),
-      "no-relative-dates": Flags.boolean({
-        description:
-          "show dates in absolute format, not relative (only relevant for txt output)",
-        required: false,
-        default: false,
-      }),
-      "csv-separator": Flags.custom<"," | ";">({
-        description: "separator for CSV output (only relevant for CSV output)",
-        required: false,
-        default: ",",
-        options: [",", ";"],
-      })(),
+      output: withHeadless(
+        Flags.option({
+          required: true,
+          description: "output in a more machine friendly format",
+          options: outputFormats,
+          char: "o",
+          default: "txt",
+          multiple: false,
+        })(),
+        "ignore",
+      ),
+      extended: withHeadless(
+        Flags.boolean({
+          description: "show extended information",
+          char: "x",
+          required: false,
+          default: false,
+        }),
+        "ignore",
+      ),
+      "no-header": withHeadless(
+        Flags.boolean({
+          description: "hide table header",
+          required: false,
+          default: false,
+        }),
+        "ignore",
+      ),
+      "no-truncate": withHeadless(
+        Flags.boolean({
+          description: "do not truncate output (only relevant for txt output)",
+          required: false,
+          default: false,
+        }),
+        "ignore",
+      ),
+      "no-relative-dates": withHeadless(
+        Flags.boolean({
+          description:
+            "show dates in absolute format, not relative (only relevant for txt output)",
+          required: false,
+          default: false,
+        }),
+        "ignore",
+      ),
+      "csv-separator": withHeadless(
+        Flags.custom<"," | ";">({
+          description:
+            "separator for CSV output (only relevant for CSV output)",
+          required: false,
+          default: ",",
+          options: [",", ";"],
+        })(),
+        "ignore",
+      ),
     };
   }
 

@@ -1,3 +1,4 @@
+import type { HeadlessHints } from "../../lib/headless/hints.js";
 import { BaseCommand } from "../../lib/basecommands/BaseCommand.js";
 import { Flags, ux } from "@oclif/core";
 import { assertStatus } from "@mittwald/api-client-commons";
@@ -5,8 +6,15 @@ import {
   messageFlags,
   retrieveMessage,
 } from "../../lib/resources/conversation/message_input.js";
+import { createConversationMessage } from "../../lib/resources/conversation/message.js";
 
 export default class Create extends BaseCommand {
+  static headlessHints: HeadlessHints = {
+    readOnly: false,
+    destructive: false,
+    idempotent: false,
+    openWorld: true,
+  };
   static description = "Create a new conversation";
 
   static flags = {
@@ -35,36 +43,65 @@ export default class Create extends BaseCommand {
     return category.categoryId;
   }
 
-  public async run(): Promise<void> {
-    const { flags } = await this.parse(Create);
-
-    const messageContent = await retrieveMessage(flags);
-    const categoryId = await this.getCategoryId(flags.category);
-
-    ux.action.start("creating conversation");
-
+  private async createConversation({
+    title,
+    categoryId,
+  }: {
+    title: string;
+    categoryId: string;
+  }): Promise<string> {
     const conversationResponse =
       await this.apiClient.conversation.createConversation({
         data: {
-          title: flags.title,
+          title,
           categoryId,
         },
       });
 
     assertStatus(conversationResponse, 201);
 
-    ux.action.stop();
+    return conversationResponse.data.conversationId;
+  }
 
-    const conversationId = conversationResponse.data.conversationId;
+  public async headlessResult(): Promise<unknown> {
+    const { flags } = await this.parse(Create);
+
+    const messageContent = await retrieveMessage(flags, this.host);
+    const categoryId = await this.getCategoryId(flags.category);
+    const conversationId = await this.createConversation({
+      title: flags.title,
+      categoryId,
+    });
+
+    return createConversationMessage(
+      this.apiClient,
+      conversationId,
+      messageContent,
+    );
+  }
+
+  public async run(): Promise<void> {
+    const { flags } = await this.parse(Create);
+
+    const messageContent = await retrieveMessage(flags, this.host);
+    const categoryId = await this.getCategoryId(flags.category);
+
+    ux.action.start("creating conversation");
+
+    const conversationId = await this.createConversation({
+      title: flags.title,
+      categoryId,
+    });
+
+    ux.action.stop();
 
     ux.action.start(`saving message for ${conversationId}`);
 
-    const response = await this.apiClient.conversation.createMessage({
+    await createConversationMessage(
+      this.apiClient,
       conversationId,
-      data: { messageContent },
-    });
-
-    assertStatus(response, 201);
+      messageContent,
+    );
 
     ux.action.stop();
   }

@@ -2,10 +2,7 @@ import { ReactNode } from "react";
 import { Flags } from "@oclif/core";
 
 import { ExecRenderBaseCommand } from "../../lib/basecommands/ExecRenderBaseCommand.js";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../rendering/process/process_flags.js";
+import { processFlags } from "../../rendering/process/process_flags.js";
 import { projectFlags } from "../../lib/resources/project/flags.js";
 import { parseEnvironmentVariables } from "../../lib/resources/container/containerconfig.js";
 import {
@@ -106,6 +103,7 @@ The service name defaults to the name of the current directory (lowercased, with
       required: false,
     }),
   };
+  static headless = false;
   static args = {};
   static examples = [
     {
@@ -142,7 +140,7 @@ The service name defaults to the name of the current directory (lowercased, with
   ];
 
   protected async exec(): Promise<Result> {
-    const p = makeProcessRenderer(this.flags, "Deploying ...");
+    const p = this.makeProcessRenderer("Deploying ...");
 
     let deployedServiceId: string | undefined;
 
@@ -160,6 +158,7 @@ The service name defaults to the name of the current directory (lowercased, with
     const environment = await parseEnvironmentVariables(
       this.flags.env,
       this.flags["env-file"],
+      this.host,
     );
 
     const registryData = await p.runStep(

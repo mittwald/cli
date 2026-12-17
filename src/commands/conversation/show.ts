@@ -1,3 +1,4 @@
+import type { HeadlessHints } from "../../lib/headless/hints.js";
 import { assertStatus } from "@mittwald/api-client-commons";
 import { formatRelativeDate } from "../../rendering/textformat/formatDate.js";
 import { marked } from "marked";
@@ -109,28 +110,43 @@ async function printConversationMessages(responseItems: ResponseItem[]) {
 }
 
 export default class Show extends ExtendedBaseCommand<typeof Show> {
+  static headlessHints: HeadlessHints = {
+    readOnly: true,
+    destructive: false,
+    idempotent: true,
+    openWorld: false,
+  };
   static description = "Show a conversation and message history";
   static args = { ...conversationArgs };
 
+  public async headlessResult(): Promise<unknown> {
+    const conversationId = await this.resolveConversationId();
+    return this.loadConversationWithMessages(conversationId);
+  }
+
   public async run(): Promise<void> {
-    const conversationId = await withConversationId(
+    const conversationId = await this.resolveConversationId();
+
+    const { conversation, messages } =
+      await this.loadConversationWithMessages(conversationId);
+
+    printConversationMetadata(conversation);
+    await printConversationMessages(messages);
+  }
+
+  private async resolveConversationId(): Promise<string> {
+    return withConversationId(
       this.apiClient,
       Show,
       this.flags,
       this.args,
       this.config,
     );
-
-    const [conversation, responseItems] =
-      await this.loadConversationWithMessages(conversationId);
-
-    printConversationMetadata(conversation);
-    await printConversationMessages(responseItems);
   }
 
   private async loadConversationWithMessages(
     conversationId: string,
-  ): Promise<[Conversation, ResponseItem[]]> {
+  ): Promise<{ conversation: Conversation; messages: ResponseItem[] }> {
     const [conversationResponse, messagesResponse] = await Promise.all([
       this.apiClient.conversation.getConversation({
         conversationId,
@@ -143,6 +159,9 @@ export default class Show extends ExtendedBaseCommand<typeof Show> {
     assertStatus(conversationResponse, 200);
     assertStatus(messagesResponse, 200);
 
-    return [conversationResponse.data, messagesResponse.data];
+    return {
+      conversation: conversationResponse.data,
+      messages: messagesResponse.data,
+    };
   }
 }

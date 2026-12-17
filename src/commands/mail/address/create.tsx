@@ -1,11 +1,9 @@
+import type { HeadlessHints } from "../../../lib/headless/hints.js";
 import { Flags } from "@oclif/core";
 import { assertStatus } from "@mittwald/api-client-commons";
 import { projectFlags } from "../../../lib/resources/project/flags.js";
 import { ExecRenderBaseCommand } from "../../../lib/basecommands/ExecRenderBaseCommand.js";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../../rendering/process/process_flags.js";
+import { processFlags } from "../../../rendering/process/process_flags.js";
 import { Text } from "ink";
 import { Success } from "../../../rendering/react/components/Success.js";
 import { ReactNode } from "react";
@@ -24,6 +22,12 @@ export default class Create extends ExecRenderBaseCommand<
   typeof Create,
   CreateResult
 > {
+  static headlessHints: HeadlessHints = {
+    readOnly: false,
+    destructive: false,
+    idempotent: false,
+    openWorld: false,
+  };
   static summary = "Create a new mail address";
   static description = `\
     This command can be used to create a new mail address in a project.
@@ -118,7 +122,10 @@ export default class Create extends ExecRenderBaseCommand<
       return [await generateRandomPassword(process), true];
     }
 
-    return [await process.addInput("enter mailbox password", true), false];
+    return [
+      await process.addInput("enter mailbox password", true, "--password"),
+      false,
+    ];
   }
 
   protected async createForwardAddress(
@@ -195,7 +202,7 @@ export default class Create extends ExecRenderBaseCommand<
     const { flags } = await this.parse(Create);
     const projectId = await this.withProjectId(Create);
 
-    const process = makeProcessRenderer(flags, "Creating a new mail address");
+    const process = this.makeProcessRenderer("Creating a new mail address");
 
     if (flags["forward-to"]) {
       return this.createForwardAddress(projectId, process, flags);

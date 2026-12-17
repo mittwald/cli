@@ -3,9 +3,16 @@ import { fileURLToPath } from "node:url";
 import { Command, Config } from "@oclif/core";
 import type { MittwaldAPIV2Client } from "@mittwald/api-client";
 import { createApiClient } from "../apiutil/createApiClient.js";
-import { GetBaseCommand } from "../basecommands/GetBaseCommand.js";
-import { ListBaseCommand } from "../basecommands/ListBaseCommand.js";
-import { markHeadlessConfig } from "./config.js";
+import Duration from "../units/Duration.js";
+import ByteQuantity from "../units/ByteQuantity.js";
+import { HEADLESS_MAX_CONTENT_LENGTH, markHeadlessConfig } from "./config.js";
+import { type HostAccess, headlessHostAccess } from "../host/host.js";
+import { headlessFlagMode } from "./flags.js";
+import { resolveOperation } from "./operations.js";
+import { toHeadlessError } from "./errors.js";
+import { type HeadlessHints, requireHints } from "./hints.js";
+export type { HeadlessHints } from "./hints.js";
+import type { HeadlessInteraction } from "../../rendering/process/process_headless.js";
 
 export type HeadlessFlag = {
   name: string;
@@ -33,22 +40,48 @@ export type HeadlessCommand = {
   description?: string;
   flags: Record<string, HeadlessFlag>;
   args: Record<string, HeadlessArg>;
+  hints: HeadlessHints;
+};
+
+export type HeadlessOperation = {
+  operationId: string;
+  method: string;
+  path: string;
 };
 
 export type HeadlessInvokeOptions = {
   token: string;
   userAgent: string;
   signal?: AbortSignal;
+  onRequest?: (operation: HeadlessOperation) => void;
+  interaction?: HeadlessInteraction;
 };
+
+function isThenable(value: unknown): value is PromiseLike<unknown> {
+  return (
+    value !== null &&
+    (typeof value === "object" || typeof value === "function") &&
+    "then" in value &&
+    typeof value.then === "function"
+  );
+}
 
 type HeadlessCommandInstance = {
   init(): Promise<void>;
-  exec(): Promise<unknown>;
+  validateHeadlessFlags(): Promise<void>;
+  headlessResult(): Promise<unknown>;
   injectApiClient(client: MittwaldAPIV2Client): void;
+  injectHost(host: HostAccess): void;
+  injectInteraction(interaction: HeadlessInteraction | undefined): void;
 };
 
 type HeadlessCommandConstructor = {
   new (argv: string[], config: Config): HeadlessCommandInstance;
+  prototype: HeadlessCommandInstance;
+  headless?: boolean;
+  headlessHints?: HeadlessHints;
+  flags?: Record<string, unknown>;
+  baseFlags?: Record<string, unknown>;
 };
 
 const packageRoot = resolve(
@@ -68,6 +101,14 @@ export function loadCliConfig(): Promise<Config> {
     return config;
   });
   return configPromise;
+}
+
+function toHeadlessDefault(value: unknown): unknown {
+  if (value instanceof Duration || value instanceof ByteQuantity) {
+    return value.toString();
+  }
+
+  return value;
 }
 
 function mapFlag(flag: Command.Flag.Cached): HeadlessFlag {
@@ -94,8 +135,8 @@ function mapFlag(flag: Command.Flag.Cached): HeadlessFlag {
     mapped.options = [...flag.options];
   }
 
-  if (flag.default !== undefined) {
-    mapped.default = flag.default;
+  if (flag.default !== undefined && typeof flag.default !== "function") {
+    mapped.default = toHeadlessDefault(flag.default);
   }
 
   return mapped;
@@ -115,25 +156,18 @@ function mapArg(arg: Command.Arg.Cached): HeadlessArg {
     mapped.options = [...arg.options];
   }
 
-  if (arg.default !== undefined) {
-    mapped.default = arg.default;
+  if (arg.default !== undefined && typeof arg.default !== "function") {
+    mapped.default = toHeadlessDefault(arg.default);
   }
 
   return mapped;
 }
 
-function headlessBaseFlags(
-  commandClass: Command.Class,
-): Record<string, unknown> | undefined {
-  if (commandClass.prototype instanceof ListBaseCommand) {
-    return ListBaseCommand.baseFlags;
-  }
-
-  if (commandClass.prototype instanceof GetBaseCommand) {
-    return GetBaseCommand.baseFlags;
-  }
-
-  return undefined;
+function isHeadlessCapable(commandClass: HeadlessCommandConstructor): boolean {
+  return (
+    commandClass.headless !== false &&
+    typeof commandClass.prototype.headlessResult === "function"
+  );
 }
 
 export async function listHeadlessCommands(): Promise<HeadlessCommand[]> {
@@ -151,15 +185,31 @@ export async function listHeadlessCommands(): Promise<HeadlessCommand[]> {
       continue;
     }
 
-    const baseFlags = headlessBaseFlags(await loadable.load());
-    if (baseFlags === undefined) {
+    const loaded =
+      (await loadable.load()) as unknown as HeadlessCommandConstructor;
+    if (!isHeadlessCapable(loaded)) {
       continue;
     }
 
+    const rawFlags = {
+      ...loaded.baseFlags,
+      ...loaded.flags,
+    };
     const flags = Object.fromEntries(
       Object.entries(loadable.flags)
-        .filter(([name]) => !(name in baseFlags))
-        .map(([name, flag]) => [name, mapFlag(flag)]),
+        .map(([name, flag]) => ({
+          name,
+          flag,
+          mode: headlessFlagMode(rawFlags[name]),
+        }))
+        .filter(({ mode }) => mode !== "ignore" && mode !== "reject")
+        .map(({ name, flag, mode }) => {
+          const mapped = mapFlag(flag);
+          if (mode === "required") {
+            mapped.required = true;
+          }
+          return [name, mapped];
+        }),
     );
     const args = Object.fromEntries(
       Object.entries(loadable.args).map(([name, arg]) => [name, mapArg(arg)]),
@@ -171,12 +221,37 @@ export async function listHeadlessCommands(): Promise<HeadlessCommand[]> {
       description: loadable.description,
       flags,
       args,
+      hints: requireHints(loadable.id, loaded.headlessHints),
     });
   }
 
   return commands.sort((a, b) => a.id.localeCompare(b.id));
 }
 
+/**
+ * Run a command in headless mode and return its result.
+ *
+ * List commands resolve with the data `--output json` shows, which some
+ * commands enrich with related objects; get commands resolve with the API
+ * object. `ExecRenderBaseCommand` commands resolve with their internal `exec()`
+ * result, and commands with their own `headlessResult()` resolve with what that
+ * method documents. Only get results follow the API as is; the shapes of all
+ * other results may change in any release and are not covered by semantic
+ * versioning.
+ *
+ * Without an `interaction` handler, every confirmation, input and selection
+ * rejects with `HeadlessInteractionError` naming the replacing flag. With a
+ * handler, the renderer passes the question and `{ replacedBy, mask }` to
+ * `confirm`, `input` or `select`, and a confirmation the handler declines
+ * rejects with `HeadlessConfirmationDeclinedError`.
+ *
+ * API failures reject with `HeadlessApiError`, which has `status`, `code`,
+ * `message` and `body`, or carry it as the `cause` of a command's own error;
+ * the axios error is never exposed. Transport failures of the HTTP/2 logs
+ * request reject with the Node error. With `onRequest`, redirects are not
+ * followed, so every request that leaves the process went through `onRequest`
+ * first.
+ */
 export async function invokeCommand(
   commandId: string,
   argv: string[],
@@ -189,8 +264,9 @@ export async function invokeCommand(
     throw new Error(`Command "${commandId}" is not available headless`);
   }
 
-  const commandClass = await loadable.load();
-  if (headlessBaseFlags(commandClass) === undefined) {
+  const commandClass =
+    (await loadable.load()) as unknown as HeadlessCommandConstructor;
+  if (!isHeadlessCapable(commandClass)) {
     throw new Error(`Command "${commandId}" is not available headless`);
   }
 
@@ -198,6 +274,38 @@ export async function invokeCommand(
     token: opts.token,
     userAgent: opts.userAgent,
   });
+  client.axios.defaults.maxContentLength = HEADLESS_MAX_CONTENT_LENGTH;
+  if (opts.onRequest !== undefined) {
+    const onRequest = opts.onRequest;
+    client.axios.defaults.maxRedirects = 0;
+    client.axios.interceptors.request.use(
+      (requestConfig) => {
+        const method = (requestConfig.method ?? "GET").toUpperCase();
+        const operation = resolveOperation(
+          method,
+          client.axios.getUri(requestConfig),
+        );
+        if (operation === undefined) {
+          throw new Error("Request does not match a known API operation");
+        }
+
+        let result: unknown;
+        try {
+          result = onRequest(operation);
+        } catch (error) {
+          throw error ?? new Error("onRequest rejected the request");
+        }
+        if (isThenable(result)) {
+          Promise.resolve(result).catch(() => {});
+          throw new Error("onRequest must be synchronous");
+        }
+
+        return requestConfig;
+      },
+      undefined,
+      { synchronous: true },
+    );
+  }
   const signal = opts.signal;
   if (signal !== undefined) {
     client.axios.interceptors.request.use((requestConfig) => {
@@ -206,11 +314,15 @@ export async function invokeCommand(
     });
   }
 
-  const command = new (commandClass as unknown as HeadlessCommandConstructor)(
-    argv,
-    config,
-  );
+  const command = new commandClass(argv, config);
   command.injectApiClient(client);
-  await command.init();
-  return await command.exec();
+  command.injectHost(headlessHostAccess);
+  command.injectInteraction(opts.interaction);
+  try {
+    await command.init();
+    await command.validateHeadlessFlags();
+    return await command.headlessResult();
+  } catch (error) {
+    throw toHeadlessError(error);
+  }
 }

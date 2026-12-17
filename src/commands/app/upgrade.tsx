@@ -1,3 +1,4 @@
+import type { HeadlessHints } from "../../lib/headless/hints.js";
 import { ExecRenderBaseCommand } from "../../lib/basecommands/ExecRenderBaseCommand.js";
 import {
   appInstallationArgs,
@@ -17,17 +18,13 @@ import {
   getAvailableTargetAppVersionFromExternalVersion,
   getLatestAvailableTargetAppVersionForAppVersionUpgradeCandidates,
 } from "../../lib/resources/app/versions.js";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../rendering/process/process_flags.js";
+import { processFlags } from "../../rendering/process/process_flags.js";
 import { Success } from "../../rendering/react/components/Success.js";
 import { ProcessRenderer } from "../../rendering/process/process.js";
 import { MittwaldAPIV2, MittwaldAPIV2Client } from "@mittwald/api-client";
 import { waitUntilAppStateHasNormalized } from "../../lib/resources/app/wait.js";
 import { assertStatus } from "@mittwald/api-client-commons";
 import { waitFlags } from "../../lib/wait.js";
-import { ProcessFlags } from "../../rendering/process/process_flags.js";
 import semver from "semver";
 
 type AppApp = MittwaldAPIV2.Components.Schemas.AppApp;
@@ -43,6 +40,12 @@ type AppUpgradePayload = Parameters<
 import { validate as validateUuid } from "uuid";
 
 export class UpgradeApp extends ExecRenderBaseCommand<typeof UpgradeApp, void> {
+  static headlessHints: HeadlessHints = {
+    readOnly: false,
+    destructive: true,
+    idempotent: true,
+    openWorld: false,
+  };
   static description = "Upgrade app installation to target version";
   static args = {
     ...appInstallationArgs,
@@ -62,10 +65,7 @@ export class UpgradeApp extends ExecRenderBaseCommand<typeof UpgradeApp, void> {
   };
 
   protected async exec(): Promise<void> {
-    const process = makeProcessRenderer(
-      this.flags as ProcessFlags,
-      "App upgrade",
-    );
+    const process = this.makeProcessRenderer("App upgrade");
     const appInstallationId: string = await withAppInstallationId(
       this.apiClient,
       UpgradeApp,
@@ -124,6 +124,7 @@ export class UpgradeApp extends ExecRenderBaseCommand<typeof UpgradeApp, void> {
     if (!this.flags.force) {
       const confirmed: boolean = await process.addConfirmation(
         `Confirm upgrading ${currentApp.name} ${currentAppVersion.externalVersion} (${currentAppInstallation.description}) to version ${targetAppVersion.externalVersion}`,
+        "--force",
       );
       if (!confirmed) {
         process.addInfo("Upgrade will not be triggered.");
@@ -171,6 +172,7 @@ export class UpgradeApp extends ExecRenderBaseCommand<typeof UpgradeApp, void> {
       if (!this.flags.force) {
         const confirmed: boolean = await process.addConfirmation(
           "Do you want to continue?",
+          "--force",
         );
         if (!confirmed) {
           process.addInfo("Upgrade will not be triggered.");
@@ -298,6 +300,7 @@ async function forceTargetVersionSelection(
         label: `${targetAppVersionCandidate.externalVersion}`,
       })),
     ],
+    "--target-version",
   );
 
   return await getAvailableTargetAppVersionFromExternalVersion(

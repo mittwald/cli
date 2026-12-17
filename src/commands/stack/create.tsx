@@ -1,8 +1,6 @@
+import type { HeadlessHints } from "../../lib/headless/hints.js";
 import { ExecRenderBaseCommand } from "../../lib/basecommands/ExecRenderBaseCommand.js";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../rendering/process/process_flags.js";
+import { processFlags } from "../../rendering/process/process_flags.js";
 import { ReactNode } from "react";
 import { assertStatus } from "@mittwald/api-client-commons";
 import { Success } from "../../rendering/react/components/Success.js";
@@ -13,6 +11,7 @@ import type { MittwaldAPIV2 } from "@mittwald/api-client";
 import Context from "../../lib/context/Context.js";
 import { parseEnvironmentVariablesFromArray } from "../../lib/util/parser.js";
 import { collectTemplateUserInputs } from "../../lib/resources/stack/template-inputs.js";
+import { withHeadless } from "../../lib/headless/flags.js";
 
 type ContainerCreateStack =
   MittwaldAPIV2.Components.Schemas.ContainerCreateStack;
@@ -22,6 +21,12 @@ type Result = {
 };
 
 export class Create extends ExecRenderBaseCommand<typeof Create, Result> {
+  static headlessHints: HeadlessHints = {
+    readOnly: false,
+    destructive: false,
+    idempotent: false,
+    openWorld: false,
+  };
   static summary = "Create a new container stack";
   static description = `\
 Creates a new, empty container stack, or a stack based on a container template.
@@ -62,23 +67,28 @@ Use "<%= config.bin %> stack template list" to discover available templates and 
       multiple: true,
       dependsOn: ["from-template"],
     }),
-    "update-context": Flags.boolean({
-      char: "c",
-      summary: "update the CLI context to use the newly created stack",
-    }),
+    "update-context": withHeadless(
+      Flags.boolean({
+        char: "c",
+        summary: "update the CLI context to use the newly created stack",
+      }),
+      "reject",
+    ),
   };
 
   protected async exec(): Promise<Result> {
-    const process = makeProcessRenderer(
-      this.flags,
-      "Creating a new container stack",
-    );
+    const process = this.makeProcessRenderer("Creating a new container stack");
     const projectId = await this.withProjectId(Create);
     const { description, "from-template": fromTemplate } = this.flags;
 
     const data: ContainerCreateStack = { description };
 
     if (fromTemplate) {
+      const providedInputs = parseEnvironmentVariablesFromArray(
+        this.flags.input,
+        this.host,
+        "--input",
+      );
       const template = await process.runStep(
         "retrieving container template",
         async () => {
@@ -88,10 +98,6 @@ Use "<%= config.bin %> stack template list" to discover available templates and 
           assertStatus(r, 200);
           return r.data;
         },
-      );
-
-      const providedInputs = parseEnvironmentVariablesFromArray(
-        this.flags.input,
       );
       const userInputs = await collectTemplateUserInputs(
         template.userInputs ?? [],

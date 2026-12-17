@@ -1,11 +1,12 @@
 import { Flags } from "@oclif/core";
 import Context from "../../lib/context/Context.js";
 import { BaseCommand } from "../../lib/basecommands/BaseCommand.js";
+import { contextDescription } from "../../lib/context/description.js";
 
 export class Set extends BaseCommand {
+  static headless = false;
   static summary = "Set context values for the current project, org or server";
-  static description =
-    "The context allows you to persistently set values for common parameters, like --project-id or --server-id, so you don't have to specify them on every command.";
+  static description = contextDescription;
   static flags = {
     "project-id": Flags.string({
       description: "ID or short ID of a project",

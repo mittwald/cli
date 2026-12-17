@@ -1,3 +1,4 @@
+import type { HeadlessHints } from "../../../lib/headless/hints.js";
 import { ExecRenderBaseCommand } from "../../../lib/basecommands/ExecRenderBaseCommand.js";
 import React from "react";
 import { AppInstallationResult } from "../../../lib/resources/app/Installer.js";
@@ -7,6 +8,12 @@ export default class InstallPython extends ExecRenderBaseCommand<
   typeof InstallPython,
   AppInstallationResult
 > {
+  static headlessHints: HeadlessHints = {
+    readOnly: false,
+    destructive: false,
+    idempotent: false,
+    openWorld: false,
+  };
   static description = pythonInstaller.description;
   static flags = pythonInstaller.flags;
   static examples = [
@@ -21,6 +28,7 @@ export default class InstallPython extends ExecRenderBaseCommand<
       this.apiClient,
       this.args,
       this.flags,
+      this.makeProcessRenderer(`Installing ${pythonInstaller.appName}`),
       this.config,
     );
   }

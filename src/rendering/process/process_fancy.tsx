@@ -80,7 +80,11 @@ export class FancyProcessRenderer implements ProcessRenderer {
     render(<ProcessState step={state} />).unmount();
   }
 
-  public addInput(question: string, mask?: boolean): Promise<string> {
+  public addInput(
+    question: string,
+    mask?: boolean,
+    _replacedBy?: string,
+  ): Promise<string> {
     this.start();
 
     if (this.currentHandler !== null) {
@@ -114,6 +118,7 @@ export class FancyProcessRenderer implements ProcessRenderer {
   public addSelect<TVal>(
     question: string,
     options: { value: TVal; label: string }[],
+    _replacedBy?: string,
   ): Promise<TVal> {
     this.start();
 
@@ -152,7 +157,10 @@ export class FancyProcessRenderer implements ProcessRenderer {
     });
   }
 
-  public addConfirmation(question: string): Promise<boolean> {
+  public addConfirmation(
+    question: string,
+    _replacedBy?: string,
+  ): Promise<boolean> {
     this.start();
 
     if (this.currentHandler !== null) {

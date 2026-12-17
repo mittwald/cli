@@ -1,3 +1,4 @@
+import type { HeadlessHints } from "../../../lib/headless/hints.js";
 import type { MittwaldAPIV2 } from "@mittwald/api-client";
 import { Args } from "@oclif/core";
 import { RenderBaseCommand } from "../../../lib/basecommands/RenderBaseCommand.js";
@@ -13,7 +14,7 @@ import { Header } from "../../../rendering/react/components/Header.js";
 import { DnsValidationErrors } from "../../../rendering/react/components/Ingress/DnsValidationErrors.js";
 import { OwnershipVerification } from "../../../rendering/react/components/Ingress/OwnershipVerification.js";
 import { needsOwnershipVerification } from "../../../lib/resources/domain/virtualhost/ownership.js";
-import { useVirtualHost } from "../../../lib/resources/domain/virtualhost/hooks.js";
+import { getVirtualHost } from "../../../lib/resources/domain/virtualhost/ingress.js";
 
 type IngressIngress = MittwaldAPIV2.Components.Schemas.IngressIngress;
 type IngressPath = MittwaldAPIV2.Components.Schemas.IngressPath;
@@ -125,6 +126,12 @@ const VirtualHostDetails: FC<{ ingress: IngressIngress }> = ({ ingress }) => {
 };
 
 export class Get extends RenderBaseCommand<typeof Get> {
+  static headlessHints: HeadlessHints = {
+    readOnly: true,
+    destructive: false,
+    idempotent: true,
+    openWorld: false,
+  };
   static description = "Get a virtual host.";
 
   static flags = { ...RenderBaseCommand.buildFlags() };
@@ -135,8 +142,15 @@ export class Get extends RenderBaseCommand<typeof Get> {
     }),
   };
 
+  public async headlessResult(): Promise<IngressIngress> {
+    return getVirtualHost(this.apiClient, this.args["ingress-id"]);
+  }
+
   protected render(): ReactNode {
-    const ingress = useVirtualHost(this.args["ingress-id"]);
+    const ingress = usePromise(
+      () => getVirtualHost(this.apiClient, this.args["ingress-id"]),
+      [],
+    );
 
     if (this.flags.output === "json") {
       return <RenderJson name="ingress" data={ingress} />;

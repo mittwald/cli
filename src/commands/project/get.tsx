@@ -1,3 +1,4 @@
+import type { HeadlessHints } from "../../lib/headless/hints.js";
 import type { MittwaldAPIV2 } from "@mittwald/api-client";
 import { projectArgs } from "../../lib/resources/project/flags.js";
 import { FC, ReactNode } from "react";
@@ -20,6 +21,7 @@ import { ProjectStatus } from "../../rendering/react/components/Project/ProjectS
 import ByteQuantity from "../../lib/units/ByteQuantity.js";
 import { GetFormatter } from "../../rendering/formatter/GetFormatter.js";
 import { useProjectDiskUsage } from "../../lib/resources/project/hooks.js";
+import { getProject } from "../../lib/resources/project/get.js";
 
 type ProjectHardwareSpec = MittwaldAPIV2.Components.Schemas.ProjectHardwareSpec;
 type ProjectVisitorSpec = MittwaldAPIV2.Components.Schemas.ProjectVisitorSpec;
@@ -167,6 +169,12 @@ const GetProject: FC<{ response: ProjectProject }> = ({ response }) => {
 };
 
 export class Get extends RenderBaseCommand<typeof Get> {
+  static headlessHints: HeadlessHints = {
+    readOnly: true,
+    destructive: false,
+    idempotent: true,
+    openWorld: false,
+  };
   static description = "Get details of a project";
 
   static flags = { ...RenderBaseCommand.buildFlags() };
@@ -176,19 +184,22 @@ export class Get extends RenderBaseCommand<typeof Get> {
     new ComponentPrinter((r) => <GetProject response={r} />),
   );
 
-  protected render(): ReactNode {
-    const projectId = this.useProjectId(Get);
-    const projectResponse = usePromise(
-      (projectId: string) => this.apiClient.project.getProject({ projectId }),
-      [projectId],
-    );
+  public async headlessResult(): Promise<ProjectProject> {
+    return this.loadProject();
+  }
 
-    assertStatus(projectResponse, 200);
+  protected render(): ReactNode {
+    const project = usePromise(() => this.loadProject(), []);
 
     if (this.flags.output === "json") {
-      return <RenderJson name="project" data={projectResponse.data} />;
+      return <RenderJson name="project" data={project} />;
     }
 
-    return <GetProject response={projectResponse.data} />;
+    return <GetProject response={project} />;
+  }
+
+  private async loadProject(): Promise<ProjectProject> {
+    const projectId = await this.withProjectId(Get);
+    return getProject(this.apiClient, projectId);
   }
 }

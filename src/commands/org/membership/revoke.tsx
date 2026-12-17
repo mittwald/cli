@@ -1,8 +1,6 @@
+import type { HeadlessHints } from "../../../lib/headless/hints.js";
 import { ExecRenderBaseCommand } from "../../../lib/basecommands/ExecRenderBaseCommand.js";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../../rendering/process/process_flags.js";
+import { processFlags } from "../../../rendering/process/process_flags.js";
 import { ReactNode } from "react";
 import { Args } from "@oclif/core";
 import { assertStatus } from "@mittwald/api-client-commons";
@@ -13,6 +11,12 @@ export class Revoke extends ExecRenderBaseCommand<
   typeof Revoke,
   { deleted: boolean }
 > {
+  static headlessHints: HeadlessHints = {
+    readOnly: false,
+    destructive: true,
+    idempotent: true,
+    openWorld: false,
+  };
   static description = "Revoke a user's membership to an organization";
   static flags = { ...processFlags };
   static args = {
@@ -24,8 +28,7 @@ export class Revoke extends ExecRenderBaseCommand<
 
   protected async exec(): Promise<{ deleted: boolean }> {
     const membershipId = this.args["membership-id"];
-    const process = makeProcessRenderer(
-      this.flags,
+    const process = this.makeProcessRenderer(
       "Revoking organization membership",
     );
 

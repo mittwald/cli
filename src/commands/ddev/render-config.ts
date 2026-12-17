@@ -5,6 +5,7 @@ import { renderDDEVConfig } from "../../lib/ddev/config_render.js";
 import { ddevFlags } from "../../lib/ddev/flags.js";
 
 export class RenderConfig extends ExtendedBaseCommand<typeof RenderConfig> {
+  static headless = false;
   static summary =
     "Generate a DDEV configuration YAML file for the current app.";
   static description =

@@ -4,7 +4,7 @@ export default {
   setupFilesAfterEnv: ["<rootDir>/jest.setup.js"],
   extensionsToTreatAsEsm: [".ts", ".tsx"],
   moduleNameMapper: {
-    "(.+)\\.js": "$1",
+    "^(\\.{1,2}/.*)\\.js$": "$1",
   },
   transform: {
     "^.+.tsx?$": [

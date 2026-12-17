@@ -1,13 +1,11 @@
+import type { HeadlessHints } from "../../lib/headless/hints.js";
 import { ExecRenderBaseCommand } from "../../lib/basecommands/ExecRenderBaseCommand.js";
 import React from "react";
 import {
   appInstallationArgs,
   withAppInstallationId,
 } from "../../lib/resources/app/flags.js";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../rendering/process/process_flags.js";
+import { processFlags } from "../../rendering/process/process_flags.js";
 import { MittwaldAPIV2 } from "@mittwald/api-client";
 import { Success } from "../../rendering/react/components/Success.js";
 import { Flags } from "@oclif/core";
@@ -29,6 +27,12 @@ type UpdateBody = {
 };
 
 export class Update extends ExecRenderBaseCommand<typeof Update, void> {
+  static headlessHints: HeadlessHints = {
+    readOnly: false,
+    destructive: true,
+    idempotent: true,
+    openWorld: false,
+  };
   static summary =
     "Update properties of an app installation (use 'upgrade' to update the app version)";
   static args = { ...appInstallationArgs };
@@ -59,7 +63,7 @@ export class Update extends ExecRenderBaseCommand<typeof Update, void> {
   };
 
   protected async exec(): Promise<void> {
-    const p = makeProcessRenderer(this.flags, "Updating app installation");
+    const p = this.makeProcessRenderer("Updating app installation");
     const appInstallationId = await withAppInstallationId(
       this.apiClient,
       Update,

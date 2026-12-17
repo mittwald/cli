@@ -136,3 +136,13 @@ providers:
 - Do not assume `ExecRenderBaseCommand` provides progress handling by itself; it
   executes first and then renders, so use dedicated process/progress rendering
   patterns when real-time progress output is required
+- Commands are available headless (`@mittwald/cli/headless`, e.g. for the MCP
+  server) unless they set `static headless = false`. Opt out when the command
+  needs the local machine: local files or directories, local tools or processes
+  (ssh, rsync, mysqldump, docker, an editor, a browser), the user's SSH keys, an
+  interactive terminal or the local CLI context and configuration. Do not opt
+  out a command just because it changes or deletes resources; declare that with
+  its headless hints (`readOnly`, `destructive`, `idempotent`, `openWorld`)
+  instead.
+- Every prompt (`addConfirmation`, `addInput`, `addSelect`) names the flag that
+  replaces it, so that headless callers know which flag to pass.

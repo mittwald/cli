@@ -1,8 +1,6 @@
+import type { HeadlessHints } from "../../lib/headless/hints.js";
 import { ExecRenderBaseCommand } from "../../lib/basecommands/ExecRenderBaseCommand.js";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../rendering/process/process_flags.js";
+import { processFlags } from "../../rendering/process/process_flags.js";
 import { ReactNode } from "react";
 import { Args } from "@oclif/core";
 import { assertStatus } from "@mittwald/api-client-commons";
@@ -17,6 +15,12 @@ type Result = {
 };
 
 export class Create extends ExecRenderBaseCommand<typeof Create, Result> {
+  static headlessHints: HeadlessHints = {
+    readOnly: false,
+    destructive: false,
+    idempotent: false,
+    openWorld: false,
+  };
   static summary = "Create a new volume";
   static description =
     "Creates a new named volume in a container stack. The volume will be available for use by containers of that stack.";
@@ -35,7 +39,7 @@ export class Create extends ExecRenderBaseCommand<typeof Create, Result> {
   };
 
   protected async exec(): Promise<Result> {
-    const process = makeProcessRenderer(this.flags, "Creating a new volume");
+    const process = this.makeProcessRenderer("Creating a new volume");
     const projectId = await this.withProjectId(Create);
     const stackId = await this.withStackId(Create);
     const { name: volumeName } = this.args;

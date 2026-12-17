@@ -1,10 +1,8 @@
+import type { HeadlessHints } from "../../lib/headless/hints.js";
 import { ReactNode } from "react";
 import { Args, Flags } from "@oclif/core";
 import { ExecRenderBaseCommand } from "../../lib/basecommands/ExecRenderBaseCommand.js";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../rendering/process/process_flags.js";
+import { processFlags } from "../../rendering/process/process_flags.js";
 import { projectFlags } from "../../lib/resources/project/flags.js";
 import { withContainerAndStackId } from "../../lib/resources/container/flags.js";
 import assertSuccess from "../../lib/apiutil/assert_success.js";
@@ -35,6 +33,12 @@ type Result = {
 };
 
 export class Update extends ExecRenderBaseCommand<typeof Update, Result> {
+  static headlessHints: HeadlessHints = {
+    readOnly: false,
+    destructive: true,
+    idempotent: true,
+    openWorld: false,
+  };
   static summary = "Updates an existing container.";
   static description =
     "Updates attributes of an existing container such as image, environment variables, etc.";
@@ -84,7 +88,12 @@ export class Update extends ExecRenderBaseCommand<typeof Update, Result> {
   };
 
   protected async exec(): Promise<Result> {
-    const p = makeProcessRenderer(this.flags, "Updating container");
+    const p = this.makeProcessRenderer("Updating container");
+    const environment = await parseEnvironmentVariables(
+      this.flags.env,
+      this.flags["env-file"],
+      this.host,
+    );
     const [serviceId, stackId] = await withContainerAndStackId(
       this.apiClient,
       Update,
@@ -108,7 +117,7 @@ export class Update extends ExecRenderBaseCommand<typeof Update, Result> {
 
     const updatePayload = await p.runStep(
       "preparing update request",
-      this.buildUpdateRequest(),
+      this.buildUpdateRequest(environment),
     );
 
     if (Object.keys(updatePayload).length === 0) {
@@ -158,7 +167,9 @@ export class Update extends ExecRenderBaseCommand<typeof Update, Result> {
    * @returns A properly formatted container service request with only the
    *   fields to update
    */
-  private async buildUpdateRequest(): Promise<ContainerServiceRequest> {
+  private async buildUpdateRequest(
+    environment: Record<string, string>,
+  ): Promise<ContainerServiceRequest> {
     const updateRequest: ContainerServiceRequest = {};
 
     if (this.flags.image) {
@@ -189,10 +200,7 @@ export class Update extends ExecRenderBaseCommand<typeof Update, Result> {
     }
 
     if (this.flags.env || this.flags["env-file"]) {
-      updateRequest.envs = await parseEnvironmentVariables(
-        this.flags.env,
-        this.flags["env-file"],
-      );
+      updateRequest.envs = environment;
     }
 
     if (this.flags.publish) {

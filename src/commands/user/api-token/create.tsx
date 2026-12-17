@@ -1,11 +1,9 @@
+import type { HeadlessHints } from "../../../lib/headless/hints.js";
 import { Flags } from "@oclif/core";
 import { assertStatus } from "@mittwald/api-client-commons";
 import type { MittwaldAPIV2 } from "@mittwald/api-client";
 import { ExecRenderBaseCommand } from "../../../lib/basecommands/ExecRenderBaseCommand.js";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../../rendering/process/process_flags.js";
+import { processFlags } from "../../../rendering/process/process_flags.js";
 import { Success } from "../../../rendering/react/components/Success.js";
 import React from "react";
 import { Newline, Text } from "ink";
@@ -23,6 +21,12 @@ export default class Create extends ExecRenderBaseCommand<
   typeof Create,
   { token: string }
 > {
+  static headlessHints: HeadlessHints = {
+    readOnly: false,
+    destructive: false,
+    idempotent: false,
+    openWorld: false,
+  };
   static description = "Create a new API token";
 
   static flags = {
@@ -40,7 +44,7 @@ export default class Create extends ExecRenderBaseCommand<
   };
 
   protected async exec(): Promise<{ token: string }> {
-    const process = makeProcessRenderer(this.flags, "Creating an API token");
+    const process = this.makeProcessRenderer("Creating an API token");
     const { description, roles, expires } = this.flags;
 
     const step = process.addStep("creating API token");

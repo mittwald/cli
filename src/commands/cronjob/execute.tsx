@@ -1,8 +1,6 @@
+import type { HeadlessHints } from "../../lib/headless/hints.js";
 import { ExecRenderBaseCommand } from "../../lib/basecommands/ExecRenderBaseCommand.js";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../rendering/process/process_flags.js";
+import { processFlags } from "../../rendering/process/process_flags.js";
 import { ReactNode } from "react";
 import { Args } from "@oclif/core";
 import { assertStatus } from "@mittwald/api-client-commons";
@@ -14,6 +12,12 @@ type Result = {
 };
 
 export class Execute extends ExecRenderBaseCommand<typeof Execute, Result> {
+  static headlessHints: HeadlessHints = {
+    readOnly: false,
+    destructive: false,
+    idempotent: false,
+    openWorld: false,
+  };
   static summary = "Manually run a cron job";
   static flags = {
     ...processFlags,
@@ -26,7 +30,7 @@ export class Execute extends ExecRenderBaseCommand<typeof Execute, Result> {
   };
 
   protected async exec(): Promise<Result> {
-    const p = makeProcessRenderer(this.flags, "Running a cron job");
+    const p = this.makeProcessRenderer("Running a cron job");
     const { "cronjob-id": cronjobId } = this.args;
 
     const cronjob = await p.runStep("getting cron job", async () => {

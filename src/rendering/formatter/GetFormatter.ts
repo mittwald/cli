@@ -1,6 +1,7 @@
 import { FlagInput } from "@oclif/core/interfaces";
 import { Flags } from "@oclif/core";
 import { Printer, PrinterFactory, YamlPrinter } from "../Printer.js";
+import { withHeadless } from "../../lib/headless/flags.js";
 
 const outputFormats = ["txt", "json", "yaml"] as const;
 type OutputFormat = (typeof outputFormats)[number];
@@ -12,14 +13,17 @@ export interface GetOptions {
 export class GetFormatter<T = unknown> {
   public static get flags(): FlagInput {
     return {
-      output: Flags.option({
-        required: true,
-        description: "output in a more machine friendly format",
-        options: outputFormats,
-        char: "o",
-        default: "txt",
-        multiple: false,
-      })(),
+      output: withHeadless(
+        Flags.option({
+          required: true,
+          description: "output in a more machine friendly format",
+          options: outputFormats,
+          char: "o",
+          default: "txt",
+          multiple: false,
+        })(),
+        "ignore",
+      ),
     };
   }
 

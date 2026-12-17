@@ -1,9 +1,7 @@
+import type { HeadlessHints } from "../../lib/headless/hints.js";
 import { ExecRenderBaseCommand } from "../../lib/basecommands/ExecRenderBaseCommand.js";
 import { appInstallationArgs } from "../../lib/resources/app/flags.js";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../rendering/process/process_flags.js";
+import { processFlags } from "../../rendering/process/process_flags.js";
 import { Flags } from "@oclif/core";
 import { assertStatus } from "@mittwald/api-client-commons";
 import { Success } from "../../rendering/react/components/Success.js";
@@ -14,6 +12,12 @@ type Result = {
 };
 
 export class Copy extends ExecRenderBaseCommand<typeof Copy, Result> {
+  static headlessHints: HeadlessHints = {
+    readOnly: false,
+    destructive: false,
+    idempotent: false,
+    openWorld: false,
+  };
   static description = "Copy an app within a project";
   static args = { ...appInstallationArgs };
   static flags = {
@@ -33,7 +37,7 @@ export class Copy extends ExecRenderBaseCommand<typeof Copy, Result> {
     const appInstallationId = await this.withAppInstallationId(Copy);
     const { description, "install-path": installPath } = this.flags;
 
-    const p = makeProcessRenderer(this.flags, "Copying app installation");
+    const p = this.makeProcessRenderer("Copying app installation");
 
     const result = await p.runStep("requesting app copy", async () => {
       const r = await this.apiClient.app.requestAppinstallationCopy({

@@ -1,3 +1,4 @@
+import type { HeadlessHints } from "../../../lib/headless/hints.js";
 import { ExecRenderBaseCommand } from "../../../lib/basecommands/ExecRenderBaseCommand.js";
 import React from "react";
 import { AppInstallationResult } from "../../../lib/resources/app/Installer.js";
@@ -7,6 +8,12 @@ export default class InstallPhpWorker extends ExecRenderBaseCommand<
   typeof InstallPhpWorker,
   AppInstallationResult
 > {
+  static headlessHints: HeadlessHints = {
+    readOnly: false,
+    destructive: false,
+    idempotent: false,
+    openWorld: false,
+  };
   static description = phpWorkerInstaller.description;
   static flags = phpWorkerInstaller.flags;
 
@@ -15,6 +22,7 @@ export default class InstallPhpWorker extends ExecRenderBaseCommand<
       this.apiClient,
       this.args,
       this.flags,
+      this.makeProcessRenderer(`Installing ${phpWorkerInstaller.appName}`),
       this.config,
     );
   }

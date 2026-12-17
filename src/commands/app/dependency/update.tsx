@@ -1,9 +1,7 @@
+import type { HeadlessHints } from "../../../lib/headless/hints.js";
 import { ExecRenderBaseCommand } from "../../../lib/basecommands/ExecRenderBaseCommand.js";
 import { appInstallationArgs } from "../../../lib/resources/app/flags.js";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../../rendering/process/process_flags.js";
+import { processFlags } from "../../../rendering/process/process_flags.js";
 import { Flags } from "@oclif/core";
 import { ReactNode } from "react";
 import type { MittwaldAPIV2 } from "@mittwald/api-client";
@@ -14,6 +12,12 @@ type AppSystemSoftwareUpdatePolicy =
   MittwaldAPIV2.Components.Schemas.AppSystemSoftwareUpdatePolicy;
 
 export default class Update extends ExecRenderBaseCommand<typeof Update, void> {
+  static headlessHints: HeadlessHints = {
+    readOnly: false,
+    destructive: true,
+    idempotent: true,
+    openWorld: false,
+  };
   static summary = "Update the dependencies of an app";
   static args = { ...appInstallationArgs };
   static examples = [
@@ -46,10 +50,7 @@ export default class Update extends ExecRenderBaseCommand<typeof Update, void> {
     const updatePolicy = this.flags[
       "update-policy"
     ] as AppSystemSoftwareUpdatePolicy;
-    const process = makeProcessRenderer(
-      this.flags,
-      "Updating app dependencies",
-    );
+    const process = this.makeProcessRenderer("Updating app dependencies");
 
     await updateAppDependencies(
       this.apiClient,

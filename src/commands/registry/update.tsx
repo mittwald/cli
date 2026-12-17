@@ -1,10 +1,8 @@
+import type { HeadlessHints } from "../../lib/headless/hints.js";
 import { ExecRenderBaseCommand } from "../../lib/basecommands/ExecRenderBaseCommand.js";
 import { Args, Flags } from "@oclif/core";
 import { ReactNode } from "react";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../rendering/process/process_flags.js";
+import { processFlags } from "../../rendering/process/process_flags.js";
 import { Success } from "../../rendering/react/components/Success.js";
 import assertSuccess from "../../lib/apiutil/assert_success.js";
 import type { MittwaldAPIV2 } from "@mittwald/api-client";
@@ -19,6 +17,12 @@ export default class Update extends ExecRenderBaseCommand<
   typeof Update,
   UpdateResult
 > {
+  static headlessHints: HeadlessHints = {
+    readOnly: false,
+    destructive: true,
+    idempotent: true,
+    openWorld: false,
+  };
   static description = "Update an existing container registry";
   static args = {
     "registry-id": Args.string({
@@ -46,10 +50,7 @@ export default class Update extends ExecRenderBaseCommand<
 
   protected async exec(): Promise<void> {
     const registryId = this.args["registry-id"];
-    const process = makeProcessRenderer(
-      this.flags,
-      "Updating container registry",
-    );
+    const process = this.makeProcessRenderer("Updating container registry");
 
     const { description, uri, username } = this.flags;
 
@@ -101,6 +102,10 @@ export default class Update extends ExecRenderBaseCommand<
       return this.flags.password;
     }
 
-    return await process.addInput("enter registry password", true);
+    return await process.addInput(
+      "enter registry password",
+      true,
+      "--password",
+    );
   }
 }

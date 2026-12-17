@@ -10,6 +10,7 @@ import "../../commands/project/list.js";
 import "../../commands/cronjob/list.js";
 import "../../commands/database/redis/get.js";
 import "../../commands/project/delete.js";
+import "../../commands/context/get.js";
 import {
   invokeCommand,
   listHeadlessCommands,
@@ -233,11 +234,11 @@ describe("headless", () => {
 
   it("rejects commands that are not available headless", async () => {
     await expect(
-      invokeCommand("project:delete", ["p-xxxxxx"], {
+      invokeCommand("container:exec", [], {
         token: "placeholder-a",
         userAgent: "headless-test",
       }),
-    ).rejects.toThrow(/Command "project:delete" is not available headless/);
+    ).rejects.toThrow(/Command "container:exec" is not available headless/);
   });
 
   it("rejects unknown commands", async () => {
@@ -279,8 +280,14 @@ describe("headless", () => {
         "database:redis:get",
       ]),
     );
-    expect(ids).not.toContain("project:delete");
+    expect(ids).toContain("project:delete");
     expect(ids).not.toContain("project:cronjob:list");
+
+    const projectDeleteFlags = Object.keys(
+      commands.find((c) => c.id === "project:delete")?.flags ?? {},
+    );
+    expect(projectDeleteFlags).toContain("force");
+    expect(projectDeleteFlags).not.toContain("quiet");
 
     const cronjobListFlags = Object.keys(
       commands.find((c) => c.id === "cronjob:list")?.flags ?? {},

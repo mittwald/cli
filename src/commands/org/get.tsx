@@ -1,3 +1,4 @@
+import type { HeadlessHints } from "../../lib/headless/hints.js";
 import type { MittwaldAPIV2 } from "@mittwald/api-client";
 import { orgArgs, withOrgId } from "../../lib/resources/org/flags.js";
 import { RenderBaseCommand } from "../../lib/basecommands/RenderBaseCommand.js";
@@ -64,6 +65,12 @@ const GetOrganization: FC<{ response: CustomerCustomer }> = ({ response }) => {
 };
 
 export class Get extends RenderBaseCommand<typeof Get> {
+  static headlessHints: HeadlessHints = {
+    readOnly: true,
+    destructive: false,
+    idempotent: true,
+    openWorld: false,
+  };
   static description = "Get an organization profile.";
 
   static flags = {
@@ -71,25 +78,32 @@ export class Get extends RenderBaseCommand<typeof Get> {
   };
   static args = { ...orgArgs };
 
-  protected render(): ReactNode {
-    const customerId = usePromise(
-      () => withOrgId(this.apiClient, Get, this.flags, this.args, this.config),
-      [],
-    );
-    const customerResponse = usePromise(
-      (id: string) =>
-        this.apiClient.customer.getCustomer({
-          customerId: id,
-        }),
-      [customerId],
-    );
+  public async headlessResult(): Promise<CustomerCustomer> {
+    return this.loadOrganization();
+  }
 
-    assertStatus(customerResponse, 200);
+  protected render(): ReactNode {
+    const customer = usePromise(() => this.loadOrganization(), []);
 
     if (this.flags.output === "json") {
-      return <RenderJson name="org" data={customerResponse.data} />;
+      return <RenderJson name="org" data={customer} />;
     }
 
-    return <GetOrganization response={customerResponse.data} />;
+    return <GetOrganization response={customer} />;
+  }
+
+  private async loadOrganization(): Promise<CustomerCustomer> {
+    const customerId = await withOrgId(
+      this.apiClient,
+      Get,
+      this.flags,
+      this.args,
+      this.config,
+    );
+    const response = await this.apiClient.customer.getCustomer({
+      customerId,
+    });
+    assertStatus(response, 200);
+    return response.data;
   }
 }

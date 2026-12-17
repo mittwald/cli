@@ -1,9 +1,7 @@
+import type { HeadlessHints } from "../../lib/headless/hints.js";
 import React from "react";
 import { ExecRenderBaseCommand } from "../../lib/basecommands/ExecRenderBaseCommand.js";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../rendering/process/process_flags.js";
+import { processFlags } from "../../rendering/process/process_flags.js";
 import { Args, Flags } from "@oclif/core";
 import { assertStatus } from "@mittwald/api-client";
 import Context, { contextIDNormalizers } from "../../lib/context/Context.js";
@@ -16,6 +14,12 @@ export default class Install extends ExecRenderBaseCommand<
   typeof Install,
   InstallResult
 > {
+  static headlessHints: HeadlessHints = {
+    readOnly: false,
+    destructive: false,
+    idempotent: false,
+    openWorld: false,
+  };
   static description = "Install an extension in a project or organization";
 
   static flags = {
@@ -46,7 +50,7 @@ export default class Install extends ExecRenderBaseCommand<
     const { consent } = this.flags;
     let { "org-id": orgId, "project-id": projectId } = this.flags;
 
-    const p = makeProcessRenderer(this.flags, "Installing extension");
+    const p = this.makeProcessRenderer("Installing extension");
 
     const ext = await p.runStep("Loading extension", async () => {
       const response = await this.apiClient.marketplace.extensionGetExtension({
@@ -76,6 +80,7 @@ export default class Install extends ExecRenderBaseCommand<
       );
       const consentedInteractively = await p.addConfirmation(
         "Consent to requested scopes?",
+        "--consent",
       );
 
       if (!consentedInteractively) {

@@ -61,4 +61,23 @@ export default [
       ],
     },
   },
+  {
+    files: ["src/commands/**", "src/lib/basecommands/**"],
+    ignores: ["src/lib/basecommands/BaseCommand.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["**/process_flags.js"],
+              importNames: ["makeProcessRenderer"],
+              message:
+                "Use this.makeProcessRenderer(title) so headless invocations get the headless renderer.",
+            },
+          ],
+        },
+      ],
+    },
+  },
 ];

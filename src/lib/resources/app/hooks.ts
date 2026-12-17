@@ -2,6 +2,7 @@ import type { MittwaldAPIV2 } from "@mittwald/api-client";
 import { usePromise } from "@mittwald/react-use-promise";
 import { assertStatus } from "@mittwald/api-client-commons";
 import { useRenderContext } from "../../../rendering/react/context.js";
+import { getAppFromUuid, getAppInstallationFromUuid } from "./uuid.js";
 
 type AppSystemSoftware = MittwaldAPIV2.Components.Schemas.AppSystemSoftware;
 type AppSystemSoftwareVersion =
@@ -12,26 +13,17 @@ type AppAppInstallation = MittwaldAPIV2.Components.Schemas.AppAppInstallation;
 
 export function useApp(appId: string): AppApp {
   const { apiClient } = useRenderContext();
-  const app = usePromise((id) => apiClient.app.getApp({ appId: id }), [appId]);
-  assertStatus(app, 200);
-
-  return app.data;
+  return usePromise((id) => getAppFromUuid(apiClient, id), [appId]);
 }
 
 export function useAppInstallation(
   appInstallationId: string,
 ): AppAppInstallation {
   const { apiClient } = useRenderContext();
-  const appInstallation = usePromise(
-    (id) =>
-      apiClient.app.getAppinstallation({
-        appInstallationId: id,
-      }),
+  return usePromise(
+    (id) => getAppInstallationFromUuid(apiClient, id),
     [appInstallationId],
   );
-  assertStatus(appInstallation, 200);
-
-  return appInstallation.data;
 }
 
 export function useAppVersion(

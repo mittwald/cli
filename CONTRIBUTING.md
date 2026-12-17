@@ -49,16 +49,43 @@ rendering components from the following entry points:
 | ------------------------- | ---------------------------------------------- | ------------------------------------------- |
 | `@mittwald/cli`           | [`src/index.ts`](src/index.ts)                 | Base commands, common types, error handling |
 | `@mittwald/cli/flags`     | [`src/api/flags.ts`](src/api/flags.ts)         | Resource ID flags, wait/SSH/container flags |
-| `@mittwald/cli/headless`  | [`src/api/headless.ts`](src/api/headless.ts)   | Run list and get commands in-process        |
+| `@mittwald/cli/headless`  | [`src/api/headless.ts`](src/api/headless.ts)   | Run commands in-process                     |
 | `@mittwald/cli/rendering` | [`src/api/rendering.ts`](src/api/rendering.ts) | Process renderer and React (Ink) components |
 | `@mittwald/cli/resources` | [`src/api/resources.ts`](src/api/resources.ts) | Helpers for API resources                   |
 
-Headless runs only commands based on `ListBaseCommand` or `GetBaseCommand` and
-returns what `--output json` prints. The caller passes the API token and user
-agent; it ignores the `--token` flag, the token file, `MITTWALD_API_TOKEN`,
-`MITTWALD_API_BASE_URL` and the context (context files and the working
-directory). The environment is still read once per process when the command
-metadata is loaded, and by axios for HTTP proxy settings.
+Headless runs every command that provides a public `headlessResult()` method and
+does not set `static headless = false`; the base classes provide it for list,
+get, exec and delete commands, and commands that need local processes, files or
+SSH opt out. Hidden commands and user and dev plugins are not available.
+
+List commands resolve with the data `--output json` shows, which some commands
+enrich with related objects (for example `app list`); get commands resolve with
+the API object. `ExecRenderBaseCommand` commands resolve with their internal
+`exec()` result, and commands with their own `headlessResult()` resolve with
+what that method documents. Only get results follow the API as is. The shapes of
+all other results may change in any release and are not covered by semantic
+versioning.
+
+Interactive input on the host (an editor, a file or stdin) is rejected with
+`HeadlessInteractionError`; pass flags instead. Without an `interaction`
+handler, every confirmation, input and selection rejects with
+`HeadlessInteractionError` naming the replacing flag. With a handler, the
+renderer passes the question and `{ replacedBy, mask }` to `confirm`, `input` or
+`select`, and a confirmation the handler declines rejects with
+`HeadlessConfirmationDeclinedError`. API failures reject with
+`HeadlessApiError`, which has `status`, `code`, `message` and `body`, or carry
+it as the `cause` of a command's own error; they never expose the axios error.
+Transport failures of the HTTP/2 logs request (a stream reset before any data, a
+refused connection) reject with the Node error. With `onRequest`, redirects are
+not followed, so every request that leaves the process went through it.
+
+Headless takes the API token and user agent from the caller, ignores the
+`--token` flag, the token file, `MITTWALD_API_TOKEN`, `MITTWALD_API_BASE_URL`
+and the context (context files and the working directory), reads the environment
+only once per process when command metadata is loaded and by axios for HTTP
+proxy settings, and never fills flags from environment variables. The
+`onRequest` callback is synchronous; throwing from it stops the request, and a
+promise-returning callback is rejected before the request is sent.
 
 ```typescript
 import { ExecRenderBaseCommand } from "@mittwald/cli";

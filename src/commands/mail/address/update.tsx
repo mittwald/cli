@@ -1,10 +1,8 @@
+import type { HeadlessHints } from "../../../lib/headless/hints.js";
 import { Flags } from "@oclif/core";
 import { assertStatus } from "@mittwald/api-client-commons";
 import { ExecRenderBaseCommand } from "../../../lib/basecommands/ExecRenderBaseCommand.js";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../../rendering/process/process_flags.js";
+import { processFlags } from "../../../rendering/process/process_flags.js";
 import { Text } from "ink";
 import { Success } from "../../../rendering/react/components/Success.js";
 import { ReactNode } from "react";
@@ -23,6 +21,12 @@ export default class Update extends ExecRenderBaseCommand<
   typeof Update,
   UpdateResult
 > {
+  static headlessHints: HeadlessHints = {
+    readOnly: false,
+    destructive: true,
+    idempotent: true,
+    openWorld: false,
+  };
   static summary = "Update a mail address";
   static description = `\
     This command can be used to update a mail address in a project.
@@ -190,7 +194,7 @@ export default class Update extends ExecRenderBaseCommand<
   }
 
   protected async exec(): Promise<UpdateResult> {
-    const process = makeProcessRenderer(this.flags, "Updating a mail address");
+    const process = this.makeProcessRenderer("Updating a mail address");
     const mailAddressId = await withMailAddressId(
       this.apiClient,
       Update,

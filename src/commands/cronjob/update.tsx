@@ -1,12 +1,10 @@
+import type { HeadlessHints } from "../../lib/headless/hints.js";
 import { ExecRenderBaseCommand } from "../../lib/basecommands/ExecRenderBaseCommand.js";
 import { Args, Flags } from "@oclif/core";
 import { ReactNode } from "react";
 import type { MittwaldAPIV2 } from "@mittwald/api-client";
 import { assertStatus } from "@mittwald/api-client-commons";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../rendering/process/process_flags.js";
+import { processFlags } from "../../rendering/process/process_flags.js";
 import { ProcessRenderer } from "../../rendering/process/process.js";
 import { Success } from "../../rendering/react/components/Success.js";
 import assertSuccess from "../../lib/apiutil/assert_success.js";
@@ -27,6 +25,12 @@ export default class Update extends ExecRenderBaseCommand<
   typeof Update,
   UpdateResult
 > {
+  static headlessHints: HeadlessHints = {
+    readOnly: false,
+    destructive: true,
+    idempotent: true,
+    openWorld: false,
+  };
   static description = "Update an existing cron job";
   static examples = [
     "# Change the schedule of a cron job\n<%= config.bin %> <%= command.id %> cron-XXXXXX --interval '0 * * * *'",
@@ -78,7 +82,7 @@ export default class Update extends ExecRenderBaseCommand<
   };
 
   protected async exec(): Promise<void> {
-    const process = makeProcessRenderer(this.flags, "Updating cron job");
+    const process = this.makeProcessRenderer("Updating cron job");
     const { "cronjob-id": cronjobId } = this.args;
     const currentCronjob = await this.apiClient.cronjob.getCronjob({
       cronjobId,

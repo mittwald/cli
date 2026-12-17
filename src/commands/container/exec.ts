@@ -11,6 +11,7 @@ import shellEscape from "shell-escape";
 import { prepareEnvironmentVariables } from "../../lib/resources/ssh/environment.js";
 
 export default class Exec extends ExtendedBaseCommand<typeof Exec> {
+  static headless = false;
   static summary =
     "Execute a command in a container via SSH non-interactively.";
   static description = sshUsageDocumentation;

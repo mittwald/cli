@@ -1,10 +1,8 @@
+import type { HeadlessHints } from "../../../lib/headless/hints.js";
 import { Args, Flags } from "@oclif/core";
 import { ExecRenderBaseCommand } from "../../../lib/basecommands/ExecRenderBaseCommand.js";
 import { ReactNode } from "react";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../../rendering/process/process_flags.js";
+import { processFlags } from "../../../rendering/process/process_flags.js";
 import { Success } from "../../../rendering/react/components/Success.js";
 import { Value } from "../../../rendering/react/components/Value.js";
 import { stackFlags } from "../../../lib/resources/stack/flags.js";
@@ -22,6 +20,12 @@ export default class Install extends ExecRenderBaseCommand<
   typeof Install,
   Result
 > {
+  static headlessHints: HeadlessHints = {
+    readOnly: false,
+    destructive: false,
+    idempotent: false,
+    openWorld: false,
+  };
   static summary = "Install a template into an existing container stack";
   static description = `\
 Adds the services and volumes of a container template to a stack that already exists, instead of creating a new stack for it.
@@ -61,9 +65,13 @@ Template user inputs can be supplied non-interactively with one or more --input 
   };
 
   protected async exec(): Promise<Result> {
-    const process = makeProcessRenderer(
-      this.flags,
+    const process = this.makeProcessRenderer(
       "Installing template into container stack",
+    );
+    const providedInputs = parseEnvironmentVariablesFromArray(
+      this.flags.input,
+      this.host,
+      "--input",
     );
     const stackId = await this.withStackId(Install);
     const templateId = this.args["template-id"];
@@ -83,7 +91,6 @@ Template user inputs can be supplied non-interactively with one or more --input 
       );
     }
 
-    const providedInputs = parseEnvironmentVariablesFromArray(this.flags.input);
     const userInputs = await collectTemplateUserInputs(
       template.userInputs ?? [],
       providedInputs,

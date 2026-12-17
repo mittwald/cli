@@ -3,8 +3,7 @@ import {
   MittwaldAPIV2,
   MittwaldAPIV2Client,
 } from "@mittwald/api-client";
-import * as fs from "fs/promises";
-import { pathExists } from "../../util/fs/pathExists.js";
+import { type HostAccess } from "../../host/host.js";
 import {
   parseEnvironmentVariablesFromArray,
   parseEnvironmentVariablesFromStr,
@@ -20,15 +19,17 @@ type ContainerContainerImageConfigExposedPort =
  *
  * @param envFlags Array of environment variable strings in KEY=VALUE format
  * @param envFiles Array of paths to env files
+ * @param host Host access used to resolve KEY entries and read env files
  * @returns An object containing environment variable key-value pairs
  */
 export async function parseEnvironmentVariables(
-  envFlags: string[] = [],
-  envFiles: string[] = [],
+  envFlags: string[] | undefined,
+  envFiles: string[] | undefined,
+  host: HostAccess,
 ): Promise<Record<string, string>> {
   return {
-    ...parseEnvironmentVariablesFromArray(envFlags),
-    ...(await parseEnvironmentVariablesFromFile(envFiles)),
+    ...parseEnvironmentVariablesFromArray(envFlags, host),
+    ...(await parseEnvironmentVariablesFromFile(envFiles, host)),
   };
 }
 
@@ -36,18 +37,25 @@ export async function parseEnvironmentVariables(
  * Parses environment variables from env files
  *
  * @param envFiles Array of paths to env files
+ * @param host Host access used to read env files
  * @returns An object containing environment variable key-value pairs
  */
 export async function parseEnvironmentVariablesFromFile(
-  envFiles: string[] = [],
+  envFiles: string[] | undefined,
+  host: HostAccess,
 ): Promise<Record<string, string>> {
   const result: Record<string, string> = {};
-  for (const envFile of envFiles) {
-    if (!(await pathExists(envFile))) {
-      throw new Error(`Env file not found: ${envFile}`);
+  for (const envFile of envFiles ?? []) {
+    let fileContent: string;
+    try {
+      fileContent = await host.readFile(envFile, "--env KEY=VALUE");
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+        throw new Error(`Env file not found: ${envFile}`, { cause: error });
+      }
+      throw error;
     }
 
-    const fileContent = await fs.readFile(envFile, { encoding: "utf-8" });
     const parsed = parseEnvironmentVariablesFromStr(fileContent);
 
     Object.assign(result, parsed);

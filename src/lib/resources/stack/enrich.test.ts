@@ -1,5 +1,6 @@
 import { type MittwaldAPIV2 } from "@mittwald/api-client";
 import { describe, expect, it, jest, beforeEach } from "@jest/globals";
+import { cliHostAccess } from "../../host/host.js";
 
 const mockReadFile = jest.fn<typeof import("fs/promises").readFile>();
 
@@ -41,7 +42,7 @@ describe("enrichStackDefinition", () => {
       },
     };
 
-    const result = await enrichStackDefinition(input);
+    const result = await enrichStackDefinition(input, cliHostAccess);
     expect(result).toEqual(expected);
     expect(mockReadFile).not.toHaveBeenCalled();
   });
@@ -56,7 +57,7 @@ describe("enrichStackDefinition", () => {
       },
     };
 
-    const result = await enrichStackDefinition(input);
+    const result = await enrichStackDefinition(input, cliHostAccess);
 
     expect(result).toEqual(input);
     expect(mockReadFile).not.toHaveBeenCalled();
@@ -74,7 +75,7 @@ describe("enrichStackDefinition", () => {
       },
     };
 
-    const result = await enrichStackDefinition(input);
+    const result = await enrichStackDefinition(input, cliHostAccess);
 
     expect(mockReadFile).toHaveBeenCalledWith(".env", "utf-8");
     expect(result).toEqual({
@@ -104,7 +105,7 @@ describe("enrichStackDefinition", () => {
       },
     };
 
-    const result = await enrichStackDefinition(input);
+    const result = await enrichStackDefinition(input, cliHostAccess);
 
     expect(mockReadFile).toHaveBeenCalledWith(".env", "utf-8");
     expect(mockReadFile).toHaveBeenCalledWith(".env.local", "utf-8");
@@ -138,7 +139,7 @@ describe("enrichStackDefinition", () => {
       },
     };
 
-    const result = await enrichStackDefinition(input);
+    const result = await enrichStackDefinition(input, cliHostAccess);
 
     expect(result).toEqual({
       services: {
@@ -177,7 +178,7 @@ describe("enrichStackDefinition", () => {
       },
     };
 
-    const result = await enrichStackDefinition(input);
+    const result = await enrichStackDefinition(input, cliHostAccess);
 
     expect(result).toEqual({
       services: {
@@ -213,7 +214,7 @@ describe("enrichStackDefinition", () => {
       },
     };
 
-    const result = await enrichStackDefinition(input);
+    const result = await enrichStackDefinition(input, cliHostAccess);
 
     expect(result).toEqual({
       services: {
@@ -265,7 +266,10 @@ describe("Integration Test: Docker Compose to Mittwald API Request transformatio
     const sanitizedStack = sanitizeStackDefinition(parsedStack);
 
     // Step 3: Enrich stack definition (process environment variables)
-    const enrichedStack = await enrichStackDefinition(sanitizedStack);
+    const enrichedStack = await enrichStackDefinition(
+      sanitizedStack,
+      cliHostAccess,
+    );
 
     // Expected API request format after the transformation
     const expectedApiRequest: Partial<StackRequest> = {
@@ -330,7 +334,10 @@ describe("Integration Test: Docker Compose to Mittwald API Request transformatio
     const sanitizedStack = sanitizeStackDefinition(parsedStack);
 
     // Step 3: Enrich stack definition (process environment variables)
-    const enrichedStack = await enrichStackDefinition(sanitizedStack);
+    const enrichedStack = await enrichStackDefinition(
+      sanitizedStack,
+      cliHostAccess,
+    );
 
     // Expected API request format after the transformation
     const expectedApiRequest: Partial<StackRequest> = {
@@ -389,7 +396,10 @@ describe("Integration Test: Docker Compose to Mittwald API Request transformatio
 
     // Step 3: Enrich stack definition (process environment variables)
     // this one deals with additional env files *per service*
-    const enrichedStack = await enrichStackDefinition(sanitizedStack);
+    const enrichedStack = await enrichStackDefinition(
+      sanitizedStack,
+      cliHostAccess,
+    );
 
     // Expected API request format after the transformation
     const expectedApiRequest: Partial<StackRequest> = {

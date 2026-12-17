@@ -1,9 +1,6 @@
 import { ExecRenderBaseCommand } from "../../lib/basecommands/ExecRenderBaseCommand.js";
 import React, { ReactNode } from "react";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../rendering/process/process_flags.js";
+import { processFlags } from "../../rendering/process/process_flags.js";
 import * as cp from "child_process";
 import { Box, Text } from "ink";
 import { Value } from "../../rendering/react/components/Value.js";
@@ -21,6 +18,7 @@ export class PortForward extends ExecRenderBaseCommand<
   typeof PortForward,
   Record<string, never>
 > {
+  static headless = false;
   static summary = "Forward a container port to a local port";
   static description =
     "This command forwards a TCP port from a container to a local port on your machine. This allows you to connect to services running in the container as if they were running on your local machine.\n\n" +
@@ -53,7 +51,7 @@ export class PortForward extends ExecRenderBaseCommand<
       this.config,
     );
 
-    const p = makeProcessRenderer(this.flags, "Port-forwarding a container");
+    const p = this.makeProcessRenderer("Port-forwarding a container");
 
     const { host, user } = await getSSHConnectionForContainer(
       this.apiClient,

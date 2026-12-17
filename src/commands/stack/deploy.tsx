@@ -2,10 +2,8 @@ import { ExecRenderBaseCommand } from "../../lib/basecommands/ExecRenderBaseComm
 import { stackFlags, withStackId } from "../../lib/resources/stack/flags.js";
 import { ReactNode } from "react";
 import { Flags, ux } from "@oclif/core";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../rendering/process/process_flags.js";
+import { processFlags } from "../../rendering/process/process_flags.js";
+import { ProcessRenderer } from "../../rendering/process/process.js";
 import {
   loadStackFromFile,
   loadStackFromStr,
@@ -37,6 +35,7 @@ type ContainerStackResponse =
   MittwaldAPIV2.Components.Schemas.ContainerStackResponse;
 
 export class Deploy extends ExecRenderBaseCommand<typeof Deploy, DeployResult> {
+  static headless = false;
   static description =
     "Deploys a docker-compose compatible file to a mittwald container stack";
   static aliases = ["stack:up"];
@@ -104,7 +103,7 @@ This flag is mutually exclusive with --compose-file.`,
 
   private async getExistingStack(
     stackId: string,
-    renderer: ReturnType<typeof makeProcessRenderer>,
+    renderer: ProcessRenderer,
   ): Promise<ContainerStackResponse> {
     return renderer.runStep("retrieving current stack state", async () => {
       const resp = await this.apiClient.container.getStack({ stackId });
@@ -115,7 +114,7 @@ This flag is mutually exclusive with --compose-file.`,
 
   private async confirmDeletion(
     servicesToDelete: string[],
-    renderer: ReturnType<typeof makeProcessRenderer>,
+    renderer: ProcessRenderer,
   ): Promise<boolean> {
     if (servicesToDelete.length === 0) {
       return true;
@@ -144,7 +143,7 @@ This flag is mutually exclusive with --compose-file.`,
   private async deployStack(
     stackId: string,
     stackDefinition: RawStackInput,
-    renderer: ReturnType<typeof makeProcessRenderer>,
+    renderer: ProcessRenderer,
   ): Promise<ContainerStackResponse> {
     return renderer.runStep("deploying stack", async () => {
       const resp = await this.apiClient.container.declareStack({
@@ -159,7 +158,7 @@ This flag is mutually exclusive with --compose-file.`,
   private async recreateServices(
     stackId: string,
     declaredStack: ContainerStackResponse,
-    renderer: ReturnType<typeof makeProcessRenderer>,
+    renderer: ProcessRenderer,
   ): Promise<string[]> {
     const restartedServices: string[] = [];
 
@@ -186,7 +185,7 @@ This flag is mutually exclusive with --compose-file.`,
     source: { template: string } | { composeFile: string },
     envFile: string,
     existing: ContainerStackResponse,
-    renderer: ReturnType<typeof makeProcessRenderer>,
+    renderer: ProcessRenderer,
   ): Promise<RawStackInput> {
     // Build environment: start with process.env, then template .env, then local --env-file
     let env: Record<string, string | undefined> = { ...process.env };
@@ -235,13 +234,9 @@ This flag is mutually exclusive with --compose-file.`,
       "from-template": fromTemplate,
       "env-file": envFile,
     } = this.flags;
-    const r = makeProcessRenderer(
-      {
-        quiet: this.flags.quiet || this.flags.output === "json",
-        json: undefined,
-      },
-      "Deploying container stack",
-    );
+    const r = this.makeProcessRenderer("Deploying container stack", {
+      quiet: this.flags.quiet || this.flags.output === "json",
+    });
 
     const existingStack = await this.getExistingStack(stackId, r);
     const stackSource = fromTemplate
@@ -257,7 +252,7 @@ This flag is mutually exclusive with --compose-file.`,
 
     stackDefinition = sanitizeStackDefinition(stackDefinition);
     stackDefinition = await r.runStep("getting image configurations", () =>
-      enrichStackDefinition(stackDefinition),
+      enrichStackDefinition(stackDefinition, this.host),
     );
 
     const servicesToDelete = this.findServicesToDelete(

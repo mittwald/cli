@@ -1,3 +1,4 @@
+import type { HeadlessHints } from "../../../lib/headless/hints.js";
 import { ExecRenderBaseCommand } from "../../../lib/basecommands/ExecRenderBaseCommand.js";
 import React from "react";
 import { AppInstallationResult } from "../../../lib/resources/app/Installer.js";
@@ -7,6 +8,12 @@ export default class InstallMatomo extends ExecRenderBaseCommand<
   typeof InstallMatomo,
   AppInstallationResult
 > {
+  static headlessHints: HeadlessHints = {
+    readOnly: false,
+    destructive: false,
+    idempotent: false,
+    openWorld: false,
+  };
   static description = matomoInstaller.description;
   static flags = matomoInstaller.flags;
 
@@ -15,6 +22,7 @@ export default class InstallMatomo extends ExecRenderBaseCommand<
       this.apiClient,
       this.args,
       this.flags,
+      this.makeProcessRenderer(`Installing ${matomoInstaller.appName}`),
       this.config,
     );
   }

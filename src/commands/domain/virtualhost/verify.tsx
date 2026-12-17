@@ -1,12 +1,10 @@
+import type { HeadlessHints } from "../../../lib/headless/hints.js";
 import { ReactNode } from "react";
 import { Args } from "@oclif/core";
 import type { MittwaldAPIV2 } from "@mittwald/api-client";
 import { Text } from "ink";
 import { ExecRenderBaseCommand } from "../../../lib/basecommands/ExecRenderBaseCommand.js";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../../rendering/process/process_flags.js";
+import { processFlags } from "../../../rendering/process/process_flags.js";
 import { getVirtualHost } from "../../../lib/resources/domain/virtualhost/ingress.js";
 import {
   needsOwnershipVerification,
@@ -20,12 +18,19 @@ type IngressIngress = MittwaldAPIV2.Components.Schemas.IngressIngress;
 
 type Result = {
   ingress: IngressIngress;
+  verified: boolean;
 };
 
 export default class Verify extends ExecRenderBaseCommand<
   typeof Verify,
   Result
 > {
+  static headlessHints: HeadlessHints = {
+    readOnly: false,
+    destructive: false,
+    idempotent: true,
+    openWorld: false,
+  };
   static summary = "Verify the ownership of a virtual host's domain";
   static description =
     "Asks mStudio to check the TXT record that proves the ownership of the virtual host's domain. The virtual host gets its IP addresses once its domain is verified.";
@@ -57,7 +62,7 @@ export default class Verify extends ExecRenderBaseCommand<
   }
 
   protected async exec(): Promise<Result> {
-    const p = makeProcessRenderer(this.flags, "Verifying domain ownership");
+    const p = this.makeProcessRenderer("Verifying domain ownership");
     const ingressId = this.args["virtual-host-id"];
 
     const ingress = await p.runStep("fetching virtual host", () =>
@@ -71,7 +76,7 @@ export default class Verify extends ExecRenderBaseCommand<
           verification.
         </Success>,
       );
-      return { ingress };
+      return { ingress, verified: true };
     }
 
     const verified = await p.runStep("checking TXT record", () =>
@@ -85,7 +90,7 @@ export default class Verify extends ExecRenderBaseCommand<
         </Text>,
       );
       this.unverified = true;
-      return { ingress };
+      return { ingress, verified: false };
     }
 
     const verifiedIngress = await p.runStep("fetching virtual host", () =>
@@ -97,7 +102,7 @@ export default class Verify extends ExecRenderBaseCommand<
         The domain of <Value>{verifiedIngress.hostname}</Value> is verified.
       </Success>,
     );
-    return { ingress: verifiedIngress };
+    return { ingress: verifiedIngress, verified: true };
   }
 
   protected render({ ingress }: Result): ReactNode {

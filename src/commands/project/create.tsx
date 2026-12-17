@@ -1,21 +1,26 @@
+import type { HeadlessHints } from "../../lib/headless/hints.js";
 import { Flags } from "@oclif/core";
 import { assertStatus } from "@mittwald/api-client-commons";
 import { serverFlags } from "../../lib/resources/server/flags.js";
 import { ExecRenderBaseCommand } from "../../lib/basecommands/ExecRenderBaseCommand.js";
 import React, { ReactNode } from "react";
 import { Success } from "../../rendering/react/components/Success.js";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../rendering/process/process_flags.js";
+import { processFlags } from "../../rendering/process/process_flags.js";
 import { waitFlags, waitUntil } from "../../lib/wait.js";
 import Context from "../../lib/context/Context.js";
 import { Value } from "../../rendering/react/components/Value.js";
+import { withHeadless } from "../../lib/headless/flags.js";
 
 export default class Create extends ExecRenderBaseCommand<
   typeof Create,
   { projectId: string }
 > {
+  static headlessHints: HeadlessHints = {
+    readOnly: false,
+    destructive: false,
+    idempotent: false,
+    openWorld: false,
+  };
   static description = "Create a new project";
 
   static flags = {
@@ -27,16 +32,20 @@ export default class Create extends ExecRenderBaseCommand<
       required: true,
       description: "A description for the project.",
     }),
-    "update-context": Flags.boolean({
-      description: "update the CLI context to use the newly created project",
-      char: "c",
-    }),
+    "update-context": withHeadless(
+      Flags.boolean({
+        description: "update the CLI context to use the newly created project",
+        char: "c",
+      }),
+      "reject",
+    ),
   };
 
   protected async exec(): Promise<{ projectId: string }> {
     const { flags } = await this.parse(Create);
+
     const { description } = flags;
-    const process = makeProcessRenderer(flags, "Creating project");
+    const process = this.makeProcessRenderer("Creating project");
     const serverId = await this.withServerId(Create);
 
     const stepCreating = process.addStep("creating a new project");

@@ -1,14 +1,22 @@
+import type { HeadlessHints } from "../../../lib/headless/hints.js";
 import { MittwaldAPIV2 } from "@mittwald/api-client";
 import { GetBaseCommand } from "../../../lib/basecommands/GetBaseCommand.js";
 import { Args, Flags } from "@oclif/core";
 import { BaseCommand } from "../../../lib/basecommands/BaseCommand.js";
 import { assertStatus } from "@mittwald/api-client-commons";
 import { printToPager } from "../../../lib/util/pager.js";
+import { withHeadless } from "../../../lib/headless/flags.js";
 
 export type PathParams =
   MittwaldAPIV2.Paths.V2CronjobsCronjobIdExecutionsExecutionId.Get.Parameters.Path;
 
 export class Logs extends BaseCommand {
+  static headlessHints: HeadlessHints = {
+    readOnly: true,
+    destructive: false,
+    idempotent: true,
+    openWorld: false,
+  };
   static summary = "Get the log output of a cronjob execution.";
   static description =
     "This command prints the log output of a cronjob execution. " +
@@ -20,9 +28,12 @@ export class Logs extends BaseCommand {
 
   static flags = {
     ...GetBaseCommand.baseFlags,
-    "no-pager": Flags.boolean({
-      description: "Disable pager for output.",
-    }),
+    "no-pager": withHeadless(
+      Flags.boolean({
+        description: "Disable pager for output.",
+      }),
+      "ignore",
+    ),
   };
   static args = {
     "cronjob-id": Args.string({
@@ -35,13 +46,37 @@ export class Logs extends BaseCommand {
     }),
   };
 
+  public async headlessResult(): Promise<unknown> {
+    const { args } = await this.parse(Logs);
+    return this.loadLogs({
+      cronjobId: args["cronjob-id"],
+      executionId: args["execution-id"],
+    });
+  }
+
   public async run(): Promise<void> {
     const { flags, args } = await this.parse(Logs);
 
-    const cronjobId = args["cronjob-id"];
-    const executionId = args["execution-id"];
     const usePager = process.stdin.isTTY && !flags["no-pager"];
+    const logs = await this.loadLogs({
+      cronjobId: args["cronjob-id"],
+      executionId: args["execution-id"],
+    });
 
+    if (usePager) {
+      printToPager(logs);
+    } else {
+      this.log(logs);
+    }
+  }
+
+  private async loadLogs({
+    cronjobId,
+    executionId,
+  }: {
+    cronjobId: string;
+    executionId: string;
+  }): Promise<string> {
     const cronJob = await this.apiClient.cronjob.getCronjob({
       cronjobId,
     });
@@ -64,10 +99,6 @@ export class Logs extends BaseCommand {
     });
     assertStatus(response, 200);
 
-    if (usePager) {
-      printToPager(response.data);
-    } else {
-      this.log(response.data);
-    }
+    return response.data;
   }
 }

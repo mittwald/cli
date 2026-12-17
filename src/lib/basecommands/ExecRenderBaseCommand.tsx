@@ -30,6 +30,10 @@ export abstract class ExecRenderBaseCommand<
   };
   protected abstract exec(): Promise<TRes>;
 
+  public async headlessResult(): Promise<unknown> {
+    return this.exec();
+  }
+
   public async run(): Promise<void> {
     const result = await this.exec();
     const wrappedRender = wrapRender(this.render.bind(this));

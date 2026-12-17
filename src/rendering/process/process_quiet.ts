@@ -40,15 +40,26 @@ export class SilentProcessRenderer implements ProcessRenderer {
     return Promise.resolve();
   }
 
-  public addConfirmation(): Promise<boolean> {
+  public addConfirmation(
+    _question?: string,
+    _replacedBy?: string,
+  ): Promise<boolean> {
     return Promise.resolve(true);
   }
 
-  public addInput(): Promise<string> {
+  public addInput(
+    _question?: string,
+    _mask?: boolean,
+    _replacedBy?: string,
+  ): Promise<string> {
     throw new Error("no interactive input available in quiet mode");
   }
 
-  public addSelect<TVal>(): Promise<TVal> {
+  public addSelect<TVal>(
+    _question?: string,
+    _options?: { value: TVal; label: string }[],
+    _replacedBy?: string,
+  ): Promise<TVal> {
     throw new Error("no interactive input available in quiet mode");
   }
 

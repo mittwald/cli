@@ -1,8 +1,6 @@
+import type { HeadlessHints } from "../../lib/headless/hints.js";
 import { ExecRenderBaseCommand } from "../../lib/basecommands/ExecRenderBaseCommand.js";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../rendering/process/process_flags.js";
+import { processFlags } from "../../rendering/process/process_flags.js";
 import { ReactNode } from "react";
 import { Args, Flags } from "@oclif/core";
 import { assertStatus } from "@mittwald/api-client-commons";
@@ -16,6 +14,12 @@ type Result = {
 };
 
 export class Delete extends ExecRenderBaseCommand<typeof Delete, Result> {
+  static headlessHints: HeadlessHints = {
+    readOnly: false,
+    destructive: true,
+    idempotent: true,
+    openWorld: false,
+  };
   static summary = "Remove one or more volumes";
   static description =
     "Removes named volumes from a container stack. Be careful as this will permanently delete the volume data.";
@@ -41,7 +45,7 @@ export class Delete extends ExecRenderBaseCommand<typeof Delete, Result> {
   };
 
   protected async exec(): Promise<Result> {
-    const process = makeProcessRenderer(this.flags, "Removing volume");
+    const process = this.makeProcessRenderer("Removing volume");
     const projectId = await this.withProjectId(Delete);
     const stackId = await this.withStackId(Delete);
     const { name: volumeName } = this.args;
