@@ -49,7 +49,7 @@ export abstract class ListBaseCommand<
     this.flags = flags as Flags<T>;
   }
 
-  public async run(): Promise<void> {
+  public async exec(): Promise<TItem[]> {
     const response = await this.getData();
     let data: TItem[];
 
@@ -59,6 +59,12 @@ export abstract class ListBaseCommand<
     } else {
       data = response;
     }
+
+    return data;
+  }
+
+  public async run(): Promise<void> {
+    const data = await this.exec();
 
     this.formatter.log(data, this.getColumns(data), this.flags as ListOptions);
   }
