@@ -54,7 +54,10 @@ export default class List extends ListBaseCommand<
         header: "User ID",
         extended: true,
       },
-      user: { header: "User", get: (row) => row.email || "unknown" },
+      user: {
+        header: "User",
+        get: (row) => (!row.emailHidden && row.email) || "unknown",
+      },
       name: {
         header: "Name",
         extended: true,

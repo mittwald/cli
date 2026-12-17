@@ -47,7 +47,7 @@ export class List extends ListBaseCommand<typeof List, ResponseItem, Response> {
       id: baseColumns.id,
       role: {},
       user: {
-        get: (item) => item.email || "(unknown user)",
+        get: (item) => (!item.emailHidden && item.email) || "(unknown user)",
       },
       name: {
         header: "Name",

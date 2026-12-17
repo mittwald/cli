@@ -49,7 +49,8 @@ export class Revoke extends ExecRenderBaseCommand<
 
     process.complete(
       <Success>
-        User <Value>{user.email}</Value> was removed from the organization.
+        User <Value>{(!user.emailHidden && user.email) || user.userId}</Value>{" "}
+        was removed from the organization.
       </Success>,
     );
 
