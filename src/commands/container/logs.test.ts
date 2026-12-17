@@ -156,7 +156,7 @@ async function settleWithFakeTimers<T>(promise: Promise<T>): Promise<T> {
       settled = true;
     },
   );
-  for (let i = 0; i < 100 && !settled; i++) {
+  while (!settled) {
     await new Promise<void>((resolve) => setImmediate(resolve));
     await jest.runOnlyPendingTimersAsync();
   }
