@@ -1,3 +1,11 @@
+## [1.31.3](https://github.com/mittwald/cli/compare/v1.31.2...v1.31.3) (2026-12-17)
+
+
+### Bug Fixes
+
+* **app:** break the import cycle between app commands and installers ([#2302](https://github.com/mittwald/cli/issues/2302)) ([b920f84](https://github.com/mittwald/cli/commit/b920f84d5032beae5a8d9d257f7ce15776de683c))
+* **container:** fetch logs through the API client so --token is honoured ([#2303](https://github.com/mittwald/cli/issues/2303)) ([5f44061](https://github.com/mittwald/cli/commit/5f4406191761225fd4bac172d3117c4c4eed8982)), closes [#2299](https://github.com/mittwald/cli/issues/2299)
+
 ## [1.31.2](https://github.com/mittwald/cli/compare/v1.31.1...v1.31.2) (2026-12-04)
 
 
