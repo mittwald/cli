@@ -170,6 +170,17 @@ function isHeadlessCapable(commandClass: HeadlessCommandConstructor): boolean {
   );
 }
 
+function requireHints(
+  commandId: string,
+  hints: HeadlessHints | undefined,
+): HeadlessHints {
+  if (hints === undefined) {
+    throw new Error(`Command "${commandId}" declares no headless hints`);
+  }
+
+  return hints;
+}
+
 export async function listHeadlessCommands(): Promise<HeadlessCommand[]> {
   const config = await loadCliConfig();
   const canonical = config.commands.filter(
@@ -221,7 +232,7 @@ export async function listHeadlessCommands(): Promise<HeadlessCommand[]> {
       description: loadable.description,
       flags,
       args,
-      hints: loaded.headlessHints as HeadlessHints,
+      hints: requireHints(loadable.id, loaded.headlessHints),
     });
   }
 

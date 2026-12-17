@@ -14,11 +14,6 @@ import { commandsDir, listCommandFiles } from "./test_helpers.js";
 
 const testDir = dirname(fileURLToPath(import.meta.url));
 
-type HeadlessCommandClass = typeof Command & {
-  headless?: boolean;
-  headlessHints?: HeadlessHints;
-};
-
 const allowedOwners: unknown[] = [
   ListBaseCommand,
   GetBaseCommand,
@@ -28,7 +23,6 @@ const allowedOwners: unknown[] = [
 async function loadAllCommandModules(): Promise<void> {
   for (const file of await listCommandFiles(commandsDir)) {
     const specifier = relative(testDir, file).replace(/\.tsx?$/, ".js");
-    // Dynamic import loads command files discovered at runtime without concurrent Config.load imports.
     await import(specifier);
   }
 }
@@ -109,7 +103,7 @@ describe("headless hints", () => {
       if (!allowedOwners.includes(owner)) {
         const ownerName =
           typeof owner === "function" ? owner.name : String(owner);
-        const className = (commandClass as HeadlessCommandClass).name;
+        const className = (commandClass as typeof Command).name;
         offenders.push(`${command.id} (${className}): hints from ${ownerName}`);
       }
     }
