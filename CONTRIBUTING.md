@@ -63,6 +63,9 @@ shows, exec and delete commands return the command's result (often an ID or
 nothing), and commands with their own output (such as logs and conversation
 show) return their data. Commands whose CLI output is not JSON, such as
 `app version-info` and `project filesystem usage`, return the API data headless.
+The results of list and get commands are the API objects they fetch. The results
+of all other commands are the internal `exec()` result of the command, whose
+shape may change in any release and is not covered by semantic versioning.
 Interactive input (confirmations, prompts, and editor, file or stdin message
 input) is rejected with `HeadlessInteractionError`; pass flags instead. Headless
 takes the API token and user agent from the caller, ignores the `--token` flag,

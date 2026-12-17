@@ -333,6 +333,14 @@ export async function listHeadlessCommands(): Promise<HeadlessCommand[]> {
   return commands.sort((a, b) => a.id.localeCompare(b.id));
 }
 
+/**
+ * Run a command in headless mode and return its result.
+ *
+ * The results of list and get commands are the API objects they fetch. The
+ * results of all other commands are the internal `exec()` result of the
+ * command, whose shape may change in any release and is not covered by semantic
+ * versioning.
+ */
 export async function invokeCommand(
   commandId: string,
   argv: string[],
