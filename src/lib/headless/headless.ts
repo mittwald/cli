@@ -7,7 +7,7 @@ import Duration from "../units/Duration.js";
 import ByteQuantity from "../units/ByteQuantity.js";
 import { HEADLESS_MAX_CONTENT_LENGTH, markHeadlessConfig } from "./config.js";
 import { type HostAccess, headlessHostAccess } from "../host/host.js";
-import { headlessFlagMode } from "./flags.js";
+import { headlessFlagMetadata } from "./flags.js";
 import { resolveOperation } from "./operations.js";
 import { toHeadlessError } from "./errors.js";
 import { type HeadlessHints, requireHints } from "./hints.js";
@@ -237,13 +237,19 @@ export async function listHeadlessCommands(): Promise<HeadlessCommand[]> {
         .map(([name, flag]) => ({
           name,
           flag,
-          mode: headlessFlagMode(rawFlags[name]),
+          metadata: headlessFlagMetadata(rawFlags[name]),
         }))
-        .filter(({ mode }) => mode !== "ignore" && mode !== "reject")
-        .map(({ name, flag, mode }) => {
+        .filter(
+          ({ metadata }) =>
+            metadata?.mode !== "ignore" && metadata?.mode !== "reject",
+        )
+        .map(({ name, flag, metadata }) => {
           const mapped = mapFlag(flag);
-          if (mode === "required") {
+          if (metadata?.mode === "required") {
             mapped.required = true;
+          }
+          if (metadata?.description !== undefined) {
+            mapped.description = metadata.description;
           }
           return [name, mapped];
         }),

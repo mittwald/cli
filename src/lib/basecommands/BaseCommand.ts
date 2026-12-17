@@ -5,7 +5,7 @@ import { createApiClient } from "../apiutil/createApiClient.js";
 import { configureAxiosBaseURL } from "../apiutil/api_baseurl.js";
 import NoTokenFoundError from "../error/NoTokenFoundError.js";
 import { isHeadlessConfig } from "../headless/config.js";
-import { headlessFlagMode, withHeadless } from "../headless/flags.js";
+import { headlessFlagMetadata, withHeadless } from "../headless/flags.js";
 import {
   HeadlessInteractionError,
   type HeadlessInteraction,
@@ -25,7 +25,7 @@ function headlessParserFlags<T extends Record<string, unknown>>(
 
   const projected: Record<string, unknown> = {};
   for (const [name, flag] of Object.entries(flags)) {
-    if (headlessFlagMode(flag) === "reject") {
+    if (headlessFlagMetadata(flag)?.mode === "reject") {
       continue;
     }
 
@@ -112,21 +112,18 @@ export abstract class BaseCommand extends CoreBaseCommand {
       ...ctor.baseFlags,
       ...ctor.flags,
     };
-    const checks = Object.entries(definitions)
-      .map(([name, flag]) => ({ name, mode: headlessFlagMode(flag) }))
-      .filter(({ mode }) => mode === "reject" || mode === "required");
-    if (checks.length === 0) {
+    const requiredFlags = Object.keys(definitions).filter(
+      (name) => headlessFlagMetadata(definitions[name])?.mode === "required",
+    );
+    if (requiredFlags.length === 0) {
       return;
     }
 
     const { flags } = await this.parse(this.ctor);
     const values = flags as Record<string, unknown>;
-    for (const { name, mode } of checks) {
+    for (const name of requiredFlags) {
       const value = values[name];
-      if (
-        mode === "required" &&
-        (value === undefined || value === false || value === "")
-      ) {
+      if (value === undefined || value === false || value === "") {
         throw new HeadlessInteractionError(
           `Flag --${name} is required headless`,
         );

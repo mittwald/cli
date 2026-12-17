@@ -1,9 +1,10 @@
 // Jest cannot import many command modules concurrently; these command modules are statically imported before Config.load.
-import "../../commands/project/create.js";
+import ProjectCreate from "../../commands/project/create.js";
 import "../../commands/app/install/wordpress.js";
 import "../../commands/conversation/create.js";
 import "../../commands/cronjob/create.js";
 import "../../commands/mail/address/create.js";
+import "../../commands/mail/address/update.js";
 import "../../commands/mail/deliverybox/create.js";
 import "../../commands/stack/create.js";
 import {
@@ -15,7 +16,9 @@ import {
   it,
 } from "@jest/globals";
 import nock from "nock";
+import { Config } from "@oclif/core";
 import { HeadlessInteractionError } from "../../api/headless.js";
+import { wordpressInstaller } from "../resources/app/installers.js";
 import { invokeCommand, listHeadlessCommands } from "./headless.js";
 
 const projectId = "7f2e4a8c-3c2e-4e66-9a8d-2a1f5e6b7c8d";
@@ -56,18 +59,72 @@ describe("headless flag markers", () => {
     );
   });
 
-  it("rejects a missing required flag without any API request", async () => {
-    const error = await invokeCommand(
-      "app:install:wordpress",
-      ["--project-id", projectId, "--admin-user", "placeholder-admin"],
-      headlessOptions,
-    ).catch((err: unknown) => err);
+  it("still accepts --update-context when parsed for the CLI", async () => {
+    class CliProjectCreate extends ProjectCreate {
+      async parseUpdateContext() {
+        const { flags } = await this.parse(ProjectCreate);
+        return flags["update-context"];
+      }
+    }
 
-    expect(error).toBeInstanceOf(HeadlessInteractionError);
-    expect((error as Error).message).toBe(
-      "Flag --admin-pass is required headless",
+    const config = await Config.load({
+      root: process.cwd(),
+      userPlugins: false,
+      devPlugins: false,
+    });
+    const command = new CliProjectCreate(
+      [
+        "--server-id",
+        "s-abc123",
+        "--description",
+        "placeholder project",
+        "--update-context",
+      ],
+      config,
     );
+    await expect(command.parseUpdateContext()).resolves.toBe(true);
   });
+
+  it.each([
+    { kind: "missing", adminPass: [] },
+    { kind: "empty", adminPass: ["--admin-pass", ""] },
+  ])(
+    "rejects an admin password that is $kind before installing WordPress",
+    async ({ adminPass }) => {
+      nock("https://api.mittwald.de")
+        .get(`/v2/projects/${projectId}`)
+        .reply(200, { id: projectId })
+        .get("/v2/users/self")
+        .reply(200, { email: "admin@example.invalid" })
+        .get(`/v2/apps/${wordpressInstaller.appId}/versions`)
+        .reply(200, [{ id: "placeholder-version", internalVersion: "1.0.0" }]);
+      const installScope = nock("https://api.mittwald.de")
+        .post(`/v2/projects/${projectId}/app-installations`)
+        .reply(400, { message: "unexpected install" });
+
+      const error = await invokeCommand(
+        "app:install:wordpress",
+        [
+          "--project-id",
+          projectId,
+          "--admin-user",
+          "placeholder-admin",
+          "--host",
+          "https://example.invalid",
+          "--site-title",
+          "placeholder title",
+          ...adminPass,
+        ],
+        headlessOptions,
+      ).catch((err: unknown) => err);
+
+      expect(installScope.isDone()).toBe(false);
+      expect(error).toBeInstanceOf(HeadlessInteractionError);
+      expect((error as Error).message).toBe(
+        "Flag --admin-pass is required headless",
+      );
+    },
+  );
 
   it("publishes required flags and hides ignored and rejected flags", async () => {
     const commands = await listHeadlessCommands();
@@ -86,6 +143,10 @@ describe("headless flag markers", () => {
     expect(projectCreate?.flags).not.toHaveProperty("token");
     expect(projectCreate?.flags).not.toHaveProperty("update-context");
     expect(conversation?.flags.message.required).toBe(true);
+    expect(conversation?.flags.message.description).toEqual(expect.any(String));
+    expect(conversation?.flags.message.description).not.toMatch(
+      /--message-from|editor/,
+    );
     expect(conversation?.flags).not.toHaveProperty("message-from");
   });
 
@@ -95,6 +156,7 @@ describe("headless flag markers", () => {
     );
     const address = commands.get("mail:address:create")?.flags;
     const deliveryBox = commands.get("mail:deliverybox:create")?.flags;
+    const addressUpdate = commands.get("mail:address:update")?.flags;
     const conversation = commands.get("conversation:create")?.flags;
 
     expect(address?.password.exactlyOne).toBeUndefined();
@@ -109,6 +171,12 @@ describe("headless flag markers", () => {
           "password",
           "random-password",
         ],
+      },
+    ]);
+    expect(addressUpdate?.["forward-to"].relationships).toEqual([
+      {
+        type: "none",
+        flags: ["catch-all", "quota", "password", "random-password"],
       },
     ]);
     expect(deliveryBox?.password.exactlyOne).toBeUndefined();
