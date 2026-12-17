@@ -56,28 +56,32 @@ rendering components from the following entry points:
 Headless runs every command that provides a public `headlessResult()` method and
 does not set `static headless = false`; the base classes provide it for list,
 get, exec and delete commands, and commands that need local processes, files or
-SSH opt out. Hidden commands and user and dev plugins are not available. The
-result depends on the command type: list and get commands return what
-`--output json` prints, render-based commands return the data their JSON output
-shows, exec and delete commands return the command's result (often an ID or
-nothing), and commands with their own output (such as logs and conversation
-show) return their data. Commands whose CLI output is not JSON, such as
-`app version-info` and `project filesystem usage`, return the API data headless.
-The results of list and get commands are the API objects they fetch. The results
-of all other commands are the internal `exec()` result of the command, whose
-shape may change in any release and is not covered by semantic versioning.
-Interactive input (confirmations, prompts, and editor, file or stdin message
-input) is rejected with `HeadlessInteractionError`; pass flags instead. Headless
-takes the API token and user agent from the caller, ignores the `--token` flag,
-the token file, `MITTWALD_API_TOKEN`, `MITTWALD_API_BASE_URL` and the context
-(context files and the working directory), reads the environment only once per
-process when command metadata is loaded and by axios for HTTP proxy settings,
-and never fills flags from environment variables. The `onRequest` callback is
-synchronous; throwing from it stops the request, and a promise-returning
-callback is rejected before the request is sent.
+SSH opt out. Hidden commands and user and dev plugins are not available.
 
-Headless never prompts and never consents silently; a command that would ask
-rejects with an error naming the flag that replaces the question.
+List commands resolve with the list data after the command's `mapData`, which is
+what `--output json` shows; get commands resolve with the API object.
+`ExecRenderBaseCommand` commands resolve with their internal `exec()` result,
+and commands with their own `headlessResult()` resolve with what that method
+documents. Only the list and get shapes follow the API. The shapes of all other
+results may change in any release and are not covered by semantic versioning.
+
+Interactive input on the host (an editor, a file or stdin) is rejected with
+`HeadlessInteractionError`; pass flags instead. Without an `interaction`
+handler, every confirmation, input and selection rejects with
+`HeadlessInteractionError` naming the replacing flag. With a handler, the
+renderer passes the question and `{ replacedBy, mask }` to `confirm`, `input` or
+`select`, and a confirmation the handler declines rejects with
+`HeadlessConfirmationDeclinedError`. API failures reject with
+`HeadlessApiError`, which has `status`, `code`, `message` and `body`, and never
+with the axios error.
+
+Headless takes the API token and user agent from the caller, ignores the
+`--token` flag, the token file, `MITTWALD_API_TOKEN`, `MITTWALD_API_BASE_URL`
+and the context (context files and the working directory), reads the environment
+only once per process when command metadata is loaded and by axios for HTTP
+proxy settings, and never fills flags from environment variables. The
+`onRequest` callback is synchronous; throwing from it stops the request, and a
+promise-returning callback is rejected before the request is sent.
 
 ```typescript
 import { ExecRenderBaseCommand } from "@mittwald/cli";

@@ -242,10 +242,22 @@ export async function listHeadlessCommands(): Promise<HeadlessCommand[]> {
 /**
  * Run a command in headless mode and return its result.
  *
- * The results of list and get commands are the API objects they fetch. The
- * results of all other commands are the internal `exec()` result of the
- * command, whose shape may change in any release and is not covered by semantic
+ * List commands resolve with the list data after the command's `mapData`, as
+ * `--output json` shows it; get commands resolve with the API object.
+ * `ExecRenderBaseCommand` commands resolve with their internal `exec()` result,
+ * and commands with their own `headlessResult()` resolve with what that method
+ * documents. Only the list and get shapes follow the API; the shapes of all
+ * other results may change in any release and are not covered by semantic
  * versioning.
+ *
+ * Without an `interaction` handler, every confirmation, input and selection
+ * rejects with `HeadlessInteractionError` naming the replacing flag. With a
+ * handler, the renderer passes the question and `{ replacedBy, mask }` to
+ * `confirm`, `input` or `select`, and a confirmation the handler declines
+ * rejects with `HeadlessConfirmationDeclinedError`.
+ *
+ * API failures reject with `HeadlessApiError`, which has `status`, `code`,
+ * `message` and `body`, never with the axios error.
  */
 export async function invokeCommand(
   commandId: string,
