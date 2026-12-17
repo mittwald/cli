@@ -182,6 +182,30 @@ describe("headless onRequest hook", () => {
     ]);
   });
 
+  it("does not follow a redirect past onRequest", async () => {
+    const scope = nock("https://api.mittwald.de")
+      .get("/v2/projects")
+      .reply(302, "", { Location: "https://redirect-target.invalid/v2/users" });
+    const target = nock("https://redirect-target.invalid")
+      .get("/v2/users")
+      .reply(200, []);
+    const operations: HeadlessOperation[] = [];
+
+    const error = await invokeCommand("project:list", [], {
+      ...headlessOptions,
+      onRequest: (operation) => {
+        operations.push(operation);
+      },
+    }).catch((err: unknown) => err);
+
+    expect(error).toBeInstanceOf(Error);
+    expect(scope.isDone()).toBe(true);
+    expect(target.isDone()).toBe(false);
+    expect(operations.map((operation) => operation.operationId)).toEqual([
+      "project-list-projects",
+    ]);
+  });
+
   it("rejects a promise-returning onRequest callback that resolves", async () => {
     await expectAsyncOnRequestRejected(async () => {
       await delay(0);

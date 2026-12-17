@@ -242,11 +242,11 @@ export async function listHeadlessCommands(): Promise<HeadlessCommand[]> {
 /**
  * Run a command in headless mode and return its result.
  *
- * List commands resolve with the list data after the command's `mapData`, as
- * `--output json` shows it; get commands resolve with the API object.
- * `ExecRenderBaseCommand` commands resolve with their internal `exec()` result,
- * and commands with their own `headlessResult()` resolve with what that method
- * documents. Only the list and get shapes follow the API; the shapes of all
+ * List commands resolve with the data `--output json` shows, which some
+ * commands enrich with related objects; get commands resolve with the API
+ * object. `ExecRenderBaseCommand` commands resolve with their internal `exec()`
+ * result, and commands with their own `headlessResult()` resolve with what that
+ * method documents. Only get results follow the API as is; the shapes of all
  * other results may change in any release and are not covered by semantic
  * versioning.
  *
@@ -257,7 +257,10 @@ export async function listHeadlessCommands(): Promise<HeadlessCommand[]> {
  * rejects with `HeadlessConfirmationDeclinedError`.
  *
  * API failures reject with `HeadlessApiError`, which has `status`, `code`,
- * `message` and `body`, never with the axios error.
+ * `message` and `body`, or carry it as the `cause` of a command's own error;
+ * the axios error is never exposed. Transport failures of the HTTP/2 logs
+ * request reject with the Node error. With `onRequest`, redirects are not
+ * followed, so every request that leaves the process passed `onRequest`.
  */
 export async function invokeCommand(
   commandId: string,
@@ -284,6 +287,7 @@ export async function invokeCommand(
   client.axios.defaults.maxContentLength = HEADLESS_MAX_CONTENT_LENGTH;
   if (opts.onRequest !== undefined) {
     const onRequest = opts.onRequest;
+    client.axios.defaults.maxRedirects = 0;
     client.axios.interceptors.request.use(
       (requestConfig) => {
         const method = (requestConfig.method ?? "GET").toUpperCase();
