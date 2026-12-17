@@ -95,8 +95,9 @@ describe("headless host input", () => {
         headlessOptions,
       ).catch((err: unknown) => err);
 
-      expect(error).toBeInstanceOf(HeadlessInteractionError);
-      expect((error as Error).message).toContain("--env-file");
+      expect((error as Error).message).toContain(
+        "Nonexistent flag: --env-file",
+      );
     } finally {
       await rm(tempDir, { recursive: true, force: true });
     }
@@ -263,8 +264,9 @@ describe("headless host input", () => {
         headlessOptions,
       ).catch((err: unknown) => err);
 
-      expect(error).toBeInstanceOf(HeadlessInteractionError);
-      expect((error as Error).message).toContain("--env-file");
+      expect((error as Error).message).toContain(
+        "Nonexistent flag: --env-file",
+      );
     } finally {
       await rm(tempDir, { recursive: true, force: true });
     }

@@ -263,40 +263,63 @@ describe("headless custom run commands", () => {
     expect(stderrSpy).not.toHaveBeenCalled();
   });
 
-  it("requires --message for headless conversation commands", async () => {
-    const createError = await invokeCommand(
-      "conversation:create",
-      ["--title", "Test conversation", "--category", "general"],
-      headlessOptions,
-    ).catch((err: unknown) => err);
+  it.each([
+    {
+      kind: "missing",
+      messageArg: [],
+      errorType: Error,
+      errorMessage: "Missing required flag message",
+    },
+    {
+      kind: "empty",
+      messageArg: ["--message", ""],
+      errorType: HeadlessInteractionError,
+      errorMessage: "Flag --message is required headless",
+    },
+  ])(
+    "rejects --message that is $kind before writing a conversation",
+    async ({ messageArg, errorType, errorMessage }) => {
+      const createError = await invokeCommand(
+        "conversation:create",
+        [
+          "--title",
+          "Test conversation",
+          "--category",
+          "general",
+          ...messageArg,
+        ],
+        headlessOptions,
+      ).catch((err: unknown) => err);
 
-    expect(createError).toBeInstanceOf(HeadlessInteractionError);
-    expect((createError as Error).message).toContain("--message");
+      expect(createError).toBeInstanceOf(errorType);
+      expect((createError as Error).message).toContain(errorMessage);
 
-    nock("https://api.mittwald.de")
-      .get(`/v2/conversations/${conversationId}`)
-      .reply(200, {
-        conversationId,
-        shortId: "CONV-ID",
-        createdAt: new Date().toJSON(),
-        title: "Test conversation",
-        status: "open",
-        visibility: "shared",
-        mainUser: {
-          userId: "6dbd84b5-74e0-43ed-8a81-b0b8a0405a47",
-          clearName: "John Doe",
-        },
-      });
+      const conversationScope = nock("https://api.mittwald.de")
+        .get(`/v2/conversations/${conversationId}`)
+        .reply(200, {
+          conversationId,
+          shortId: "CONV-ID",
+          createdAt: new Date().toJSON(),
+          title: "Test conversation",
+          status: "open",
+          visibility: "shared",
+          mainUser: {
+            userId: "6dbd84b5-74e0-43ed-8a81-b0b8a0405a47",
+            clearName: "John Doe",
+          },
+        });
 
-    const replyError = await invokeCommand(
-      "conversation:reply",
-      [conversationId],
-      headlessOptions,
-    ).catch((err: unknown) => err);
+      const replyError = await invokeCommand(
+        "conversation:reply",
+        [conversationId, ...messageArg],
+        headlessOptions,
+      ).catch((err: unknown) => err);
 
-    expect(replyError).toBeInstanceOf(HeadlessInteractionError);
-    expect((replyError as Error).message).toContain("--message");
-  });
+      expect(replyError).toBeInstanceOf(errorType);
+      expect((replyError as Error).message).toContain(errorMessage);
+      expect(conversationScope.isDone()).toBe(false);
+    },
+  );
 
   it("rejects when creating the conversation message fails", async () => {
     const categoryId = "c1d2e3f4-5678-4abc-9def-0123456789ab";
@@ -347,7 +370,8 @@ describe("headless custom run commands", () => {
       headlessOptions,
     ).catch((err: unknown) => err);
 
-    expect(error).toBeInstanceOf(HeadlessInteractionError);
-    expect((error as Error).message).toContain("--message");
+    expect((error as Error).message).toContain(
+      "Nonexistent flag: --message-from",
+    );
   });
 });

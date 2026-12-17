@@ -1,4 +1,4 @@
-import "./wordpress.js";
+import InstallWordPress from "./wordpress.js";
 import {
   afterEach,
   beforeAll,
@@ -8,7 +8,7 @@ import {
   it,
 } from "@jest/globals";
 import nock from "nock";
-import { HeadlessInteractionError } from "../../../api/headless.js";
+import { Config } from "@oclif/core";
 import {
   invokeCommand,
   listHeadlessCommands,
@@ -36,22 +36,36 @@ describe("headless app:install:wordpress", () => {
     nock.enableNetConnect();
   });
 
-  it("rejects without --admin-pass and sends no create request", async () => {
+  it("requires --admin-pass only in headless mode", async () => {
+    class CliWordPress extends InstallWordPress {
+      async parseAdminPass() {
+        const { flags } = await this.parse(InstallWordPress);
+        return flags["admin-pass"];
+      }
+    }
+
     const postScope = nock("https://api.mittwald.de")
       .post(`/v2/projects/${projectId}/app-installations`)
       .reply(201, { id: installationId });
 
-    const error = await invokeCommand(
-      "app:install:wordpress",
-      ["--project-id", projectId, "--admin-user", "placeholder-admin"],
-      headlessOptions,
-    ).catch((err: unknown) => err);
-
-    expect(error).toBeInstanceOf(HeadlessInteractionError);
-    expect((error as Error).message).toBe(
-      "Flag --admin-pass is required headless",
-    );
+    const argv = [
+      "--project-id",
+      projectId,
+      "--admin-user",
+      "placeholder-admin",
+    ];
+    await expect(
+      invokeCommand("app:install:wordpress", argv, headlessOptions),
+    ).rejects.toThrow("Missing required flag admin-pass");
     expect(postScope.isDone()).toBe(false);
+
+    const config = await Config.load({
+      root: process.cwd(),
+      userPlugins: false,
+      devPlugins: false,
+    });
+    const command = new CliWordPress(argv, config);
+    await expect(command.parseAdminPass()).resolves.toBeUndefined();
   });
 
   it("creates the installation with --admin-user and --admin-pass", async () => {

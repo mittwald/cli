@@ -7,7 +7,7 @@ import Duration from "../units/Duration.js";
 import ByteQuantity from "../units/ByteQuantity.js";
 import { HEADLESS_MAX_CONTENT_LENGTH, markHeadlessConfig } from "./config.js";
 import { type HostAccess, headlessHostAccess } from "../host/host.js";
-import { headlessFlagMode } from "./flags.js";
+import { headlessFlagMetadata } from "./flags.js";
 import { resolveOperation } from "./operations.js";
 import { toHeadlessError } from "./errors.js";
 import { type HeadlessHints, requireHints } from "./hints.js";
@@ -24,6 +24,13 @@ export type HeadlessFlag = {
   multiple: boolean;
   options?: string[];
   default?: unknown;
+  dependsOn?: string[];
+  exclusive?: string[];
+  exactlyOne?: string[];
+  relationships?: {
+    type: "all" | "some" | "none" | "only";
+    flags: string[];
+  }[];
 };
 
 export type HeadlessArg = {
@@ -68,7 +75,6 @@ function isThenable(value: unknown): value is PromiseLike<unknown> {
 
 type HeadlessCommandInstance = {
   init(): Promise<void>;
-  validateHeadlessFlags(): Promise<void>;
   headlessResult(): Promise<unknown>;
   injectApiClient(client: MittwaldAPIV2Client): void;
   injectHost(host: HostAccess): void;
@@ -80,8 +86,8 @@ type HeadlessCommandConstructor = {
   prototype: HeadlessCommandInstance;
   headless?: boolean;
   headlessHints?: HeadlessHints;
-  flags?: Record<string, unknown>;
-  baseFlags?: Record<string, unknown>;
+  flags?: Record<string, Command.Flag>;
+  baseFlags?: Record<string, Command.Flag>;
 };
 
 const packageRoot = resolve(
@@ -142,6 +148,37 @@ function mapFlag(flag: Command.Flag.Cached): HeadlessFlag {
   return mapped;
 }
 
+function mapFlagRelationships(
+  target: HeadlessFlag,
+  definition: Command.Flag,
+  isAvailable: (name: string) => boolean,
+): void {
+  for (const [key, flags] of [
+    ["dependsOn", definition.dependsOn],
+    ["exclusive", definition.exclusive],
+    ["exactlyOne", definition.exactlyOne],
+  ] as const) {
+    const available = flags?.filter(isAvailable);
+    if (available?.length) {
+      target[key] = available;
+    }
+  }
+
+  for (const relation of definition.relationships ?? []) {
+    // Publishing only part of a conditional relationship can make it stricter than the parser.
+    if (!relation.flags.every((flag) => typeof flag === "string")) {
+      continue;
+    }
+    const available = relation.flags.filter(isAvailable);
+    if (available.length) {
+      (target.relationships ??= []).push({
+        type: relation.type,
+        flags: available,
+      });
+    }
+  }
+}
+
 function mapArg(arg: Command.Arg.Cached): HeadlessArg {
   const mapped: HeadlessArg = {
     name: arg.name,
@@ -200,17 +237,30 @@ export async function listHeadlessCommands(): Promise<HeadlessCommand[]> {
         .map(([name, flag]) => ({
           name,
           flag,
-          mode: headlessFlagMode(rawFlags[name]),
+          metadata: headlessFlagMetadata(rawFlags[name]),
         }))
-        .filter(({ mode }) => mode !== "ignore" && mode !== "reject")
-        .map(({ name, flag, mode }) => {
+        .filter(
+          ({ metadata }) =>
+            metadata?.mode !== "ignore" && metadata?.mode !== "reject",
+        )
+        .map(({ name, flag, metadata }) => {
           const mapped = mapFlag(flag);
-          if (mode === "required") {
+          if (metadata?.mode === "required") {
             mapped.required = true;
+          }
+          if (metadata?.description !== undefined) {
+            mapped.description = metadata.description;
           }
           return [name, mapped];
         }),
     );
+    const isAvailable = (name: string) => Object.hasOwn(flags, name);
+    for (const [name, flag] of Object.entries(flags)) {
+      const definition = rawFlags[name];
+      if (definition !== undefined) {
+        mapFlagRelationships(flag, definition, isAvailable);
+      }
+    }
     const args = Object.fromEntries(
       Object.entries(loadable.args).map(([name, arg]) => [name, mapArg(arg)]),
     );
@@ -320,7 +370,6 @@ export async function invokeCommand(
   command.injectInteraction(opts.interaction);
   try {
     await command.init();
-    await command.validateHeadlessFlags();
     return await command.headlessResult();
   } catch (error) {
     throw toHeadlessError(error);

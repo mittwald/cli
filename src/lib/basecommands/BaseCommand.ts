@@ -1,11 +1,11 @@
-import { Flags, Interfaces } from "@oclif/core";
+import { type Command, Flags, Interfaces } from "@oclif/core";
 import { getTokenFilename, readApiToken } from "../auth/token.js";
 import { CoreBaseCommand } from "./CoreBaseCommand.js";
 import { createApiClient } from "../apiutil/createApiClient.js";
 import { configureAxiosBaseURL } from "../apiutil/api_baseurl.js";
 import NoTokenFoundError from "../error/NoTokenFoundError.js";
 import { isHeadlessConfig } from "../headless/config.js";
-import { headlessFlagMode, withHeadless } from "../headless/flags.js";
+import { headlessFlagMetadata, withHeadless } from "../headless/flags.js";
 import {
   HeadlessInteractionError,
   type HeadlessInteraction,
@@ -16,24 +16,50 @@ import {
 } from "../../rendering/process/process_flags.js";
 import type { ProcessRenderer } from "../../rendering/process/process.js";
 
-function withoutEnvFlags<T extends Record<string, unknown>>(
+type FlagEntry = [string, Command.Flag];
+
+function* withoutRejectedFlags(
+  flags: Record<string, Command.Flag>,
+): Iterable<FlagEntry> {
+  for (const entry of Object.entries(flags)) {
+    if (headlessFlagMetadata(entry[1])?.mode !== "reject") {
+      yield entry;
+    }
+  }
+}
+
+function* withoutEnvDefaults(
+  entries: Iterable<FlagEntry>,
+): Iterable<FlagEntry> {
+  for (const entry of entries) {
+    const [name, flag] = entry;
+    if (flag.env === undefined) {
+      yield entry;
+      continue;
+    }
+
+    const parserFlag = { ...flag };
+    delete parserFlag.env;
+    yield [name, parserFlag];
+  }
+}
+
+function headlessParserFlags<T extends Record<string, Command.Flag>>(
   flags: T | undefined,
 ): T | undefined {
   if (flags === undefined) {
     return undefined;
   }
 
-  return Object.fromEntries(
-    Object.entries(flags).map(([name, flag]) => {
-      if (typeof flag !== "object" || flag === null || !("env" in flag)) {
-        return [name, flag];
-      }
+  const projected: Record<string, Command.Flag> = {};
+  for (const [name, flag] of withoutEnvDefaults(withoutRejectedFlags(flags))) {
+    projected[name] =
+      headlessFlagMetadata(flag)?.mode === "required"
+        ? { ...flag, required: true }
+        : flag;
+  }
 
-      const copy = { ...(flag as Record<string, unknown>) };
-      delete copy.env;
-      return [name, copy];
-    }),
-  ) as T;
+  return projected as T;
 }
 
 /** Base command class for authenticated commands that includes the --token flag. */
@@ -66,14 +92,21 @@ export abstract class BaseCommand extends CoreBaseCommand {
       result = await super.parse(options, argv);
     } else {
       const input = (options ?? this.ctor) as Interfaces.Input<F, B, A>;
-      result = await super.parse(
-        {
-          ...input,
-          flags: withoutEnvFlags(input.flags),
-          baseFlags: withoutEnvFlags(input.baseFlags),
-        },
-        argv,
-      );
+      const flags = headlessParserFlags(input.flags);
+      const baseFlags = headlessParserFlags(input.baseFlags);
+      result = await super.parse({ ...input, flags, baseFlags }, argv);
+
+      for (const [name, value] of Object.entries(result.flags)) {
+        if (
+          value === "" &&
+          headlessFlagMetadata(flags?.[name] ?? baseFlags?.[name])?.mode ===
+            "required"
+        ) {
+          throw new HeadlessInteractionError(
+            `Flag --${name} is required headless`,
+          );
+        }
+      }
     }
 
     this.parsedFlags = result.flags as Record<string, unknown>;
@@ -96,44 +129,6 @@ export abstract class BaseCommand extends CoreBaseCommand {
       this.config,
       this.interaction,
     );
-  }
-
-  public async validateHeadlessFlags(): Promise<void> {
-    const ctor = this.ctor as unknown as {
-      baseFlags?: Record<string, unknown>;
-      flags?: Record<string, unknown>;
-    };
-    const definitions = {
-      ...ctor.baseFlags,
-      ...ctor.flags,
-    };
-    const checks = Object.entries(definitions)
-      .map(([name, flag]) => ({ name, flag, mode: headlessFlagMode(flag) }))
-      .filter(({ mode }) => mode === "reject" || mode === "required");
-    if (checks.length === 0) {
-      return;
-    }
-
-    const { flags } = await this.parse(this.ctor);
-    const values = flags as Record<string, unknown>;
-    for (const { name, flag, mode } of checks) {
-      const value = values[name];
-      if (mode === "reject") {
-        const defaultValue =
-          typeof flag === "object" && flag !== null && "default" in flag
-            ? flag.default
-            : undefined;
-        if (value !== undefined && value !== false && value !== defaultValue) {
-          throw new HeadlessInteractionError(
-            `Flag --${name} is not available headless`,
-          );
-        }
-      } else if (value === undefined || value === false || value === "") {
-        throw new HeadlessInteractionError(
-          `Flag --${name} is required headless`,
-        );
-      }
-    }
   }
 
   public async init(): Promise<void> {
