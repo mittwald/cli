@@ -10,7 +10,7 @@ import { type HostAccess, headlessHostAccess } from "../host/host.js";
 import { headlessFlagMode } from "./flags.js";
 import { resolveOperation } from "./operations.js";
 import { toHeadlessError } from "./errors.js";
-import type { HeadlessHints } from "./hints.js";
+import { type HeadlessHints, requireHints } from "./hints.js";
 export type { HeadlessHints } from "./hints.js";
 import type { HeadlessInteraction } from "../../rendering/process/process_headless.js";
 
@@ -168,17 +168,6 @@ function isHeadlessCapable(commandClass: HeadlessCommandConstructor): boolean {
     commandClass.headless !== false &&
     typeof commandClass.prototype.headlessResult === "function"
   );
-}
-
-function requireHints(
-  commandId: string,
-  hints: HeadlessHints | undefined,
-): HeadlessHints {
-  if (hints === undefined) {
-    throw new Error(`Command "${commandId}" declares no headless hints`);
-  }
-
-  return hints;
 }
 
 export async function listHeadlessCommands(): Promise<HeadlessCommand[]> {
