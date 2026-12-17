@@ -1,8 +1,56 @@
-import { AxiosInstance } from "@mittwald/api-client-commons";
+import type { AxiosError, AxiosInstance } from "@mittwald/api-client-commons";
 import debug from "debug";
-import axiosRetry from "axios-retry";
+import isRetryAllowed from "is-retry-allowed";
+import * as rax from "retry-axios";
 
 const d = debug("mw:api-retry");
+
+const idempotentMethods = ["get", "head", "options", "put", "delete"];
+
+/**
+ * Network errors (no response received) are retried for all request methods,
+ * except for timeouts, cancellations and errors that will not go away by
+ * retrying (like DNS lookup failures or certificate errors). Idempotent
+ * requests are retried on those as well (see isIdempotentRequestError).
+ *
+ * This mirrors the default retry condition of the former axios-retry
+ * dependency.
+ */
+function isNetworkError(error: AxiosError): boolean {
+  if (error.response || !error.code) {
+    return false;
+  }
+
+  if (error.code === "ECONNABORTED" || error.code === "ERR_CANCELED") {
+    return false;
+  }
+
+  return isRetryAllowed(error);
+}
+
+/**
+ * Idempotent requests are retried on network errors, on 429 and on 5xx
+ * responses.
+ */
+function isIdempotentRequestError(error: AxiosError): boolean {
+  const method = error.config?.method?.toLowerCase();
+  if (!method || !idempotentMethods.includes(method)) {
+    return false;
+  }
+
+  if (error.code === "ECONNABORTED") {
+    return false;
+  }
+
+  const status = error.response?.status;
+  return (
+    status === undefined || status === 429 || (status >= 500 && status <= 599)
+  );
+}
+
+function isNetworkOrIdempotentRequestError(error: AxiosError): boolean {
+  return isNetworkError(error) || isIdempotentRequestError(error);
+}
 
 export function configureAxiosRetry(axios: AxiosInstance) {
   let shouldRetryAccessDenied = false;
@@ -21,21 +69,28 @@ export function configureAxiosRetry(axios: AxiosInstance) {
     return config;
   });
 
-  axiosRetry(axios, {
-    retries: 10,
-    retryDelay: axiosRetry.exponentialDelay,
-    onRetry(count, error, config) {
-      if (error.response?.status === 412 && config.headers !== undefined) {
-        delete config.headers["if-event-reached"];
+  axios.defaults.raxConfig = {
+    retry: 10,
+    backoffType: "exponential",
+    // Delays are ((2^n - 1) / 2) * retryDelay for the n-th retry; this sums up
+    // to roughly 3.5 minutes over all 10 retries.
+    retryDelay: 200,
+    async onRetryAttempt(error) {
+      if (error.response?.status === 412 && error.config?.headers) {
+        delete error.config.headers["if-event-reached"];
       }
-      d("retrying request after %d attempts; error: %o", count, error.message);
+      d(
+        "retrying request after %d attempts; error: %o",
+        rax.getConfig(error)?.currentRetryAttempt,
+        error.message,
+      );
     },
-    retryCondition(error) {
+    shouldRetry(error) {
       if (error.code === "ERR_FR_TOO_MANY_REDIRECTS") {
         return false;
       }
 
-      if (axiosRetry.isNetworkOrIdempotentRequestError(error)) {
+      if (isNetworkOrIdempotentRequestError(error)) {
         return true;
       }
 
@@ -51,5 +106,7 @@ export function configureAxiosRetry(axios: AxiosInstance) {
 
       return isSafeRequest && isAccessDenied && shouldRetryAccessDenied;
     },
-  });
+  };
+
+  rax.attach(axios);
 }
