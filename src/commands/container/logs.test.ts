@@ -336,6 +336,32 @@ describe("container:logs", () => {
     }
   }, 30000);
 
+  it("retries a stream that closes before the response headers", async () => {
+    let requests = 0;
+    const server = await startLogsServer((stream) => {
+      requests += 1;
+      if (requests === 1) {
+        stream.close(http2.constants.NGHTTP2_NO_ERROR);
+        return;
+      }
+      stream.respond({ ":status": 200 });
+      stream.end("retried logs");
+    });
+    process.env.MITTWALD_API_BASE_URL = server.baseURL;
+    process.env.MITTWALD_API_TOKEN = "placeholder-env";
+    jest.useFakeTimers({ doNotFake: ["setImmediate"] });
+    try {
+      const { stdout, error } = await settleWithFakeTimers(runCli(cliArgs()));
+
+      expect(error).toBeUndefined();
+      expect(stdout).toBe("retried logs\n");
+      expect(requests).toBe(2);
+    } finally {
+      jest.useRealTimers();
+      await server.close();
+    }
+  }, 30000);
+
   it("retries a 500 response and prints the logs of the following 200", async () => {
     let requests = 0;
     const server = await startLogsServer((stream) => {
