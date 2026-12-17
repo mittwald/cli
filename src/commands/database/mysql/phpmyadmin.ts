@@ -5,6 +5,7 @@ import {
   mysqlArgs,
   withMySQLId,
 } from "../../../lib/resources/database/mysql/flags.js";
+import { getMysqlMainUser } from "../../../lib/resources/database/mysql/main_user.js";
 
 export class PhpMyAdmin extends BaseCommand {
   static summary = "Open phpMyAdmin for a MySQL database.";
@@ -14,16 +15,13 @@ export class PhpMyAdmin extends BaseCommand {
   public async run(): Promise<void> {
     const { flags, args } = await this.parse(PhpMyAdmin);
     const databaseId = await withMySQLId(this.apiClient, flags, args);
-    const users = await this.apiClient.database.listMysqlUsers({
+    const database = await this.apiClient.database.getMysqlDatabase({
       mysqlDatabaseId: databaseId,
     });
 
-    assertStatus(users, 200);
+    assertStatus(database, 200);
 
-    const mainUser = users.data.find((u) => u.mainUser);
-    if (!mainUser) {
-      throw new Error("no main user found.");
-    }
+    const mainUser = getMysqlMainUser(database.data);
 
     const pma = await this.apiClient.database.getMysqlUserPhpMyAdminUrl({
       mysqlUserId: mainUser.id,

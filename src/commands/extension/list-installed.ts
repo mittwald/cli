@@ -1,12 +1,9 @@
-import { assertStatus, Simplify } from "@mittwald/api-client-commons";
+import { Simplify } from "@mittwald/api-client-commons";
 import { MittwaldAPIV2, MittwaldAPIV2Client } from "@mittwald/api-client";
 import { ListBaseCommand } from "../../lib/basecommands/ListBaseCommand.js";
 import { ListColumns } from "../../rendering/formatter/Table.js";
-import { SuccessfulResponse } from "../../lib/apiutil/SuccessfulResponse.js";
 import { Flags } from "@oclif/core";
 import Context, { contextIDNormalizers } from "../../lib/context/Context.js";
-
-type Extension = MittwaldAPIV2.Components.Schemas.MarketplaceExtension;
 
 type ResponseItem = Simplify<
   MittwaldAPIV2.Paths.V2ExtensionInstances.Get.Responses.$200.Content.ApplicationJson[number]
@@ -16,10 +13,6 @@ type Response = Awaited<
     MittwaldAPIV2Client["marketplace"]["extensionListExtensionInstances"]
   >
 >;
-
-type ExtendedResponseItem = ResponseItem & {
-  extension: Extension;
-};
 
 export class ListInstalled extends ListBaseCommand<
   typeof ListInstalled,
@@ -65,50 +58,21 @@ export class ListInstalled extends ListBaseCommand<
     });
   }
 
-  protected mapData(
-    data: SuccessfulResponse<Response, 200>["data"],
-  ): Promise<ExtendedResponseItem[]> {
-    return Promise.all(
-      data.map(async (item) => {
-        const resp = await this.apiClient.marketplace.extensionGetExtension({
-          extensionId: item.extensionId,
-        });
-
-        assertStatus(resp, 200);
-        const extension = resp.data as Extension;
-
-        return {
-          ...item,
-          extension,
-        };
-      }),
-    );
-  }
-
-  protected getColumns(data: ExtendedResponseItem[]) {
-    return this.getColumnsExtended(data) as ListColumns<ResponseItem>;
-  }
-
-  protected getColumnsExtended(
-    data: ExtendedResponseItem[],
-  ): ListColumns<ExtendedResponseItem> {
+  protected getColumns(data: ResponseItem[]): ListColumns<ResponseItem> {
     const { id } = super.getColumns(data, {});
     return {
       id,
       extension: {
         header: "Extension",
-        get: (row) => row.extension.name,
+        get: (row) => row.extensionName,
       },
       state: {
         header: "State",
         get: (row) => {
-          // Temporary "as any" cast, because the API response is not typed correctly
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          if ((row as any).pendingInstallation) {
+          if (row.pendingInstallation) {
             return "installing";
           }
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          if ((row as any).pendingRemoval) {
+          if (row.pendingRemoval) {
             return "removing";
           }
           if (row.disabled) {

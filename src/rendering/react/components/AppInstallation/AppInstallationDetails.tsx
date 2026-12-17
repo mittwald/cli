@@ -15,18 +15,16 @@ import OptionalValue from "../OptionalValue.js";
 import { AppVirtualHosts } from "./AppVirtualHosts.js";
 
 type AppAppInstallation = MittwaldAPIV2.Components.Schemas.AppAppInstallation;
-type AppApp = MittwaldAPIV2.Components.Schemas.AppApp;
 
 export const AppInstallationDetails: FC<{
   appInstallation: AppAppInstallation;
-  app: AppApp;
-}> = ({ app, appInstallation }) => {
+}> = ({ appInstallation }) => {
   const desiredAppVersion = useAppVersion(
-    app.id,
+    appInstallation.appId,
     appInstallation.appVersion.desired,
   );
   const currentAppVersion = maybe(useAppVersion)(
-    app.id,
+    appInstallation.appId,
     appInstallation.appVersion.current,
   );
   const project = maybe(useProject)(appInstallation.projectId);
@@ -40,8 +38,8 @@ export const AppInstallationDetails: FC<{
     App: (
       <SingleResultTable
         rows={{
-          ID: <Value>{app.id}</Value>,
-          Name: <Value>{app.name}</Value>,
+          ID: <Value>{appInstallation.appId}</Value>,
+          Name: <Value>{appInstallation.appName}</Value>,
         }}
       />
     ),
@@ -84,7 +82,7 @@ export const AppInstallationDetails: FC<{
 
   const title = (
     <>
-      APP INSTALLATION: <Value>{app.name}</Value> in{" "}
+      APP INSTALLATION: <Value>{appInstallation.appName}</Value> in{" "}
       <Value>{appInstallation.installationPath}</Value>
     </>
   );

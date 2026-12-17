@@ -1,15 +1,12 @@
 import { Simplify } from "@mittwald/api-client-commons";
 import type { MittwaldAPIV2 } from "@mittwald/api-client";
 import { MittwaldAPIV2Client } from "@mittwald/api-client";
-import { SuccessfulResponse } from "../../../lib/apiutil/SuccessfulResponse.js";
 import { ListBaseCommand } from "../../../lib/basecommands/ListBaseCommand.js";
 import { ListColumns } from "../../../rendering/formatter/ListFormatter.js";
 import { formatRelativeDate } from "../../../rendering/textformat/formatDate.js";
 
-type CustomerCustomer = MittwaldAPIV2.Components.Schemas.CustomerCustomer;
-type CustomerInvite = MittwaldAPIV2.Components.Schemas.MembershipCustomerInvite;
-
-type ResponseItem = Simplify<CustomerInvite & { org?: CustomerCustomer }>;
+type ResponseItem =
+  Simplify<MittwaldAPIV2.Components.Schemas.MembershipCustomerInvite>;
 type Response = Awaited<
   ReturnType<MittwaldAPIV2Client["customer"]["listCustomerInvites"]>
 >;
@@ -26,28 +23,12 @@ export class List extends ListBaseCommand<typeof List, ResponseItem, Response> {
     return await this.apiClient.customer.listCustomerInvites();
   }
 
-  protected mapData(data: SuccessfulResponse<Response, 200>["data"]) {
-    return Promise.all(
-      data.map(async (item) => {
-        const { customerId } = item;
-        const org = await this.apiClient.customer.getCustomer({
-          customerId,
-        });
-
-        if (org.status === 200) {
-          return { ...item, org: org.data };
-        }
-        return item;
-      }),
-    );
-  }
-
   protected getColumns(data: ResponseItem[]): ListColumns<ResponseItem> {
     return {
       id: super.getColumns(data).id,
       role: {},
       org: {
-        get: (item) => item.org?.name ?? "(unknown org)",
+        get: (item) => item.customerName || "(unknown org)",
       },
       expiresAt: {
         header: "Expires",

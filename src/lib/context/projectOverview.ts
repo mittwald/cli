@@ -1,9 +1,6 @@
 import { MittwaldAPIV2, MittwaldAPIV2Client } from "@mittwald/api-client";
 import { assertStatus } from "@mittwald/api-client-commons";
-import {
-  getAppFromUuid,
-  getAppInstallationFromUuid,
-} from "../resources/app/uuid.js";
+import { getAppInstallationFromUuid } from "../resources/app/uuid.js";
 
 type AppLinkedDatabase = MittwaldAPIV2.Components.Schemas.AppLinkedDatabase;
 
@@ -130,35 +127,6 @@ async function fetchStacksAndContainers(
   }
 }
 
-async function fetchAppNames(
-  apiClient: MittwaldAPIV2Client,
-  appIds: string[],
-  warnings: string[],
-): Promise<Map<string, string>> {
-  const appNames = new Map<string, string>();
-  let failedLookups = 0;
-
-  await Promise.all(
-    appIds.map(async (appId) => {
-      try {
-        const app = await getAppFromUuid(apiClient, appId);
-        appNames.set(appId, app.name);
-      } catch {
-        failedLookups += 1;
-        appNames.set(appId, appId);
-      }
-    }),
-  );
-
-  if (failedLookups > 0) {
-    warnings.push(
-      `Could not resolve ${failedLookups} app name${failedLookups === 1 ? "" : "s"}; falling back to app IDs.`,
-    );
-  }
-
-  return appNames;
-}
-
 export type OverviewEntryData = {
   shortId?: string;
   name: string;
@@ -241,12 +209,8 @@ export async function fetchProjectOverview(
     assertStatus(appInstallationsResponse, 200);
 
     const appInstallations = appInstallationsResponse.data;
-    const uniqueAppIds = Array.from(
-      new Set(appInstallations.map((installation) => installation.appId)),
-    );
 
-    const [appNames, databaseById, stackAndContainerData] = await Promise.all([
-      fetchAppNames(apiClient, uniqueAppIds, warnings),
+    const [databaseById, stackAndContainerData] = await Promise.all([
       fetchDatabaseLookup(apiClient, projectId, warnings),
       fetchStacksAndContainers(apiClient, projectId, warnings),
     ]);
@@ -267,7 +231,7 @@ export async function fetchProjectOverview(
         installationId: installation.id,
         installationShortId: installation.shortId,
         appId: installation.appId,
-        appName: appNames.get(installation.appId) ?? installation.appId,
+        appName: installation.appName || installation.appId,
         installationPath: installation.installationPath,
         linkedDatabases,
       };
