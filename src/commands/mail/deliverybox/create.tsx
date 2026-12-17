@@ -37,7 +37,7 @@ export default class Create extends ExecRenderBaseCommand<
       summary: "delivery box password",
       exclusive: ["random-password"],
       description:
-        "This is the password that should be used for the delivery box; if omitted, the command will prompt interactively for a password. Headless callers must pass --password or --random-password.\n\nCAUTION: providing this flag may log your password in your shell history!",
+        "This is the password that should be used for the delivery box; if omitted, the command will prompt interactively for a password.\n\nCAUTION: providing this flag may log your password in your shell history!",
     }),
     "random-password": Flags.boolean({
       summary: "generate a random password",

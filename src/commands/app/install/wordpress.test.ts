@@ -49,7 +49,7 @@ describe("headless app:install:wordpress", () => {
 
     expect(error).toBeInstanceOf(HeadlessInteractionError);
     expect((error as Error).message).toBe(
-      "--admin-pass is required in headless mode",
+      "Flag --admin-pass is required headless",
     );
     expect(postScope.isDone()).toBe(false);
   });

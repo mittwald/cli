@@ -57,7 +57,7 @@ export default class Create extends ExecRenderBaseCommand<
       summary: "mailbox password",
       exclusive: ["random-password"],
       description:
-        "This is the password that should be used for the mailbox; if omitted, the command will prompt interactively for a password. When creating a mailbox in headless mode, pass --password or --random-password.\n\nCAUTION: providing this flag may log your password in your shell history!",
+        "This is the password that should be used for the mailbox; if omitted, the command will prompt interactively for a password.\n\nCAUTION: providing this flag may log your password in your shell history!",
     }),
     "random-password": Flags.boolean({
       summary: "generate a random password",

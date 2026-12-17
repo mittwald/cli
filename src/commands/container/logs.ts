@@ -7,6 +7,7 @@ import { printToPager } from "../../lib/util/pager.js";
 import { createHeadlessOnBeforeRequest } from "../../lib/headless/request.js";
 import { createHttp2Adapter } from "../../lib/resources/container/http2_adapter.js";
 import { assertStatus } from "@mittwald/api-client-commons";
+import { withHeadless } from "../../lib/headless/flags.js";
 
 export class Logs extends BaseCommand {
   static summary = "Display logs of a specific container.";
@@ -19,9 +20,12 @@ export class Logs extends BaseCommand {
   static flags = {
     ...GetBaseCommand.baseFlags,
     ...projectFlags,
-    "no-pager": Flags.boolean({
-      description: "Disable pager for output.",
-    }),
+    "no-pager": withHeadless(
+      Flags.boolean({
+        description: "Disable pager for output.",
+      }),
+      "ignore",
+    ),
     tail: Flags.integer({
       char: "t",
       description:

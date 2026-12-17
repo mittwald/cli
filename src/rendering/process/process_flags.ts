@@ -6,15 +6,19 @@ import { InferredFlags } from "@oclif/core/interfaces";
 import { SimpleProcessRenderer } from "./process_simple.js";
 import { HeadlessProcessRenderer } from "./process_headless.js";
 import { isHeadlessConfig } from "../../lib/headless/config.js";
+import { withHeadless } from "../../lib/headless/flags.js";
 
 export const processFlags = {
-  quiet: Flags.boolean({
-    char: "q",
-    summary:
-      "suppress process output and only display a machine-readable summary",
-    description:
-      "This flag controls if you want to see the process output or only a summary. When using <%= config.bin %> non-interactively (e.g. in scripts), you can use this flag to easily get the IDs of created resources for further processing.",
-  }),
+  quiet: withHeadless(
+    Flags.boolean({
+      char: "q",
+      summary:
+        "suppress process output and only display a machine-readable summary",
+      description:
+        "This flag controls if you want to see the process output or only a summary. When using <%= config.bin %> non-interactively (e.g. in scripts), you can use this flag to easily get the IDs of created resources for further processing.",
+    }),
+    "ignore",
+  ),
 };
 
 export type ProcessFlags = InferredFlags<typeof processFlags>;

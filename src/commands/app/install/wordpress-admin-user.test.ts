@@ -48,7 +48,9 @@ describe("headless app:install:wordpress admin flags", () => {
     ).catch((err: unknown) => err);
 
     expect(error).toBeInstanceOf(HeadlessInteractionError);
-    expect((error as Error).message).toContain("--admin-user");
+    expect((error as Error).message).toBe(
+      "Flag --admin-user is required headless",
+    );
     expect(postScope.isDone()).toBe(false);
   });
 });

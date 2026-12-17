@@ -1,7 +1,6 @@
 import { OutputFlags } from "@oclif/core/interfaces";
 import { withProjectId } from "../project/flags.js";
 import {
-  assertHeadlessAdminFlags,
   autofillFlags,
   AvailableFlagName,
   provideSupportedFlags,
@@ -21,7 +20,6 @@ import React from "react";
 import { MittwaldAPIV2, MittwaldAPIV2Client } from "@mittwald/api-client";
 import { Config } from "@oclif/core";
 import Context from "../../context/Context.js";
-import { assertUpdateContextAllowed } from "../../headless/update_context.js";
 
 type AppVersion = MittwaldAPIV2.Components.Schemas.AppAppVersion;
 type AppInstallation = MittwaldAPIV2.Components.Schemas.AppAppInstallation;
@@ -92,14 +90,6 @@ export class AppInstaller<TFlagName extends AvailableFlagName> {
     process: ProcessRenderer,
     config: Config,
   ): Promise<AppInstallationResult> {
-    assertUpdateContextAllowed(config, flags["update-context"]);
-
-    assertHeadlessAdminFlags(
-      this.appSupportedFlags,
-      flags as Partial<Record<AvailableFlagName, unknown>>,
-      config,
-    );
-
     const projectId = await withProjectId(
       apiClient,
       "flag",

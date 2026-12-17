@@ -8,7 +8,7 @@ import { processFlags } from "../../rendering/process/process_flags.js";
 import { waitFlags, waitUntil } from "../../lib/wait.js";
 import Context from "../../lib/context/Context.js";
 import { Value } from "../../rendering/react/components/Value.js";
-import { assertUpdateContextAllowed } from "../../lib/headless/update_context.js";
+import { withHeadless } from "../../lib/headless/flags.js";
 
 export default class Create extends ExecRenderBaseCommand<
   typeof Create,
@@ -25,16 +25,17 @@ export default class Create extends ExecRenderBaseCommand<
       required: true,
       description: "A description for the project.",
     }),
-    "update-context": Flags.boolean({
-      description:
-        "update the CLI context to use the newly created project; not available headless",
-      char: "c",
-    }),
+    "update-context": withHeadless(
+      Flags.boolean({
+        description: "update the CLI context to use the newly created project",
+        char: "c",
+      }),
+      "reject",
+    ),
   };
 
   protected async exec(): Promise<{ projectId: string }> {
     const { flags } = await this.parse(Create);
-    assertUpdateContextAllowed(this.config, flags["update-context"]);
 
     const { description } = flags;
     const process = this.makeProcessRenderer("Creating project");

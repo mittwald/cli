@@ -6,6 +6,7 @@ import { createApiClient } from "../apiutil/createApiClient.js";
 import Duration from "../units/Duration.js";
 import ByteQuantity from "../units/ByteQuantity.js";
 import { markHeadlessConfig } from "./config.js";
+import { headlessFlagMode } from "./flags.js";
 
 export type HeadlessFlag = {
   name: string;
@@ -87,6 +88,7 @@ function isThenable(value: unknown): value is PromiseLike<unknown> {
 
 type HeadlessCommandInstance = {
   init(): Promise<void>;
+  validateHeadlessFlags(): Promise<void>;
   headlessResult(): Promise<unknown>;
   injectApiClient(client: MittwaldAPIV2Client): void;
 };
@@ -95,6 +97,8 @@ type HeadlessCommandConstructor = {
   new (argv: string[], config: Config): HeadlessCommandInstance;
   prototype: HeadlessCommandInstance;
   headless?: boolean;
+  flags?: Record<string, unknown>;
+  baseFlags?: Record<string, unknown>;
 };
 
 const packageRoot = resolve(
@@ -262,19 +266,6 @@ function isHeadlessCapable(commandClass: HeadlessCommandConstructor): boolean {
   );
 }
 
-const headlessIgnoredFlags: Record<string, true> = {
-  token: true,
-  output: true,
-  extended: true,
-  "no-header": true,
-  "no-truncate": true,
-  "no-relative-dates": true,
-  "csv-separator": true,
-  quiet: true,
-  "message-from": true,
-  editor: true,
-};
-
 export async function listHeadlessCommands(): Promise<HeadlessCommand[]> {
   const config = await loadCliConfig();
   const canonical = config.commands.filter(
@@ -296,10 +287,25 @@ export async function listHeadlessCommands(): Promise<HeadlessCommand[]> {
       continue;
     }
 
+    const rawFlags = {
+      ...loaded.baseFlags,
+      ...loaded.flags,
+    };
     const flags = Object.fromEntries(
       Object.entries(loadable.flags)
-        .filter(([name]) => !(name in headlessIgnoredFlags))
-        .map(([name, flag]) => [name, mapFlag(flag)]),
+        .map(([name, flag]) => ({
+          name,
+          flag,
+          mode: headlessFlagMode(rawFlags[name]),
+        }))
+        .filter(({ mode }) => mode !== "ignore" && mode !== "reject")
+        .map(({ name, flag, mode }) => {
+          const mapped = mapFlag(flag);
+          if (mode === "required") {
+            mapped.required = true;
+          }
+          return [name, mapped];
+        }),
     );
     const args = Object.fromEntries(
       Object.entries(loadable.args).map(([name, arg]) => [name, mapArg(arg)]),
@@ -373,6 +379,7 @@ export async function invokeCommand(
   command.injectApiClient(client);
   try {
     await command.init();
+    await command.validateHeadlessFlags();
     return await command.headlessResult();
   } catch (error) {
     scrubError(error, opts.token);

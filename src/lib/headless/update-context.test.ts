@@ -55,7 +55,9 @@ describe("headless --update-context", () => {
     ).catch((err: unknown) => err);
 
     expect(error).toBeInstanceOf(HeadlessInteractionError);
-    expect((error as Error).message).toContain("--update-context");
+    expect((error as Error).message).toBe(
+      "Flag --update-context is not available headless",
+    );
     expect(projectScope.isDone()).toBe(false);
     expect(createScope.isDone()).toBe(false);
   });
@@ -83,7 +85,9 @@ describe("headless --update-context", () => {
     ).catch((err: unknown) => err);
 
     expect(error).toBeInstanceOf(HeadlessInteractionError);
-    expect((error as Error).message).toContain("--update-context");
+    expect((error as Error).message).toBe(
+      "Flag --update-context is not available headless",
+    );
     expect(userScope.isDone()).toBe(false);
     expect(createScope.isDone()).toBe(false);
   });
@@ -109,7 +113,9 @@ describe("headless --update-context", () => {
     ).catch((err: unknown) => err);
 
     expect(error).toBeInstanceOf(HeadlessInteractionError);
-    expect((error as Error).message).toContain("--update-context");
+    expect((error as Error).message).toBe(
+      "Flag --update-context is not available headless",
+    );
     expect(serverScope.isDone()).toBe(false);
     expect(createScope.isDone()).toBe(false);
   });

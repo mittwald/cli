@@ -1,4 +1,5 @@
 import { Flags } from "@oclif/core";
+import { withHeadless } from "../../headless/flags.js";
 
 export const containerEnvFlag = Flags.custom<string[]>({
   summary: "set environment variables in the container",
@@ -10,14 +11,19 @@ export const containerEnvFlag = Flags.custom<string[]>({
   char: "e",
 });
 
-export const containerEnvFileFlag = Flags.custom<string[]>({
-  summary: "read environment variables from a file",
-  description:
-    "The file should contain lines in the format KEY=VALUE. Multiple files can be specified with multiple --env-file flags. Not available headless.",
-  multiple: true,
-  multipleNonGreedy: true,
-  required: false,
-});
+export const containerEnvFileFlag = Flags.custom<string[]>(
+  withHeadless(
+    {
+      summary: "read environment variables from a file",
+      description:
+        "The file should contain lines in the format KEY=VALUE. Multiple files can be specified with multiple --env-file flags.",
+      multiple: true,
+      multipleNonGreedy: true,
+      required: false,
+    },
+    "reject",
+  ),
+);
 
 export const containerPublishAllFlag = Flags.boolean({
   summary: "publish all ports that are defined in the image",

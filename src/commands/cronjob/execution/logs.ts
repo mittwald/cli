@@ -5,6 +5,7 @@ import { BaseCommand } from "../../../lib/basecommands/BaseCommand.js";
 import { assertStatus } from "@mittwald/api-client-commons";
 import { printToPager } from "../../../lib/util/pager.js";
 import { createHeadlessOnBeforeRequest } from "../../../lib/headless/request.js";
+import { withHeadless } from "../../../lib/headless/flags.js";
 
 export type PathParams =
   MittwaldAPIV2.Paths.V2CronjobsCronjobIdExecutionsExecutionId.Get.Parameters.Path;
@@ -21,9 +22,12 @@ export class Logs extends BaseCommand {
 
   static flags = {
     ...GetBaseCommand.baseFlags,
-    "no-pager": Flags.boolean({
-      description: "Disable pager for output.",
-    }),
+    "no-pager": withHeadless(
+      Flags.boolean({
+        description: "Disable pager for output.",
+      }),
+      "ignore",
+    ),
   };
   static args = {
     "cronjob-id": Args.string({

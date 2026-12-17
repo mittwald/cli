@@ -4,23 +4,30 @@ import * as cp from "child_process";
 import tempfile from "tempfile";
 import { isHeadlessConfig } from "../../headless/config.js";
 import { HeadlessInteractionError } from "../../../rendering/process/process_headless.js";
+import { withHeadless } from "../../headless/flags.js";
 
 export const messageFlags = {
   message: Flags.string({
     description:
-      "The body of the message to send; if neither this nor --message-from is given, an editor will be opened to enter the message. Headless callers must pass --message.",
+      "The body of the message to send; if neither this nor --message-from is given, an editor will be opened to enter the message.",
     exclusive: ["message-from"],
   }),
-  "message-from": Flags.string({
-    description:
-      "A file from which to read the message to send; may be '-' to read from stdin. If neither this nor --message is given, an editor will be opened to enter the message.",
-    exclusive: ["message"],
-  }),
-  editor: Flags.string({
-    description:
-      "The editor to use when opening the message for editing; will respect your EDITOR environment variable, and fall back on 'vim' if that is not set.",
-    default: process.env.EDITOR || "vim",
-  }),
+  "message-from": withHeadless(
+    Flags.string({
+      description:
+        "A file from which to read the message to send; may be '-' to read from stdin. If neither this nor --message is given, an editor will be opened to enter the message.",
+      exclusive: ["message"],
+    }),
+    "reject",
+  ),
+  editor: withHeadless(
+    Flags.string({
+      description:
+        "The editor to use when opening the message for editing; will respect your EDITOR environment variable, and fall back on 'vim' if that is not set.",
+      default: process.env.EDITOR || "vim",
+    }),
+    "ignore",
+  ),
 };
 
 export async function retrieveMessage(

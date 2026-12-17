@@ -8,7 +8,7 @@ import {
   ProcessFlags,
   processFlags,
 } from "../../../rendering/process/process_flags.js";
-import { Config, Flags } from "@oclif/core";
+import { Flags } from "@oclif/core";
 import {
   BooleanFlag,
   FlagInput,
@@ -19,8 +19,7 @@ import FlagSetBuilder from "../../context/FlagSetBuilder.js";
 import { contextIDNormalizers } from "../../context/Context.js";
 import { generatePasswordWithSpecialChars } from "../../util/password/generatePasswordWithSpecialChars.js";
 import { waitFlags } from "../../wait.js";
-import { isHeadlessConfig } from "../../headless/config.js";
-import { HeadlessInteractionError } from "../../../rendering/process/process_headless.js";
+import { withHeadless } from "../../headless/flags.js";
 
 async function normalize(
   apiClient: MittwaldAPIV2Client,
@@ -90,15 +89,17 @@ function buildFlagsWithDescription(appName: string): AvailableFlags {
       This does not change the target of the used host and can be changed later by configuring the host and your ${appName} installation.`,
       default: undefined,
     }),
-    "admin-user": Flags.string({
-      required: false,
-      summary: "Username for your administrator user.",
-      description: `Username of the first administrator user which will be created during the ${appName} installation. 
+    "admin-user": withHeadless(
+      Flags.string({
+        required: false,
+        summary: "Username for your administrator user.",
+        description: `Username of the first administrator user which will be created during the ${appName} installation. 
       If unspecified, an adequate username will be generated.
-      Required when the command is invoked headless.
       After the installation is finished, the username can be changed and additional administrator users can be created.`,
-      default: undefined,
-    }),
+        default: undefined,
+      }),
+      "required",
+    ),
     "admin-email": Flags.string({
       required: false,
       summary: "email address of your administrator user.",
@@ -106,15 +107,17 @@ function buildFlagsWithDescription(appName: string): AvailableFlags {
       If unspecified, email address of your mStudio account will be used. This email address can be changed after the installation is finished.`,
       default: undefined,
     }),
-    "admin-pass": Flags.string({
-      required: false,
-      summary: "password of your administrator user.",
-      description: `The password that will be used for the first administrator user that is created during the ${appName} installation.
+    "admin-pass": withHeadless(
+      Flags.string({
+        required: false,
+        summary: "password of your administrator user.",
+        description: `The password that will be used for the first administrator user that is created during the ${appName} installation.
       The password must satisfy the platform's password-complexity policy, which may vary depending on the application; a password that is too weak (for example too short, or missing a mix of character types) may be rejected by the API.
-      If unspecified, a random secure password will be generated and printed to stdout. This password can be changed after the installation is finished.
-      Required when the command is invoked headless.`,
-      default: undefined,
-    }),
+      If unspecified, a random secure password will be generated and printed to stdout. This password can be changed after the installation is finished`,
+        default: undefined,
+      }),
+      "required",
+    ),
     "admin-firstname": Flags.string({
       required: false,
       summary: "first name of your administrator user.",
@@ -200,13 +203,16 @@ function buildFlagsWithDescription(appName: string): AvailableFlags {
       required: false,
       default: undefined,
     }),
-    "update-context": Flags.boolean({
-      description:
-        "update the CLI context to use the newly created app installation; not available headless",
-      char: "c",
-      required: false,
-      default: false,
-    }),
+    "update-context": withHeadless(
+      Flags.boolean({
+        description:
+          "update the CLI context to use the newly created app installation",
+        char: "c",
+        required: false,
+        default: false,
+      }),
+      "reject",
+    ),
     set: Flags.string({
       required: false,
       multiple: true,
@@ -248,24 +254,6 @@ export function provideSupportedFlags<
   };
 
   return flagsToReturn as RelevantFlagInput<TFlagNames>;
-}
-
-export function assertHeadlessAdminFlags(
-  necessaryFlags: readonly AvailableFlagName[],
-  flags: Partial<Record<AvailableFlagName, unknown>>,
-  config: Config,
-): void {
-  if (!isHeadlessConfig(config)) {
-    return;
-  }
-
-  for (const flag of ["admin-pass", "admin-user"] as const) {
-    if (necessaryFlags.includes(flag) && !flags[flag]) {
-      throw new HeadlessInteractionError(
-        `--${flag} is required in headless mode`,
-      );
-    }
-  }
 }
 
 export async function autofillFlags(
