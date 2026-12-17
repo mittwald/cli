@@ -10,6 +10,7 @@ export {
   type HeadlessInvokeOptions,
   type HeadlessOperation,
 } from "../lib/headless/headless.js";
+export { HeadlessApiError } from "../lib/headless/errors.js";
 export {
   HeadlessConfirmationDeclinedError,
   HeadlessInteractionError,

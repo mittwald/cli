@@ -5,7 +5,6 @@ import { Args, Flags } from "@oclif/core";
 import { withContainerAndStackId } from "../../lib/resources/container/flags.js";
 import { projectFlags } from "../../lib/resources/project/flags.js";
 import { printToPager } from "../../lib/util/pager.js";
-import { createHeadlessOnBeforeRequest } from "../../lib/headless/request.js";
 import { createHttp2Adapter } from "../../lib/resources/container/http2_adapter.js";
 import { assertStatus } from "@mittwald/api-client-commons";
 import { withHeadless } from "../../lib/headless/flags.js";
@@ -61,16 +60,10 @@ export class Logs extends BaseCommand {
         queryParameters: flags.tail !== undefined ? { tail: flags.tail } : {},
       },
       {
-        onBeforeRequest: createHeadlessOnBeforeRequest(
-          this.apiClient,
-          this.config,
-          (requestConfig) => {
-            if (requestConfig.adapter === undefined) {
-              requestConfig.adapter = http2Adapter;
-              requestConfig.transformResponse = [(data) => data];
-            }
-          },
-        ),
+        onBeforeRequest: ({ requestConfig }) => {
+          requestConfig.adapter = http2Adapter;
+          requestConfig.transformResponse = [(data) => data];
+        },
       },
     );
 

@@ -11,12 +11,12 @@ import {
   it,
   jest,
 } from "@jest/globals";
-import { AxiosError } from "@mittwald/api-client-commons";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import nock from "nock";
+import { HeadlessApiError } from "./errors.js";
 import { invokeCommand, listHeadlessCommands } from "./headless.js";
 
 const projectId = "7f2e4a8c-3c2e-4e66-9a8d-2a1f5e6b7c8d";
@@ -173,8 +173,11 @@ describe("headless isolation", () => {
         () => undefined,
         (err: unknown) => err,
       );
-      expect(apiError).toBeInstanceOf(AxiosError);
-      expect((apiError as AxiosError).status).toBe(404);
+      expect(apiError).toBeInstanceOf(HeadlessApiError);
+      expect((apiError as HeadlessApiError).status).toBe(404);
+      expect((apiError as HeadlessApiError).body).toEqual({
+        message: "Not found",
+      });
       expect(notFoundScope.isDone()).toBe(true);
 
       await expect(

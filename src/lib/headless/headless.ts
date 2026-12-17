@@ -5,9 +5,11 @@ import type { MittwaldAPIV2Client } from "@mittwald/api-client";
 import { createApiClient } from "../apiutil/createApiClient.js";
 import Duration from "../units/Duration.js";
 import ByteQuantity from "../units/ByteQuantity.js";
-import { markHeadlessConfig } from "./config.js";
+import { HEADLESS_MAX_CONTENT_LENGTH, markHeadlessConfig } from "./config.js";
 import { type HostAccess, headlessHostAccess } from "../host/host.js";
 import { headlessFlagMode } from "./flags.js";
+import { resolveOperation } from "./operations.js";
+import { toHeadlessError } from "./errors.js";
 import type { HeadlessHints } from "./hints.js";
 export type { HeadlessHints } from "./hints.js";
 import type { HeadlessInteraction } from "../../rendering/process/process_headless.js";
@@ -54,34 +56,6 @@ export type HeadlessInvokeOptions = {
   onRequest?: (operation: HeadlessOperation) => void;
   interaction?: HeadlessInteraction;
 };
-
-function readOperation(request: unknown): HeadlessOperation {
-  if (
-    typeof request === "object" &&
-    request !== null &&
-    "operationDescriptor" in request
-  ) {
-    const descriptor = request.operationDescriptor;
-    if (
-      typeof descriptor === "object" &&
-      descriptor !== null &&
-      "operationId" in descriptor &&
-      typeof descriptor.operationId === "string" &&
-      "method" in descriptor &&
-      typeof descriptor.method === "string" &&
-      "path" in descriptor &&
-      typeof descriptor.path === "string"
-    ) {
-      return {
-        operationId: descriptor.operationId,
-        method: descriptor.method,
-        path: descriptor.path,
-      };
-    }
-  }
-
-  throw new Error("Request has no operation descriptor");
-}
 
 function isThenable(value: unknown): value is PromiseLike<unknown> {
   return (
@@ -135,85 +109,6 @@ function toHeadlessDefault(value: unknown): unknown {
   }
 
   return value;
-}
-
-const authHeaderNames: Record<string, true> = {
-  authorization: true,
-  "x-access-token": true,
-};
-
-function containsToken(value: unknown, token: string): boolean {
-  if (token.length === 0) {
-    return false;
-  }
-
-  if (Array.isArray(value)) {
-    return value.some((entry) => containsToken(entry, token));
-  }
-
-  if (typeof value === "string") {
-    return value.includes(token);
-  }
-
-  if (typeof value === "number" || typeof value === "boolean") {
-    return String(value).includes(token);
-  }
-
-  return false;
-}
-
-function scrubHeaders(headers: unknown, token: string): void {
-  if (typeof headers !== "object" || headers === null) {
-    return;
-  }
-
-  const record = headers as Record<string, unknown>;
-  const remove = record.delete;
-  for (const name of Object.keys(record)) {
-    if (
-      authHeaderNames[name.toLowerCase()] === true ||
-      containsToken(record[name], token)
-    ) {
-      if (typeof remove === "function") {
-        remove.call(record, name);
-      } else {
-        delete record[name];
-      }
-    }
-  }
-}
-
-function scrubError(
-  error: unknown,
-  token: string,
-  seen = new WeakSet<object>(),
-): void {
-  if (typeof error !== "object" || error === null || seen.has(error)) {
-    return;
-  }
-  seen.add(error);
-
-  const record = error as Record<string, unknown>;
-  const config = record.config;
-  if (typeof config === "object" && config !== null) {
-    scrubHeaders((config as Record<string, unknown>).headers, token);
-  }
-
-  const response = record.response;
-  if (typeof response === "object" && response !== null) {
-    const responseRecord = response as Record<string, unknown>;
-    const responseConfig = responseRecord.config;
-    if (typeof responseConfig === "object" && responseConfig !== null) {
-      scrubHeaders((responseConfig as Record<string, unknown>).headers, token);
-    }
-    delete responseRecord.request;
-  }
-
-  delete record.request;
-
-  if ("cause" in record) {
-    scrubError(record.cause, token, seen);
-  }
 }
 
 function mapFlag(flag: Command.Flag.Cached): HeadlessFlag {
@@ -363,27 +258,36 @@ export async function invokeCommand(
     token: opts.token,
     userAgent: opts.userAgent,
   });
+  client.axios.defaults.maxContentLength = HEADLESS_MAX_CONTENT_LENGTH;
   if (opts.onRequest !== undefined) {
     const onRequest = opts.onRequest;
-    client.defaultRequestOptions.onBeforeRequest = (request) => {
-      let veto: { error: unknown } | undefined;
-      try {
-        const result: unknown = onRequest(readOperation(request));
+    client.axios.interceptors.request.use(
+      (requestConfig) => {
+        const method = (requestConfig.method ?? "GET").toUpperCase();
+        const operation = resolveOperation(
+          method,
+          client.axios.getUri(requestConfig),
+        );
+        if (operation === undefined) {
+          throw new Error("Request does not match a known API operation");
+        }
+
+        let result: unknown;
+        try {
+          result = onRequest(operation);
+        } catch (error) {
+          throw error ?? new Error("onRequest rejected the request");
+        }
         if (isThenable(result)) {
           Promise.resolve(result).catch(() => {});
-          veto = { error: new Error("onRequest must be synchronous") };
+          throw new Error("onRequest must be synchronous");
         }
-      } catch (error) {
-        veto = {
-          error: error ?? new Error("onRequest rejected the request"),
-        };
-      }
 
-      if (veto !== undefined) {
-        const { error } = veto;
-        request.requestConfig.adapter = () => Promise.reject(error);
-      }
-    };
+        return requestConfig;
+      },
+      undefined,
+      { synchronous: true },
+    );
   }
   const signal = opts.signal;
   if (signal !== undefined) {
@@ -402,7 +306,6 @@ export async function invokeCommand(
     await command.validateHeadlessFlags();
     return await command.headlessResult();
   } catch (error) {
-    scrubError(error, opts.token);
-    throw error;
+    throw toHeadlessError(error);
   }
 }

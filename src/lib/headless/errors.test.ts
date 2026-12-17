@@ -9,11 +9,17 @@ import {
   expect,
   it,
 } from "@jest/globals";
-import { AxiosError } from "@mittwald/api-client-commons";
+import {
+  ApiClientError,
+  AxiosError,
+  CanceledError,
+} from "@mittwald/api-client-commons";
 import axios from "axios";
 import { inspect } from "node:util";
 import nock from "nock";
+import { HeadlessApiError } from "../../api/headless.js";
 import { invokeCommand, listHeadlessCommands } from "./headless.js";
+import { toHeadlessError } from "./errors.js";
 import {
   mockApiAdapter,
   projectId,
@@ -38,7 +44,7 @@ async function rejectWith(error: unknown): Promise<unknown> {
   }).catch((err: unknown) => err);
 }
 
-describe("headless error scrubbing", () => {
+describe("headless error conversion", () => {
   const originalAdapter = axios.defaults.adapter;
 
   beforeAll(async () => {
@@ -58,7 +64,7 @@ describe("headless error scrubbing", () => {
     nock.enableNetConnect();
   });
 
-  it("scrubs the token from an API error response", async () => {
+  it("converts an API error response into HeadlessApiError without the token", async () => {
     const scope = nock("https://api.mittwald.de")
       .get(`/v2/redis-databases/${redisDatabaseId}`)
       .matchHeader("x-access-token", token)
@@ -70,23 +76,21 @@ describe("headless error scrubbing", () => {
       headlessOptions,
     ).catch((err: unknown) => err);
 
-    expect(error).toBeInstanceOf(AxiosError);
-    const axiosError = error as AxiosError;
-    expect(axiosError.status).toBe(403);
-    expect(axiosError.code).toBe("ERR_BAD_REQUEST");
-    expect(axiosError.message).toBe("Request failed with status code 403");
-    expect(axiosError.response?.status).toBe(403);
-    expect(axiosError.response?.data).toEqual({
-      message: "placeholder forbidden",
-    });
-    expect(axiosError.request).toBeUndefined();
-    expect(axiosError.response?.request).toBeUndefined();
+    expect(error).toBeInstanceOf(HeadlessApiError);
+    const apiError = error as HeadlessApiError;
+    expect(apiError.status).toBe(403);
+    expect(apiError.code).toBe("ERR_BAD_REQUEST");
+    expect(apiError.message).toBe("Request failed with status code 403");
+    expect(apiError.body).toEqual({ message: "placeholder forbidden" });
+    expect(apiError).not.toHaveProperty("config");
+    expect(apiError).not.toHaveProperty("request");
+    expect(apiError).not.toHaveProperty("response");
     expect(JSON.stringify(error)).not.toContain(token);
     expect(inspect(error, { depth: null })).not.toContain(token);
     expect(scope.isDone()).toBe(true);
   });
 
-  it("scrubs the token from a network error", async () => {
+  it("converts a network error into HeadlessApiError", async () => {
     const scope = nock("https://api.mittwald.de")
       .get("/v2/projects")
       .matchHeader("x-access-token", token)
@@ -102,19 +106,18 @@ describe("headless error scrubbing", () => {
       headlessOptions,
     ).catch((err: unknown) => err);
 
-    expect(error).toBeInstanceOf(AxiosError);
-    const axiosError = error as AxiosError;
-    expect(axiosError.code).toBe("ECONNABORTED");
-    expect(axiosError.status).toBeUndefined();
-    expect(axiosError.message).toBe("placeholder network failure");
-    expect(axiosError.request).toBeUndefined();
-    expect(axiosError.response).toBeUndefined();
+    expect(error).toBeInstanceOf(HeadlessApiError);
+    const apiError = error as HeadlessApiError;
+    expect(apiError.code).toBe("ECONNABORTED");
+    expect(apiError.status).toBeUndefined();
+    expect(apiError.message).toBe("placeholder network failure");
+    expect(apiError.body).toBeUndefined();
     expect(JSON.stringify(error)).not.toContain(token);
     expect(inspect(error, { depth: null })).not.toContain(token);
     expect(scope.isDone()).toBe(true);
   });
 
-  it("scrubs an AxiosError carried as the cause", async () => {
+  it("replaces an API error carried as the cause", async () => {
     const cause = new AxiosError(
       "placeholder cause",
       "ERR_BAD_RESPONSE",
@@ -126,6 +129,13 @@ describe("headless error scrubbing", () => {
         },
       } as never,
       { rawHeaders: ["x-access-token", token] } as never,
+      {
+        status: 502,
+        statusText: "Bad Gateway",
+        headers: { "x-response-token": token },
+        config: { headers: { authorization: `Bearer ${token}` } },
+        data: { message: "placeholder upstream" },
+      } as never,
     );
     const expectedError = Object.assign(new Error("placeholder wrapper"), {
       cause,
@@ -134,96 +144,97 @@ describe("headless error scrubbing", () => {
     const error = await rejectWith(expectedError);
 
     expect(error).toBe(expectedError);
-    expect(expectedError.cause).toBeInstanceOf(AxiosError);
-    expect(cause.request).toBeUndefined();
-    expect(cause.config?.headers).toEqual({ "x-keep": "keep" });
+    expect(expectedError.cause).toBeInstanceOf(HeadlessApiError);
+    const converted = expectedError.cause as HeadlessApiError;
+    expect(converted.status).toBe(502);
+    expect(converted.code).toBe("ERR_BAD_RESPONSE");
+    expect(converted.message).toBe("placeholder cause");
+    expect(converted.body).toEqual({ message: "placeholder upstream" });
     expect(JSON.stringify(error)).not.toContain(token);
     expect(inspect(error, { depth: null })).not.toContain(token);
   });
 
-  it("removes auth headers case-insensitively", async () => {
-    const headers = {
-      "X-Access-Token": "placeholder-other-token",
-      AUTHORIZATION: "Bearer placeholder-other-token",
-      "x-keep": "keep",
-    };
-    const expectedError = new AxiosError(
-      "placeholder auth header error",
-      "ECONNABORTED",
-      { headers } as never,
-    );
-
-    const error = await rejectWith(expectedError);
-
-    expect(error).toBe(expectedError);
-    expect(headers).toEqual({ "x-keep": "keep" });
-    expect(expectedError.config?.headers).toEqual({ "x-keep": "keep" });
-    expect(JSON.stringify(error)).not.toContain("placeholder-other-token");
-    expect(inspect(error, { depth: null })).not.toContain(
-      "placeholder-other-token",
-    );
-  });
-
-  it("scrubs distinct error and response config headers", async () => {
-    const errorHeaders = {
-      "x-access-token": token,
-      "x-error-keep": "error-keep",
-    };
-    const responseHeaders = {
-      "x-response-token": `prefix-${token}-suffix`,
-      "x-response-keep": "response-keep",
-    };
-    const errorConfig = { headers: errorHeaders };
-    const responseConfig = { headers: responseHeaders };
-    const response = {
-      status: 403,
-      statusText: "Forbidden",
-      headers: {},
-      config: responseConfig,
-      data: { message: "placeholder forbidden" },
-      request: { rawHeaders: ["x-access-token", token] },
-    };
-    const expectedError = new AxiosError(
-      "placeholder response error",
+  it("replaces an API error nested deeper in the cause chain", async () => {
+    const cause = new AxiosError(
+      "placeholder leaf",
       "ERR_BAD_REQUEST",
-      errorConfig as never,
+      undefined,
+      undefined,
+      {
+        status: 400,
+        statusText: "Bad Request",
+        headers: {},
+        config: {},
+        data: { message: "placeholder invalid" },
+      } as never,
+    );
+    const middle = Object.assign(new Error("placeholder middle"), { cause });
+    const outer = Object.assign(new Error("placeholder outer"), {
+      cause: middle,
+    });
+
+    const error = await rejectWith(outer);
+
+    expect(error).toBe(outer);
+    expect(outer.cause).toBe(middle);
+    expect(middle.cause).toBeInstanceOf(HeadlessApiError);
+    expect((middle.cause as HeadlessApiError).body).toEqual({
+      message: "placeholder invalid",
+    });
+  });
+
+  it("converts ApiClientError without copying config, request or response metadata", () => {
+    const apiError = new ApiClientError(
+      "Unexpected response status",
+      "ERR_BAD_REQUEST",
+      { headers: { "x-access-token": token } } as never,
       { rawHeaders: ["x-access-token", token] } as never,
-      response as never,
-    );
-    expect(expectedError.config).not.toBe(expectedError.response?.config);
-
-    const error = await rejectWith(expectedError);
-
-    expect(error).toBe(expectedError);
-    expect((error as AxiosError).status).toBe(403);
-    expect(errorHeaders).toEqual({ "x-error-keep": "error-keep" });
-    expect(responseHeaders).toEqual({ "x-response-keep": "response-keep" });
-    expect(expectedError.request).toBeUndefined();
-    expect(response.request).toBeUndefined();
-    expect(JSON.stringify(error)).not.toContain(token);
-    expect(inspect(error, { depth: null })).not.toContain(token);
-  });
-
-  it("scrubs array-valued headers containing the token", async () => {
-    const headers = {
-      "x-values": ["safe", `prefix-${token}-suffix`],
-      "x-keep": "keep",
-    };
-    const expectedError = new AxiosError(
-      "placeholder array header error",
-      "ECONNABORTED",
-      { headers } as never,
+      {
+        status: 403,
+        statusText: "Forbidden",
+        headers: { "x-response-token": token, "retry-after": "17" },
+        config: { headers: { authorization: `Bearer ${token}` } },
+        data: { message: "placeholder forbidden" },
+        request: { rawHeaders: ["x-access-token", token] },
+      } as never,
     );
 
-    const error = await rejectWith(expectedError);
+    const converted = toHeadlessError(apiError);
 
-    expect(error).toBe(expectedError);
-    expect(headers).toEqual({ "x-keep": "keep" });
-    expect(JSON.stringify(error)).not.toContain(token);
-    expect(inspect(error, { depth: null })).not.toContain(token);
+    expect(converted).toBeInstanceOf(HeadlessApiError);
+    const headless = converted as HeadlessApiError;
+    expect(headless.status).toBe(403);
+    expect(headless.code).toBe("ERR_BAD_REQUEST");
+    expect(headless.message).toBe("Unexpected response status");
+    expect(headless.body).toEqual({ message: "placeholder forbidden" });
+    expect(headless).not.toHaveProperty("config");
+    expect(headless).not.toHaveProperty("request");
+    expect(headless).not.toHaveProperty("response");
+    expect(JSON.stringify(headless)).not.toContain(token);
+    expect(JSON.stringify(headless)).not.toContain("retry-after");
+    expect(inspect(headless, { depth: null })).not.toContain(token);
   });
 
-  it("scrubs the token from a container logs error", async () => {
+  it("converts a canceled request into HeadlessApiError", () => {
+    const converted = toHeadlessError(new CanceledError());
+
+    expect(converted).toBeInstanceOf(HeadlessApiError);
+    const headless = converted as HeadlessApiError;
+    expect(headless.code).toBe("ERR_CANCELED");
+    expect(headless.message).toBe("canceled");
+  });
+
+  it("keeps non-API errors and their non-API causes unchanged", () => {
+    const cause = new Error("placeholder inner");
+    const wrapper = Object.assign(new Error("placeholder outer"), { cause });
+
+    const converted = toHeadlessError(wrapper);
+
+    expect(converted).toBe(wrapper);
+    expect(wrapper.cause).toBe(cause);
+  });
+
+  it("converts the token-free container logs error", async () => {
     const server = await startLogsServer((stream) => {
       stream.respond({ ":status": 403, "retry-after": "17" });
       stream.end('{"message":"placeholder forbidden"}');
@@ -238,16 +249,12 @@ describe("headless error scrubbing", () => {
         headlessOptions,
       ).catch((err: unknown) => err);
 
-      expect(error).toBeInstanceOf(AxiosError);
-      const axiosError = error as AxiosError;
-      expect(axiosError.status).toBe(403);
-      expect(axiosError.response?.status).toBe(403);
-      expect(axiosError.response?.headers?.["retry-after"]).toBe("17");
-      expect(axiosError.response?.data).toBe(
-        '{"message":"placeholder forbidden"}',
-      );
-      expect(axiosError.request).toBeUndefined();
-      expect(axiosError.response?.request).toBeUndefined();
+      expect(error).toBeInstanceOf(HeadlessApiError);
+      const apiError = error as HeadlessApiError;
+      expect(apiError.status).toBe(403);
+      expect(apiError.code).toBe("ERR_BAD_REQUEST");
+      expect(apiError.body).toBe('{"message":"placeholder forbidden"}');
+      expect(apiError).not.toHaveProperty("response");
       expect(JSON.stringify(error)).not.toContain(token);
       expect(inspect(error, { depth: null })).not.toContain(token);
     } finally {
@@ -257,4 +264,29 @@ describe("headless error scrubbing", () => {
       nock.activate();
     }
   });
+
+  it("rejects a JSON response over maxContentLength after one request", async () => {
+    const limit = 16 * 1024 * 1024;
+    let requests = 0;
+    nock("https://api.mittwald.de")
+      .get("/v2/projects")
+      .times(2)
+      .reply(() => {
+        requests += 1;
+        return [200, Buffer.alloc(limit + 1, "a")];
+      });
+
+    const error = await invokeCommand(
+      "project:list",
+      [],
+      headlessOptions,
+    ).catch((err: unknown) => err);
+
+    expect(error).toBeInstanceOf(HeadlessApiError);
+    expect((error as HeadlessApiError).code).toBe("ERR_BAD_RESPONSE");
+    expect((error as Error).message).toBe(
+      `maxContentLength size of ${limit} exceeded`,
+    );
+    expect(requests).toBe(1);
+  }, 30000);
 });

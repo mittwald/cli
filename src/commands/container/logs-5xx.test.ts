@@ -9,14 +9,11 @@ import {
   jest,
 } from "@jest/globals";
 import axios from "axios";
-import type {
-  AxiosAdapter,
-  AxiosError,
-  AxiosResponse,
-} from "@mittwald/api-client-commons";
+import type { AxiosAdapter, AxiosResponse } from "@mittwald/api-client-commons";
 import * as http2 from "node:http2";
 import type { AddressInfo } from "node:net";
 import nock from "nock";
+import { HeadlessApiError } from "../../lib/headless/errors.js";
 
 const projectId = "7f2e4a8c-3c2e-4e66-9a8d-2a1f5e6b7c8d";
 const stackId = "8a3f5b9d-4d3f-4f77-ab9e-3b2a6c7d8e9f";
@@ -192,9 +189,9 @@ describe("container:logs 5xx responses", () => {
           .catch((err: unknown) => err),
       );
 
-      expect(error).toBeInstanceOf(Error);
-      expect((error as AxiosError).code).toBe("ERR_BAD_RESPONSE");
-      expect((error as AxiosError).response?.status).toBe(500);
+      expect(error).toBeInstanceOf(HeadlessApiError);
+      expect((error as HeadlessApiError).code).toBe("ERR_BAD_RESPONSE");
+      expect((error as HeadlessApiError).status).toBe(500);
       expect(requests).toBe(11);
     } finally {
       jest.useRealTimers();

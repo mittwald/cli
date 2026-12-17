@@ -5,7 +5,6 @@ import { Args, Flags } from "@oclif/core";
 import { BaseCommand } from "../../../lib/basecommands/BaseCommand.js";
 import { assertStatus } from "@mittwald/api-client-commons";
 import { printToPager } from "../../../lib/util/pager.js";
-import { createHeadlessOnBeforeRequest } from "../../../lib/headless/request.js";
 import { withHeadless } from "../../../lib/headless/flags.js";
 
 export type PathParams =
@@ -94,18 +93,10 @@ export class Logs extends BaseCommand {
       throw new Error("Cronjob has no project ID");
     }
 
-    const response = await this.apiClient.projectFileSystem.getFileContent(
-      {
-        projectId,
-        queryParameters: { file: execution.data.logPath, inline: true },
-      },
-      {
-        onBeforeRequest: createHeadlessOnBeforeRequest(
-          this.apiClient,
-          this.config,
-        ),
-      },
-    );
+    const response = await this.apiClient.projectFileSystem.getFileContent({
+      projectId,
+      queryParameters: { file: execution.data.logPath, inline: true },
+    });
     assertStatus(response, 200);
 
     return response.data;

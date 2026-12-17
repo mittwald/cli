@@ -15,7 +15,7 @@ import axios from "axios";
 import * as http2 from "node:http2";
 import { setTimeout as delay } from "node:timers/promises";
 import nock from "nock";
-import { Descriptors, MittwaldAPIV2Client } from "@mittwald/api-client";
+import { MittwaldAPIV2Client } from "@mittwald/api-client";
 import type { HeadlessOperation } from "../../api/headless.js";
 import { invokeCommand, listHeadlessCommands } from "./headless.js";
 import {
@@ -296,9 +296,9 @@ describe("headless onRequest hook", () => {
   );
 
   it("stops container:logs when onRequest throws on the logs operation", async () => {
-    let logsRequests = 0;
+    let streams = 0;
     const server = await startLogsServer((stream) => {
-      logsRequests += 1;
+      streams += 1;
       stream.respond({ ":status": 200 });
       stream.end("{}");
     });
@@ -322,7 +322,7 @@ describe("headless onRequest hook", () => {
       ).catch((err: unknown) => err);
 
       expect(error).toBe(expectedError);
-      expect(logsRequests).toBe(0);
+      expect(streams).toBe(0);
     } finally {
       axios.defaults.adapter = originalAdapter;
       setLogsConnectTarget(undefined);
@@ -331,9 +331,9 @@ describe("headless onRequest hook", () => {
     }
   });
 
-  function mockProjectListRequest(request: {
-    operationDescriptor?: unknown;
-    requestConfig: { method: string; url: string };
+  function mockProjectListRequest(requestConfig: {
+    method: string;
+    url: string;
   }) {
     const newWithToken =
       MittwaldAPIV2Client.newWithToken.bind(MittwaldAPIV2Client);
@@ -341,23 +341,21 @@ describe("headless onRequest hook", () => {
       .spyOn(MittwaldAPIV2Client, "newWithToken")
       .mockImplementation((token: string) => {
         const client = newWithToken(token);
-        client.project.listProjects = (async () => {
-          client.defaultRequestOptions.onBeforeRequest?.(request as never);
-          return await client.axios.request(request.requestConfig as never);
-        }) as typeof client.project.listProjects;
+        client.project.listProjects = (async () =>
+          await client.axios.request(
+            requestConfig as never,
+          )) as typeof client.project.listProjects;
         return client;
       });
   }
 
-  async function expectDescriptorRejected(request: {
-    operationDescriptor?: unknown;
-    requestConfig: { method: string; url: string };
-  }): Promise<void> {
-    const scope = nock("https://api.mittwald.de")
-      .get("/v2/projects")
-      .reply(200, []);
+  async function expectOperationRejected(
+    requestConfig: { method: string; url: string },
+    scopePath: string,
+  ): Promise<void> {
+    const scope = nock("https://api.mittwald.de").get(scopePath).reply(200, []);
     const onRequest = jest.fn();
-    const spy = mockProjectListRequest(request);
+    const spy = mockProjectListRequest(requestConfig);
     try {
       const error = await invokeCommand("project:list", [], {
         ...headlessOptions,
@@ -365,7 +363,7 @@ describe("headless onRequest hook", () => {
       }).catch((err: unknown) => err);
 
       expect(error).toBeInstanceOf(Error);
-      expect((error as Error).message).toContain("operation descriptor");
+      expect((error as Error).message).toContain("known API operation");
       expect(onRequest).not.toHaveBeenCalled();
       expect(scope.isDone()).toBe(false);
     } finally {
@@ -373,20 +371,18 @@ describe("headless onRequest hook", () => {
     }
   }
 
-  it("rejects an invalid operation descriptor without calling onRequest", async () => {
-    await expectDescriptorRejected({
-      operationDescriptor: {
-        ...Descriptors.projectListProjects,
-        operationId: undefined,
-      },
-      requestConfig: { method: "GET", url: "/v2/projects" },
-    });
+  it("rejects an unknown path without calling onRequest", async () => {
+    await expectOperationRejected(
+      { method: "GET", url: "/v2/projects/unknown/path" },
+      "/v2/projects/unknown/path",
+    );
   });
 
-  it("rejects a request without an operation descriptor without calling onRequest", async () => {
-    await expectDescriptorRejected({
-      requestConfig: { method: "GET", url: "/v2/projects" },
-    });
+  it("rejects an unknown method without calling onRequest", async () => {
+    await expectOperationRejected(
+      { method: "TRACE", url: "/v2/projects" },
+      "/v2/projects",
+    );
   });
 
   it("reports the container:logs operation", async () => {
@@ -431,5 +427,10 @@ describe("headless onRequest hook", () => {
       "container-list-services",
       "container-get-service-logs",
     ]);
+    expect(operations[2]).toEqual({
+      operationId: "container-get-service-logs",
+      method: "GET",
+      path: "/v2/stacks/{stackId}/services/{serviceId}/logs",
+    });
   });
 });

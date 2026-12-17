@@ -13,7 +13,10 @@ import {
   jest,
 } from "@jest/globals";
 import nock from "nock";
-import { HeadlessInteractionError } from "../../api/headless.js";
+import {
+  HeadlessApiError,
+  HeadlessInteractionError,
+} from "../../api/headless.js";
 import { invokeCommand, listHeadlessCommands } from "./headless.js";
 
 const projectId = "7f2e4a8c-3c2e-4e66-9a8d-2a1f5e6b7c8d";
@@ -128,21 +131,11 @@ describe("headless exec commands", () => {
       headlessOptions,
     ).catch((err: unknown) => err);
 
-    if (!(error instanceof Error)) {
-      throw new Error("expected invokeCommand to reject with an Error");
-    }
+    expect(error).toBeInstanceOf(HeadlessApiError);
     expect(error).not.toBeInstanceOf(HeadlessInteractionError);
-
-    const response =
-      "response" in error && typeof error.response === "object"
-        ? error.response
-        : null;
-    const status =
-      response !== null && "status" in response ? response.status : undefined;
-    const data =
-      response !== null && "data" in response ? response.data : undefined;
-    expect(status).toBe(409);
-    expect(data).toEqual(errorBody);
+    const apiError = error as HeadlessApiError;
+    expect(apiError.status).toBe(409);
+    expect(apiError.body).toEqual(errorBody);
     expect(scope.isDone()).toBe(true);
   });
 

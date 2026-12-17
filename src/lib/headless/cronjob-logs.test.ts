@@ -9,6 +9,7 @@ import {
   it,
 } from "@jest/globals";
 import nock from "nock";
+import { HeadlessApiError } from "./errors.js";
 import { invokeCommand, listHeadlessCommands } from "./headless.js";
 
 const projectId = "7f2e4a8c-3c2e-4e66-9a8d-2a1f5e6b7c8d";
@@ -69,8 +70,8 @@ describe("headless cronjob:execution:logs", () => {
       headlessOptions,
     ).catch((err: unknown) => err);
 
-    expect(error).toBeInstanceOf(Error);
-    expect((error as { code?: unknown }).code).toBe("ERR_BAD_RESPONSE");
+    expect(error).toBeInstanceOf(HeadlessApiError);
+    expect((error as HeadlessApiError).code).toBe("ERR_BAD_RESPONSE");
     expect((error as Error).message).toBe(
       `maxContentLength size of ${limit} exceeded`,
     );
