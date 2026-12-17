@@ -1,15 +1,7 @@
 import { ExecRenderBaseCommand } from "../../../lib/basecommands/ExecRenderBaseCommand.js";
 import React from "react";
-import {
-  AppInstallationResult,
-  AppInstaller,
-} from "../../../lib/resources/app/Installer.js";
-
-export const phpInstaller = new AppInstaller(
-  "34220303-cb87-4592-8a95-2eb20a97b2ac",
-  "custom PHP",
-  ["document-root", "site-title", "set"] as const,
-);
+import { AppInstallationResult } from "../../../lib/resources/app/Installer.js";
+import { phpInstaller } from "../../../lib/resources/app/installers.js";
 
 export default class InstallPhp extends ExecRenderBaseCommand<
   typeof InstallPhp,
