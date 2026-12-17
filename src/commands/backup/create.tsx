@@ -1,8 +1,5 @@
 import { ExecRenderBaseCommand } from "../../lib/basecommands/ExecRenderBaseCommand.js";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../rendering/process/process_flags.js";
+import { processFlags } from "../../rendering/process/process_flags.js";
 import { projectFlags } from "../../lib/resources/project/flags.js";
 import React, { ReactNode } from "react";
 import { Flags } from "@oclif/core";
@@ -31,7 +28,7 @@ export class Create extends ExecRenderBaseCommand<typeof Create, CreateResult> {
   static deprecateAliases = true;
 
   protected async exec(): Promise<CreateResult> {
-    const p = makeProcessRenderer(this.flags, "Creating backup", this.config);
+    const p = this.makeProcessRenderer("Creating backup");
     const projectId = await this.withProjectId(Create);
     const { description, expires } = this.flags;
 

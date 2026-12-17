@@ -1,9 +1,6 @@
 import React from "react";
 import { ExecRenderBaseCommand } from "../../lib/basecommands/ExecRenderBaseCommand.js";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../rendering/process/process_flags.js";
+import { processFlags } from "../../rendering/process/process_flags.js";
 import { Args, Flags } from "@oclif/core";
 import { assertStatus } from "@mittwald/api-client";
 import Context, { contextIDNormalizers } from "../../lib/context/Context.js";
@@ -46,11 +43,7 @@ export default class Install extends ExecRenderBaseCommand<
     const { consent } = this.flags;
     let { "org-id": orgId, "project-id": projectId } = this.flags;
 
-    const p = makeProcessRenderer(
-      this.flags,
-      "Installing extension",
-      this.config,
-    );
+    const p = this.makeProcessRenderer("Installing extension");
 
     const ext = await p.runStep("Loading extension", async () => {
       const response = await this.apiClient.marketplace.extensionGetExtension({

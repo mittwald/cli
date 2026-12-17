@@ -1,10 +1,7 @@
 import { ExecRenderBaseCommand } from "../../lib/basecommands/ExecRenderBaseCommand.js";
 import { Args, Flags } from "@oclif/core";
 import { ReactNode } from "react";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../rendering/process/process_flags.js";
+import { processFlags } from "../../rendering/process/process_flags.js";
 import { Success } from "../../rendering/react/components/Success.js";
 import assertSuccess from "../../lib/apiutil/assert_success.js";
 import { MittwaldAPIV2Client } from "@mittwald/api-client";
@@ -48,11 +45,7 @@ export default class Update extends ExecRenderBaseCommand<
   };
 
   protected async exec(): Promise<void> {
-    const process = makeProcessRenderer(
-      this.flags,
-      "Updating SSH user",
-      this.config,
-    );
+    const process = this.makeProcessRenderer("Updating SSH user");
     const sshUserId = this.args["ssh-user-id"];
 
     const currentSshUser = await this.apiClient.sshsftpUser.sshUserGetSshUser({

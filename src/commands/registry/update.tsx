@@ -1,10 +1,7 @@
 import { ExecRenderBaseCommand } from "../../lib/basecommands/ExecRenderBaseCommand.js";
 import { Args, Flags } from "@oclif/core";
 import { ReactNode } from "react";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../rendering/process/process_flags.js";
+import { processFlags } from "../../rendering/process/process_flags.js";
 import { Success } from "../../rendering/react/components/Success.js";
 import assertSuccess from "../../lib/apiutil/assert_success.js";
 import type { MittwaldAPIV2 } from "@mittwald/api-client";
@@ -46,11 +43,7 @@ export default class Update extends ExecRenderBaseCommand<
 
   protected async exec(): Promise<void> {
     const registryId = this.args["registry-id"];
-    const process = makeProcessRenderer(
-      this.flags,
-      "Updating container registry",
-      this.config,
-    );
+    const process = this.makeProcessRenderer("Updating container registry");
 
     const { description, uri, username } = this.flags;
 

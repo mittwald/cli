@@ -15,6 +15,7 @@ export default class InstallShopware6 extends ExecRenderBaseCommand<
       this.apiClient,
       this.args,
       this.flags,
+      this.makeProcessRenderer(`Installing ${shopware6Installer.appName}`),
       this.config,
     );
   }

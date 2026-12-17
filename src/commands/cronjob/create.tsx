@@ -1,8 +1,5 @@
 import { ExecRenderBaseCommand } from "../../lib/basecommands/ExecRenderBaseCommand.js";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../rendering/process/process_flags.js";
+import { processFlags } from "../../rendering/process/process_flags.js";
 import { ReactNode } from "react";
 import { assertStatus } from "@mittwald/api-client-commons";
 import { Success } from "../../rendering/react/components/Success.js";
@@ -77,11 +74,7 @@ export class Create extends ExecRenderBaseCommand<typeof Create, Result> {
   };
 
   protected async exec(): Promise<Result> {
-    const p = makeProcessRenderer(
-      this.flags,
-      "Creating a new cron job",
-      this.config,
-    );
+    const p = this.makeProcessRenderer("Creating a new cron job");
     const {
       "container-id": containerId,
       description,

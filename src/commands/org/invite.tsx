@@ -1,9 +1,6 @@
 import { ExecRenderBaseCommand } from "../../lib/basecommands/ExecRenderBaseCommand.js";
 import { orgFlags, withOrgId } from "../../lib/resources/org/flags.js";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../rendering/process/process_flags.js";
+import { processFlags } from "../../rendering/process/process_flags.js";
 import { Flags } from "@oclif/core";
 import type { MittwaldAPIV2 } from "@mittwald/api-client";
 import { ReactNode } from "react";
@@ -40,11 +37,7 @@ export class Invite extends ExecRenderBaseCommand<
   static flags = { ...orgFlags, ...processFlags, ...inviteFlags };
 
   protected async exec(): Promise<{ inviteId: string }> {
-    const process = makeProcessRenderer(
-      this.flags,
-      "Inviting user to organization",
-      this.config,
-    );
+    const process = this.makeProcessRenderer("Inviting user to organization");
     const customerId = await withOrgId(
       this.apiClient,
       Invite,

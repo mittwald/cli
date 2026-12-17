@@ -1,10 +1,7 @@
 import { ReactNode } from "react";
 import { Args, Flags } from "@oclif/core";
 import { ExecRenderBaseCommand } from "../../lib/basecommands/ExecRenderBaseCommand.js";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../rendering/process/process_flags.js";
+import { processFlags } from "../../rendering/process/process_flags.js";
 import { projectFlags } from "../../lib/resources/project/flags.js";
 import { withContainerAndStackId } from "../../lib/resources/container/flags.js";
 import assertSuccess from "../../lib/apiutil/assert_success.js";
@@ -36,11 +33,7 @@ export class Recreate extends ExecRenderBaseCommand<typeof Recreate, Result> {
   };
 
   protected async exec(): Promise<Result> {
-    const p = makeProcessRenderer(
-      this.flags,
-      "Recreating a container",
-      this.config,
-    );
+    const p = this.makeProcessRenderer("Recreating a container");
     const { pull, force } = this.flags;
     const [serviceId, stackId] = await withContainerAndStackId(
       this.apiClient,

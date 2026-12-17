@@ -1,10 +1,7 @@
 import { ExecRenderBaseCommand } from "../../../lib/basecommands/ExecRenderBaseCommand.js";
 import { Args } from "@oclif/core";
 import { ReactNode } from "react";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../../rendering/process/process_flags.js";
+import { processFlags } from "../../../rendering/process/process_flags.js";
 import { Success } from "../../../rendering/react/components/Success.js";
 import assertSuccess from "../../../lib/apiutil/assert_success.js";
 import type { MittwaldAPIV2Client } from "@mittwald/api-client";
@@ -34,11 +31,7 @@ export default class Update extends ExecRenderBaseCommand<
   };
 
   protected async exec(): Promise<void> {
-    const process = makeProcessRenderer(
-      this.flags,
-      "Updating backup schedule",
-      this.config,
-    );
+    const process = this.makeProcessRenderer("Updating backup schedule");
     const projectBackupScheduleId = this.args["backup-schedule-id"];
     const { description, schedule, ttl } = this.flags;
 

@@ -1,9 +1,6 @@
 import { ExecRenderBaseCommand } from "../../lib/basecommands/ExecRenderBaseCommand.js";
 import { appInstallationArgs } from "../../lib/resources/app/flags.js";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../rendering/process/process_flags.js";
+import { processFlags } from "../../rendering/process/process_flags.js";
 import { Flags } from "@oclif/core";
 import { assertStatus } from "@mittwald/api-client-commons";
 import { Success } from "../../rendering/react/components/Success.js";
@@ -33,11 +30,7 @@ export class Copy extends ExecRenderBaseCommand<typeof Copy, Result> {
     const appInstallationId = await this.withAppInstallationId(Copy);
     const { description, "install-path": installPath } = this.flags;
 
-    const p = makeProcessRenderer(
-      this.flags,
-      "Copying app installation",
-      this.config,
-    );
+    const p = this.makeProcessRenderer("Copying app installation");
 
     const result = await p.runStep("requesting app copy", async () => {
       const r = await this.apiClient.app.requestAppinstallationCopy({

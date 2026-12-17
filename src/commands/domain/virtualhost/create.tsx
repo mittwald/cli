@@ -1,8 +1,5 @@
 import { ExecRenderBaseCommand } from "../../../lib/basecommands/ExecRenderBaseCommand.js";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../../rendering/process/process_flags.js";
+import { processFlags } from "../../../rendering/process/process_flags.js";
 import { projectFlags } from "../../../lib/resources/project/flags.js";
 import {
   buildIngressPaths,
@@ -61,11 +58,7 @@ export default class Create extends ExecRenderBaseCommand<
 
   protected async exec(): Promise<CreateResult> {
     const projectId = await this.withProjectId(Create);
-    const process = makeProcessRenderer(
-      this.flags,
-      "Creating a new ingress",
-      this.config,
-    );
+    const process = this.makeProcessRenderer("Creating a new ingress");
     const { hostname } = this.flags;
     const paths = buildIngressPaths(this.flags);
 

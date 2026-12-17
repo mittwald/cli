@@ -1,8 +1,5 @@
 import { ExecRenderBaseCommand } from "../../lib/basecommands/ExecRenderBaseCommand.js";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../rendering/process/process_flags.js";
+import { processFlags } from "../../rendering/process/process_flags.js";
 import { ReactNode } from "react";
 import { Args } from "@oclif/core";
 import { assertStatus } from "@mittwald/api-client-commons";
@@ -26,11 +23,7 @@ export class Execute extends ExecRenderBaseCommand<typeof Execute, Result> {
   };
 
   protected async exec(): Promise<Result> {
-    const p = makeProcessRenderer(
-      this.flags,
-      "Running a cron job",
-      this.config,
-    );
+    const p = this.makeProcessRenderer("Running a cron job");
     const { "cronjob-id": cronjobId } = this.args;
 
     const cronjob = await p.runStep("getting cron job", async () => {

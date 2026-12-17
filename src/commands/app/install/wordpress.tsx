@@ -15,6 +15,7 @@ export default class InstallWordPress extends ExecRenderBaseCommand<
       this.apiClient,
       this.args,
       this.flags,
+      this.makeProcessRenderer(`Installing ${wordpressInstaller.appName}`),
       this.config,
     );
   }

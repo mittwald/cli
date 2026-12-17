@@ -15,6 +15,7 @@ export default class InstallTYPO3 extends ExecRenderBaseCommand<
       this.apiClient,
       this.args,
       this.flags,
+      this.makeProcessRenderer(`Installing ${typo3Installer.appName}`),
       this.config,
     );
   }

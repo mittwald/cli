@@ -1,8 +1,5 @@
 import { ExecRenderBaseCommand } from "../../../lib/basecommands/ExecRenderBaseCommand.js";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../../rendering/process/process_flags.js";
+import { processFlags } from "../../../rendering/process/process_flags.js";
 import { ReactNode } from "react";
 import { Args } from "@oclif/core";
 import { assertStatus } from "@mittwald/api-client-commons";
@@ -24,10 +21,8 @@ export class Revoke extends ExecRenderBaseCommand<
 
   protected async exec(): Promise<{ deleted: boolean }> {
     const membershipId = this.args["membership-id"];
-    const process = makeProcessRenderer(
-      this.flags,
+    const process = this.makeProcessRenderer(
       "Revoking organization membership",
-      this.config,
     );
 
     const user = await process.runStep("Fetching existing member", async () => {

@@ -30,6 +30,7 @@ export default class InstallMatomo extends ExecRenderBaseCommand<
       this.apiClient,
       this.args,
       this.flags,
+      this.makeProcessRenderer(`Installing ${matomoInstaller.appName}`),
       this.config,
     );
   }

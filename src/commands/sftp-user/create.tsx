@@ -1,8 +1,5 @@
 import { ExecRenderBaseCommand } from "../../lib/basecommands/ExecRenderBaseCommand.js";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../rendering/process/process_flags.js";
+import { processFlags } from "../../rendering/process/process_flags.js";
 import { ReactNode } from "react";
 import { assertStatus } from "@mittwald/api-client-commons";
 import { Success } from "../../rendering/react/components/Success.js";
@@ -38,11 +35,7 @@ export class Create extends ExecRenderBaseCommand<typeof Create, Result> {
   };
 
   protected async exec(): Promise<Result> {
-    const process = makeProcessRenderer(
-      this.flags,
-      "Creating a new SFTP User",
-      this.config,
-    );
+    const process = this.makeProcessRenderer("Creating a new SFTP User");
     const projectId = await this.withProjectId(Create);
     const {
       description,

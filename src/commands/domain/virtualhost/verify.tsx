@@ -3,10 +3,7 @@ import { Args } from "@oclif/core";
 import type { MittwaldAPIV2 } from "@mittwald/api-client";
 import { Text } from "ink";
 import { ExecRenderBaseCommand } from "../../../lib/basecommands/ExecRenderBaseCommand.js";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../../rendering/process/process_flags.js";
+import { processFlags } from "../../../rendering/process/process_flags.js";
 import { getVirtualHost } from "../../../lib/resources/domain/virtualhost/ingress.js";
 import {
   needsOwnershipVerification,
@@ -58,11 +55,7 @@ export default class Verify extends ExecRenderBaseCommand<
   }
 
   protected async exec(): Promise<Result> {
-    const p = makeProcessRenderer(
-      this.flags,
-      "Verifying domain ownership",
-      this.config,
-    );
+    const p = this.makeProcessRenderer("Verifying domain ownership");
     const ingressId = this.args["virtual-host-id"];
 
     const ingress = await p.runStep("fetching virtual host", () =>

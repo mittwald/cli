@@ -1,9 +1,6 @@
 import { ExecRenderBaseCommand } from "../../../lib/basecommands/ExecRenderBaseCommand.js";
 import { ReactNode } from "react";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../../rendering/process/process_flags.js";
+import { processFlags } from "../../../rendering/process/process_flags.js";
 import * as cp from "child_process";
 import { Text } from "ink";
 import { getConnectionDetails } from "../../../lib/resources/database/redis/connect.js";
@@ -37,11 +34,7 @@ export class Shell extends ExecRenderBaseCommand<
       this.args,
       this.config,
     );
-    const p = makeProcessRenderer(
-      this.flags,
-      "Starting a Redis shell",
-      this.config,
-    );
+    const p = this.makeProcessRenderer("Starting a Redis shell");
 
     const { sshUser, sshHost, hostname } = await getConnectionDetails(
       this.apiClient,

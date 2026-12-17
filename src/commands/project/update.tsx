@@ -1,8 +1,5 @@
 import { ExecRenderBaseCommand } from "../../lib/basecommands/ExecRenderBaseCommand.js";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../rendering/process/process_flags.js";
+import { processFlags } from "../../rendering/process/process_flags.js";
 import { ReactNode } from "react";
 import { Flags } from "@oclif/core";
 import { Success } from "../../rendering/react/components/Success.js";
@@ -29,11 +26,7 @@ export default class Update extends ExecRenderBaseCommand<
   };
 
   protected async exec(): Promise<void> {
-    const process = makeProcessRenderer(
-      this.flags,
-      "Updating project",
-      this.config,
-    );
+    const process = this.makeProcessRenderer("Updating project");
     const projectId = await this.withProjectId(Update);
 
     const { description } = this.flags;

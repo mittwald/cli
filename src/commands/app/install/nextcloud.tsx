@@ -26,7 +26,13 @@ export default class InstallNextcloud extends ExecRenderBaseCommand<
   static flags = installer.flags;
 
   protected async exec() {
-    return installer.exec(this.apiClient, this.args, this.flags, this.config);
+    return installer.exec(
+      this.apiClient,
+      this.args,
+      this.flags,
+      this.makeProcessRenderer(`Installing ${installer.appName}`),
+      this.config,
+    );
   }
 
   protected render(result: AppInstallationResult): React.ReactNode {

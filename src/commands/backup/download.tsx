@@ -1,9 +1,6 @@
 import { ExecRenderBaseCommand } from "../../lib/basecommands/ExecRenderBaseCommand.js";
 import { Flags } from "@oclif/core";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../rendering/process/process_flags.js";
+import { processFlags } from "../../rendering/process/process_flags.js";
 import { ReactNode } from "react";
 import { ProcessRenderer } from "../../rendering/process/process.js";
 import crypto from "crypto";
@@ -91,11 +88,7 @@ export class Download extends ExecRenderBaseCommand<typeof Download, Result> {
   }
 
   protected async exec(): Promise<Result> {
-    const p = makeProcessRenderer(
-      this.flags,
-      "Downloading backup",
-      this.config,
-    );
+    const p = this.makeProcessRenderer("Downloading backup");
     const projectBackupId = await withBackupId(
       this.apiClient,
       Download,

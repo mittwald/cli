@@ -1,10 +1,7 @@
 import { ReactNode } from "react";
 import { Args, Flags } from "@oclif/core";
 import { ExecRenderBaseCommand } from "../../lib/basecommands/ExecRenderBaseCommand.js";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../rendering/process/process_flags.js";
+import { processFlags } from "../../rendering/process/process_flags.js";
 import { projectFlags } from "../../lib/resources/project/flags.js";
 import { withContainerAndStackId } from "../../lib/resources/container/flags.js";
 import { isHeadlessConfig } from "../../lib/headless/config.js";
@@ -85,11 +82,7 @@ export class Update extends ExecRenderBaseCommand<typeof Update, Result> {
   };
 
   protected async exec(): Promise<Result> {
-    const p = makeProcessRenderer(
-      this.flags,
-      "Updating container",
-      this.config,
-    );
+    const p = this.makeProcessRenderer("Updating container");
     const environment = await parseEnvironmentVariables(
       this.flags.env,
       this.flags["env-file"],

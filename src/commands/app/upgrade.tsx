@@ -17,17 +17,13 @@ import {
   getAvailableTargetAppVersionFromExternalVersion,
   getLatestAvailableTargetAppVersionForAppVersionUpgradeCandidates,
 } from "../../lib/resources/app/versions.js";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../rendering/process/process_flags.js";
+import { processFlags } from "../../rendering/process/process_flags.js";
 import { Success } from "../../rendering/react/components/Success.js";
 import { ProcessRenderer } from "../../rendering/process/process.js";
 import { MittwaldAPIV2, MittwaldAPIV2Client } from "@mittwald/api-client";
 import { waitUntilAppStateHasNormalized } from "../../lib/resources/app/wait.js";
 import { assertStatus } from "@mittwald/api-client-commons";
 import { waitFlags } from "../../lib/wait.js";
-import { ProcessFlags } from "../../rendering/process/process_flags.js";
 import semver from "semver";
 
 type AppApp = MittwaldAPIV2.Components.Schemas.AppApp;
@@ -62,11 +58,7 @@ export class UpgradeApp extends ExecRenderBaseCommand<typeof UpgradeApp, void> {
   };
 
   protected async exec(): Promise<void> {
-    const process = makeProcessRenderer(
-      this.flags as ProcessFlags,
-      "App upgrade",
-      this.config,
-    );
+    const process = this.makeProcessRenderer("App upgrade");
     const appInstallationId: string = await withAppInstallationId(
       this.apiClient,
       UpgradeApp,

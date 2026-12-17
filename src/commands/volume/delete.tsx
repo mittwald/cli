@@ -1,8 +1,5 @@
 import { ExecRenderBaseCommand } from "../../lib/basecommands/ExecRenderBaseCommand.js";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../rendering/process/process_flags.js";
+import { processFlags } from "../../rendering/process/process_flags.js";
 import { ReactNode } from "react";
 import { Args, Flags } from "@oclif/core";
 import { assertStatus } from "@mittwald/api-client-commons";
@@ -41,11 +38,7 @@ export class Delete extends ExecRenderBaseCommand<typeof Delete, Result> {
   };
 
   protected async exec(): Promise<Result> {
-    const process = makeProcessRenderer(
-      this.flags,
-      "Removing volume",
-      this.config,
-    );
+    const process = this.makeProcessRenderer("Removing volume");
     const projectId = await this.withProjectId(Delete);
     const stackId = await this.withStackId(Delete);
     const { name: volumeName } = this.args;

@@ -21,6 +21,7 @@ export default class InstallNode extends ExecRenderBaseCommand<
       this.apiClient,
       this.args,
       this.flags,
+      this.makeProcessRenderer(`Installing ${nodeInstaller.appName}`),
       this.config,
     );
   }

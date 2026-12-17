@@ -21,6 +21,7 @@ export default class InstallPython extends ExecRenderBaseCommand<
       this.apiClient,
       this.args,
       this.flags,
+      this.makeProcessRenderer(`Installing ${pythonInstaller.appName}`),
       this.config,
     );
   }

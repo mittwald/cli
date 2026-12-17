@@ -1,9 +1,6 @@
 import { ExecRenderBaseCommand } from "../../lib/basecommands/ExecRenderBaseCommand.js";
 import React, { ReactNode } from "react";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../rendering/process/process_flags.js";
+import { processFlags } from "../../rendering/process/process_flags.js";
 import * as cp from "child_process";
 import { Box, Text } from "ink";
 import { Value } from "../../rendering/react/components/Value.js";
@@ -54,11 +51,7 @@ export class PortForward extends ExecRenderBaseCommand<
       this.config,
     );
 
-    const p = makeProcessRenderer(
-      this.flags,
-      "Port-forwarding a container",
-      this.config,
-    );
+    const p = this.makeProcessRenderer("Port-forwarding a container");
 
     const { host, user } = await getSSHConnectionForContainer(
       this.apiClient,

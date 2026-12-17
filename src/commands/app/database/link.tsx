@@ -1,10 +1,7 @@
 import { ExecRenderBaseCommand } from "../../../lib/basecommands/ExecRenderBaseCommand.js";
 import { Flags } from "@oclif/core";
 import { ReactNode } from "react";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../../rendering/process/process_flags.js";
+import { processFlags } from "../../../rendering/process/process_flags.js";
 import { Success } from "../../../rendering/react/components/Success.js";
 import assertSuccess from "../../../lib/apiutil/assert_success.js";
 import { appInstallationArgs } from "../../../lib/resources/app/flags.js";
@@ -46,10 +43,8 @@ export default class Link extends ExecRenderBaseCommand<typeof Link, void> {
   };
 
   protected async exec(): Promise<void> {
-    const process = makeProcessRenderer(
-      this.flags,
+    const process = this.makeProcessRenderer(
       "Linking database to app installation",
-      this.config,
     );
 
     const appInstallationId = await this.withAppInstallationId(Link);

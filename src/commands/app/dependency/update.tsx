@@ -1,9 +1,6 @@
 import { ExecRenderBaseCommand } from "../../../lib/basecommands/ExecRenderBaseCommand.js";
 import { appInstallationArgs } from "../../../lib/resources/app/flags.js";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../../rendering/process/process_flags.js";
+import { processFlags } from "../../../rendering/process/process_flags.js";
 import { Flags } from "@oclif/core";
 import { ReactNode } from "react";
 import type { MittwaldAPIV2 } from "@mittwald/api-client";
@@ -46,11 +43,7 @@ export default class Update extends ExecRenderBaseCommand<typeof Update, void> {
     const updatePolicy = this.flags[
       "update-policy"
     ] as AppSystemSoftwareUpdatePolicy;
-    const process = makeProcessRenderer(
-      this.flags,
-      "Updating app dependencies",
-      this.config,
-    );
+    const process = this.makeProcessRenderer("Updating app dependencies");
 
     await updateAppDependencies(
       this.apiClient,

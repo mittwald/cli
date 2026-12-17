@@ -5,6 +5,11 @@ import { createApiClient } from "../apiutil/createApiClient.js";
 import { configureAxiosBaseURL } from "../apiutil/api_baseurl.js";
 import NoTokenFoundError from "../error/NoTokenFoundError.js";
 import { isHeadlessConfig } from "../headless/config.js";
+import {
+  makeProcessRenderer,
+  type ProcessFlags,
+} from "../../rendering/process/process_flags.js";
+import type { ProcessRenderer } from "../../rendering/process/process.js";
 
 function withoutEnvFlags<T extends Record<string, unknown>>(
   flags: T | undefined,
@@ -37,6 +42,8 @@ export abstract class BaseCommand extends CoreBaseCommand {
     }),
   };
 
+  private parsedFlags: Record<string, unknown> | undefined;
+
   protected override async parse<
     F extends Record<string, unknown>,
     B extends Record<string, unknown>,
@@ -45,18 +52,35 @@ export abstract class BaseCommand extends CoreBaseCommand {
     options?: Interfaces.Input<F, B, A>,
     argv?: string[],
   ): Promise<Interfaces.ParserOutput<F, B, A>> {
+    let result: Interfaces.ParserOutput<F, B, A>;
     if (!isHeadlessConfig(this.config)) {
-      return super.parse(options, argv);
+      result = await super.parse(options, argv);
+    } else {
+      const input = (options ?? this.ctor) as Interfaces.Input<F, B, A>;
+      result = await super.parse(
+        {
+          ...input,
+          flags: withoutEnvFlags(input.flags),
+          baseFlags: withoutEnvFlags(input.baseFlags),
+        },
+        argv,
+      );
     }
 
-    const input = (options ?? this.ctor) as Interfaces.Input<F, B, A>;
-    return super.parse(
+    this.parsedFlags = result.flags as Record<string, unknown>;
+    return result;
+  }
+
+  protected makeProcessRenderer(
+    title: string,
+    options: { quiet?: boolean } = {},
+  ): ProcessRenderer {
+    return makeProcessRenderer(
       {
-        ...input,
-        flags: withoutEnvFlags(input.flags),
-        baseFlags: withoutEnvFlags(input.baseFlags),
-      },
-      argv,
+        quiet: options.quiet ?? this.parsedFlags?.quiet === true,
+      } as ProcessFlags,
+      title,
+      this.config,
     );
   }
 

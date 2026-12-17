@@ -28,8 +28,7 @@ export type ProcessFlags = InferredFlags<typeof processFlags>;
  * - `SimpleProcessRenderer` for non-interactive, non-TTY output
  * - `FancyProcessRenderer` for interactive terminal output
  *
- * Callers inside commands pass `this.config` so that headless invocations are
- * detected.
+ * Pass `config` so that headless invocations are detected.
  *
  * @param flags
  * @param title

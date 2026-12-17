@@ -22,6 +22,7 @@ export default class InstallPhp extends ExecRenderBaseCommand<
       this.apiClient,
       this.args,
       this.flags,
+      this.makeProcessRenderer(`Installing ${phpInstaller.appName}`),
       this.config,
     );
   }

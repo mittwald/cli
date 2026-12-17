@@ -1,9 +1,6 @@
 import { ExecRenderBaseCommand } from "../../lib/basecommands/ExecRenderBaseCommand.js";
 import { appInstallationArgs } from "../../lib/resources/app/flags.js";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../rendering/process/process_flags.js";
+import { processFlags } from "../../rendering/process/process_flags.js";
 import { Flags } from "@oclif/core";
 import { Success } from "../../rendering/react/components/Success.js";
 import { ReactNode } from "react";
@@ -59,11 +56,7 @@ export class Download extends ExecRenderBaseCommand<typeof Download, void> {
     const appInstallationId = await this.withAppInstallationId(Download);
     const { "dry-run": dryRun, target, "ssh-user": sshUser } = this.flags;
 
-    const p = makeProcessRenderer(
-      this.flags,
-      "Downloading app installation",
-      this.config,
-    );
+    const p = this.makeProcessRenderer("Downloading app installation");
 
     const connectionData = await p.runStep(
       "getting connection data",

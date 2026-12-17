@@ -23,6 +23,7 @@ export default class InstallPhpWorker extends ExecRenderBaseCommand<
       this.apiClient,
       this.args,
       this.flags,
+      this.makeProcessRenderer(`Installing ${phpWorkerInstaller.appName}`),
       this.config,
     );
   }

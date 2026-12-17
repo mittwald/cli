@@ -1,8 +1,5 @@
 import { ExecRenderBaseCommand } from "../../../lib/basecommands/ExecRenderBaseCommand.js";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../../rendering/process/process_flags.js";
+import { processFlags } from "../../../rendering/process/process_flags.js";
 import { ReactNode } from "react";
 import { Args } from "@oclif/core";
 import { assertStatus } from "@mittwald/api-client-commons";
@@ -24,11 +21,7 @@ export class Revoke extends ExecRenderBaseCommand<
 
   protected async exec(): Promise<{ deleted: boolean }> {
     const inviteId = this.args["invite-id"];
-    const process = makeProcessRenderer(
-      this.flags,
-      "Revoking invite",
-      this.config,
-    );
+    const process = this.makeProcessRenderer("Revoking invite");
 
     const invite = await process.runStep("Fetching invite", async () => {
       const response = await this.apiClient.customer.getCustomerInvite({

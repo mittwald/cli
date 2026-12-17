@@ -4,10 +4,7 @@ import { getTokenFilename } from "../../lib/auth/token.js";
 
 import { isNotFound } from "../../lib/util/fs/isNotFound.js";
 import { ExecRenderBaseCommand } from "../../lib/basecommands/ExecRenderBaseCommand.js";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../rendering/process/process_flags.js";
+import { processFlags } from "../../rendering/process/process_flags.js";
 import { Success } from "../../rendering/react/components/Success.js";
 import { Filename } from "../../rendering/react/components/Filename.js";
 import { ReactNode } from "react";
@@ -25,11 +22,7 @@ export default class Token extends ExecRenderBaseCommand<typeof Token, string> {
   authenticationRequired = false;
 
   public async exec(): Promise<string> {
-    const r = makeProcessRenderer(
-      this.flags,
-      "Authenticating with API token",
-      this.config,
-    );
+    const r = this.makeProcessRenderer("Authenticating with API token");
     const tokenFilename = getTokenFilename(this.config);
 
     if ((await this.tokenFileExists()) && !this.flags.overwrite) {

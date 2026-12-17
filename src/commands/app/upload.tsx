@@ -1,9 +1,6 @@
 import { ExecRenderBaseCommand } from "../../lib/basecommands/ExecRenderBaseCommand.js";
 import { appInstallationArgs } from "../../lib/resources/app/flags.js";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../rendering/process/process_flags.js";
+import { processFlags } from "../../rendering/process/process_flags.js";
 import { Flags } from "@oclif/core";
 import { Success } from "../../rendering/react/components/Success.js";
 import { ReactNode } from "react";
@@ -49,11 +46,7 @@ export class Upload extends ExecRenderBaseCommand<typeof Upload, void> {
     const appInstallationId = await this.withAppInstallationId(Upload);
     const { "dry-run": dryRun, source, "ssh-user": sshUser } = this.flags;
 
-    const p = makeProcessRenderer(
-      this.flags,
-      "Uploading app installation",
-      this.config,
-    );
+    const p = this.makeProcessRenderer("Uploading app installation");
 
     const connectionData = await p.runStep(
       "getting connection data",

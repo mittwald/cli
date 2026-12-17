@@ -8,10 +8,7 @@ import {
   compareVersions,
 } from "../../../lib/resources/database/mysql/versions.js";
 import { isUpgradeComplete } from "../../../lib/resources/database/mysql/upgrade.js";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../../rendering/process/process_flags.js";
+import { processFlags } from "../../../rendering/process/process_flags.js";
 import { ProcessRenderer } from "../../../rendering/process/process.js";
 import { Success } from "../../../rendering/react/components/Success.js";
 import { Value } from "../../../rendering/react/components/Value.js";
@@ -62,11 +59,7 @@ Upgrading a database is disruptive; the database will be unavailable while the u
   ];
 
   protected async exec(): Promise<void> {
-    const p = makeProcessRenderer(
-      this.flags,
-      "Upgrading a MySQL database",
-      this.config,
-    );
+    const p = this.makeProcessRenderer("Upgrading a MySQL database");
     const mysqlDatabaseId = await withMySQLId(
       this.apiClient,
       this.flags,

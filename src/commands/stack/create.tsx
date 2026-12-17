@@ -1,8 +1,5 @@
 import { ExecRenderBaseCommand } from "../../lib/basecommands/ExecRenderBaseCommand.js";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../rendering/process/process_flags.js";
+import { processFlags } from "../../rendering/process/process_flags.js";
 import { ReactNode } from "react";
 import { assertStatus } from "@mittwald/api-client-commons";
 import { Success } from "../../rendering/react/components/Success.js";
@@ -74,11 +71,7 @@ Use "<%= config.bin %> stack template list" to discover available templates and 
   protected async exec(): Promise<Result> {
     assertUpdateContextAllowed(this.config, this.flags["update-context"]);
 
-    const process = makeProcessRenderer(
-      this.flags,
-      "Creating a new container stack",
-      this.config,
-    );
+    const process = this.makeProcessRenderer("Creating a new container stack");
     const projectId = await this.withProjectId(Create);
     const { description, "from-template": fromTemplate } = this.flags;
 

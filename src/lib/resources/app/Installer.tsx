@@ -1,4 +1,3 @@
-import { makeProcessRenderer } from "../../../rendering/process/process_flags.js";
 import { OutputFlags } from "@oclif/core/interfaces";
 import { withProjectId } from "../project/flags.js";
 import {
@@ -90,6 +89,7 @@ export class AppInstaller<TFlagName extends AvailableFlagName> {
     apiClient: MittwaldAPIV2Client,
     args: { [k: string]: unknown },
     flags: OutputFlags<RelevantFlagInput<(TFlagName | ImplicitDefaultFlag)[]>>,
+    process: ProcessRenderer,
     config: Config,
   ): Promise<AppInstallationResult> {
     assertUpdateContextAllowed(config, flags["update-context"]);
@@ -100,11 +100,6 @@ export class AppInstaller<TFlagName extends AvailableFlagName> {
       config,
     );
 
-    const process = makeProcessRenderer(
-      flags,
-      `Installing ${this.appName}`,
-      config,
-    );
     const projectId = await withProjectId(
       apiClient,
       "flag",

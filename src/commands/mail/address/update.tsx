@@ -1,10 +1,7 @@
 import { Flags } from "@oclif/core";
 import { assertStatus } from "@mittwald/api-client-commons";
 import { ExecRenderBaseCommand } from "../../../lib/basecommands/ExecRenderBaseCommand.js";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../../rendering/process/process_flags.js";
+import { processFlags } from "../../../rendering/process/process_flags.js";
 import { Text } from "ink";
 import { Success } from "../../../rendering/react/components/Success.js";
 import { ReactNode } from "react";
@@ -190,11 +187,7 @@ export default class Update extends ExecRenderBaseCommand<
   }
 
   protected async exec(): Promise<UpdateResult> {
-    const process = makeProcessRenderer(
-      this.flags,
-      "Updating a mail address",
-      this.config,
-    );
+    const process = this.makeProcessRenderer("Updating a mail address");
     const mailAddressId = await withMailAddressId(
       this.apiClient,
       Update,

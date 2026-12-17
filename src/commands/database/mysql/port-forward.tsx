@@ -1,9 +1,6 @@
 import { ExecRenderBaseCommand } from "../../../lib/basecommands/ExecRenderBaseCommand.js";
 import { ReactNode } from "react";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../../rendering/process/process_flags.js";
+import { processFlags } from "../../../rendering/process/process_flags.js";
 import * as cp from "child_process";
 import { Text } from "ink";
 import {
@@ -38,11 +35,7 @@ export class PortForward extends ExecRenderBaseCommand<
 
   protected async exec(): Promise<Record<string, never>> {
     const databaseId = await withMySQLId(this.apiClient, this.flags, this.args);
-    const p = makeProcessRenderer(
-      this.flags,
-      "Port-forwarding a MySQL database",
-      this.config,
-    );
+    const p = this.makeProcessRenderer("Port-forwarding a MySQL database");
 
     const { sshUser, sshHost, hostname, database } = await getConnectionDetails(
       this.apiClient,

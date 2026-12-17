@@ -1,10 +1,7 @@
 import { DeleteBaseCommand } from "../../../lib/basecommands/DeleteBaseCommand.js";
 import assertSuccess from "../../../lib/apiutil/assert_success.js";
 import { Args } from "@oclif/core";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../../rendering/process/process_flags.js";
+import { processFlags } from "../../../rendering/process/process_flags.js";
 
 export class Delete extends DeleteBaseCommand<typeof Delete> {
   static description = "Delete a backup schedule";
@@ -20,11 +17,7 @@ export class Delete extends DeleteBaseCommand<typeof Delete> {
   };
 
   protected async deleteResource(): Promise<void> {
-    const process = makeProcessRenderer(
-      this.flags,
-      "Deleting backup schedule",
-      this.config,
-    );
+    const process = this.makeProcessRenderer("Deleting backup schedule");
     const projectBackupScheduleId = this.args["backup-schedule-id"];
 
     const currentBackupSchedule =

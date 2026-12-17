@@ -1,8 +1,5 @@
 import { ExecRenderBaseCommand } from "../../lib/basecommands/ExecRenderBaseCommand.js";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../rendering/process/process_flags.js";
+import { processFlags } from "../../rendering/process/process_flags.js";
 import { ReactNode } from "react";
 import { Args } from "@oclif/core";
 import { assertStatus } from "@mittwald/api-client-commons";
@@ -35,11 +32,7 @@ export class Create extends ExecRenderBaseCommand<typeof Create, Result> {
   };
 
   protected async exec(): Promise<Result> {
-    const process = makeProcessRenderer(
-      this.flags,
-      "Creating a new volume",
-      this.config,
-    );
+    const process = this.makeProcessRenderer("Creating a new volume");
     const projectId = await this.withProjectId(Create);
     const stackId = await this.withStackId(Create);
     const { name: volumeName } = this.args;

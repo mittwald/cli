@@ -2,10 +2,7 @@ import { Args } from "@oclif/core";
 import { ExecRenderBaseCommand } from "../../lib/basecommands/ExecRenderBaseCommand.js";
 import assertSuccess from "../../lib/apiutil/assert_success.js";
 import { ReactNode } from "react";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../rendering/process/process_flags.js";
+import { processFlags } from "../../rendering/process/process_flags.js";
 import { Success } from "../../rendering/react/components/Success.js";
 
 type Result = {
@@ -31,11 +28,7 @@ export default class UnsetUpdateSchedule extends ExecRenderBaseCommand<
   };
 
   protected async exec(): Promise<Result> {
-    const p = makeProcessRenderer(
-      this.flags,
-      "Unsetting stack update schedule",
-      this.config,
-    );
+    const p = this.makeProcessRenderer("Unsetting stack update schedule");
 
     const stackId = this.args["stack-id"];
 

@@ -1,8 +1,5 @@
 import { ExecRenderBaseCommand } from "../../../lib/basecommands/ExecRenderBaseCommand.js";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../../rendering/process/process_flags.js";
+import { processFlags } from "../../../rendering/process/process_flags.js";
 import {
   buildIngressPaths,
   pathMappingFlags,
@@ -52,10 +49,8 @@ export default class Update extends ExecRenderBaseCommand<
 
   protected async exec(): Promise<UpdateResult> {
     const ingressId = this.args["virtual-host-id"];
-    const process = makeProcessRenderer(
-      this.flags,
+    const process = this.makeProcessRenderer(
       "Updating the paths of a virtual host",
-      this.config,
     );
     const paths = buildIngressPaths(this.flags);
 

@@ -1,9 +1,6 @@
 import { ExecRenderBaseCommand } from "../../../lib/basecommands/ExecRenderBaseCommand.js";
 import { projectFlags } from "../../../lib/resources/project/flags.js";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../../rendering/process/process_flags.js";
+import { processFlags } from "../../../rendering/process/process_flags.js";
 import { ReactNode } from "react";
 import { Flags } from "@oclif/core";
 import { ProcessRenderer } from "../../../rendering/process/process.js";
@@ -65,11 +62,7 @@ export class Create extends ExecRenderBaseCommand<typeof Create, Result> {
   };
 
   protected async exec(): Promise<Result> {
-    const p = makeProcessRenderer(
-      this.flags,
-      "Creating a new MySQL database",
-      this.config,
-    );
+    const p = this.makeProcessRenderer("Creating a new MySQL database");
     const projectId = await this.withProjectId(Create);
 
     const {

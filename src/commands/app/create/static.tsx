@@ -23,6 +23,7 @@ export default class InstallStatic extends ExecRenderBaseCommand<
       this.apiClient,
       this.args,
       this.flags,
+      this.makeProcessRenderer(`Installing ${staticInstaller.appName}`),
       this.config,
     );
   }

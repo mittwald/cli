@@ -7,10 +7,7 @@ import { getSSHKnownHostsFlags } from "../../lib/resources/ssh/knownhosts.js";
 import { buildScpArgs } from "../../lib/resources/ssh/scp.js";
 import { withContainerAndStackId } from "../../lib/resources/container/flags.js";
 import { projectFlags } from "../../lib/resources/project/flags.js";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../rendering/process/process_flags.js";
+import { processFlags } from "../../rendering/process/process_flags.js";
 import { spawnInProcess } from "../../rendering/process/process_exec.js";
 import { Success } from "../../rendering/react/components/Success.js";
 import { ReactNode } from "react";
@@ -99,10 +96,8 @@ Where CONTAINER can be a container ID, short ID, or service name.`;
     const containerName = sourceParsed.container || destParsed.container!;
     const isDownload = !!sourceParsed.container;
 
-    const p = makeProcessRenderer(
-      flags,
+    const p = this.makeProcessRenderer(
       `Copying files ${isDownload ? "from" : "to"} container`,
-      this.config,
     );
 
     // Get container connection info

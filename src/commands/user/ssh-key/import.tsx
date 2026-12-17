@@ -4,10 +4,7 @@ import * as path from "path";
 import * as os from "os";
 import * as fs from "fs/promises";
 import { ExecRenderBaseCommand } from "../../../lib/basecommands/ExecRenderBaseCommand.js";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../../rendering/process/process_flags.js";
+import { processFlags } from "../../../rendering/process/process_flags.js";
 import { Success } from "../../../rendering/react/components/Success.js";
 
 import { expireFlags } from "../../../lib/flags/expireFlags.js";
@@ -32,11 +29,7 @@ export default class Import extends ExecRenderBaseCommand<
   protected async exec(): Promise<undefined> {
     const inputFile = path.join(os.homedir(), ".ssh", this.flags.input);
 
-    const r = makeProcessRenderer(
-      this.flags,
-      "Importing an SSH key",
-      this.config,
-    );
+    const r = this.makeProcessRenderer("Importing an SSH key");
 
     const { expires } = this.flags;
     const publicKey = await fs.readFile(inputFile, "utf-8");

@@ -2,10 +2,7 @@ import { Flags } from "@oclif/core";
 import { assertStatus } from "@mittwald/api-client-commons";
 import type { MittwaldAPIV2 } from "@mittwald/api-client";
 import { ExecRenderBaseCommand } from "../../../lib/basecommands/ExecRenderBaseCommand.js";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../../rendering/process/process_flags.js";
+import { processFlags } from "../../../rendering/process/process_flags.js";
 import { Success } from "../../../rendering/react/components/Success.js";
 import React from "react";
 import { Newline, Text } from "ink";
@@ -40,11 +37,7 @@ export default class Create extends ExecRenderBaseCommand<
   };
 
   protected async exec(): Promise<{ token: string }> {
-    const process = makeProcessRenderer(
-      this.flags,
-      "Creating an API token",
-      this.config,
-    );
+    const process = this.makeProcessRenderer("Creating an API token");
     const { description, roles, expires } = this.flags;
 
     const step = process.addStep("creating API token");

@@ -4,10 +4,7 @@ import * as path from "path";
 import * as os from "os";
 import * as fs from "fs/promises";
 import { ExecRenderBaseCommand } from "../../../lib/basecommands/ExecRenderBaseCommand.js";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../../rendering/process/process_flags.js";
+import { processFlags } from "../../../rendering/process/process_flags.js";
 import { Success } from "../../../rendering/react/components/Success.js";
 import { ProcessRenderer } from "../../../rendering/process/process.js";
 import { spawnInProcess } from "../../../rendering/process/process_exec.js";
@@ -40,11 +37,7 @@ export default class Create extends ExecRenderBaseCommand<
     const cmd = "ssh-keygen";
     const outputFile = path.join(os.homedir(), ".ssh", this.flags.output);
 
-    const r = makeProcessRenderer(
-      this.flags,
-      "Creating a new SSH key",
-      this.config,
-    );
+    const r = this.makeProcessRenderer("Creating a new SSH key");
 
     const { expires } = this.flags;
     const passphrase = await this.getPassphrase(r);

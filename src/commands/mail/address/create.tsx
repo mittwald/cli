@@ -2,10 +2,7 @@ import { Flags } from "@oclif/core";
 import { assertStatus } from "@mittwald/api-client-commons";
 import { projectFlags } from "../../../lib/resources/project/flags.js";
 import { ExecRenderBaseCommand } from "../../../lib/basecommands/ExecRenderBaseCommand.js";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../../rendering/process/process_flags.js";
+import { processFlags } from "../../../rendering/process/process_flags.js";
 import { Text } from "ink";
 import { Success } from "../../../rendering/react/components/Success.js";
 import { ReactNode } from "react";
@@ -198,11 +195,7 @@ export default class Create extends ExecRenderBaseCommand<
     const { flags } = await this.parse(Create);
     const projectId = await this.withProjectId(Create);
 
-    const process = makeProcessRenderer(
-      flags,
-      "Creating a new mail address",
-      this.config,
-    );
+    const process = this.makeProcessRenderer("Creating a new mail address");
 
     if (flags["forward-to"]) {
       return this.createForwardAddress(projectId, process, flags);

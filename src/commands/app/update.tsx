@@ -4,10 +4,7 @@ import {
   appInstallationArgs,
   withAppInstallationId,
 } from "../../lib/resources/app/flags.js";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../rendering/process/process_flags.js";
+import { processFlags } from "../../rendering/process/process_flags.js";
 import { MittwaldAPIV2 } from "@mittwald/api-client";
 import { Success } from "../../rendering/react/components/Success.js";
 import { Flags } from "@oclif/core";
@@ -59,11 +56,7 @@ export class Update extends ExecRenderBaseCommand<typeof Update, void> {
   };
 
   protected async exec(): Promise<void> {
-    const p = makeProcessRenderer(
-      this.flags,
-      "Updating app installation",
-      this.config,
-    );
+    const p = this.makeProcessRenderer("Updating app installation");
     const appInstallationId = await withAppInstallationId(
       this.apiClient,
       Update,

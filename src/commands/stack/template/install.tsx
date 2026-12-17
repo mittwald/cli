@@ -1,10 +1,7 @@
 import { Args, Flags } from "@oclif/core";
 import { ExecRenderBaseCommand } from "../../../lib/basecommands/ExecRenderBaseCommand.js";
 import { ReactNode } from "react";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../../rendering/process/process_flags.js";
+import { processFlags } from "../../../rendering/process/process_flags.js";
 import { Success } from "../../../rendering/react/components/Success.js";
 import { Value } from "../../../rendering/react/components/Value.js";
 import { stackFlags } from "../../../lib/resources/stack/flags.js";
@@ -62,10 +59,8 @@ Template user inputs can be supplied non-interactively with one or more --input 
   };
 
   protected async exec(): Promise<Result> {
-    const process = makeProcessRenderer(
-      this.flags,
+    const process = this.makeProcessRenderer(
       "Installing template into container stack",
-      this.config,
     );
     const providedInputs = parseEnvironmentVariablesFromArray(
       this.flags.input,

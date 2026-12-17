@@ -1,9 +1,6 @@
 import React from "react";
 import { ExecRenderBaseCommand } from "../../lib/basecommands/ExecRenderBaseCommand.js";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../rendering/process/process_flags.js";
+import { processFlags } from "../../rendering/process/process_flags.js";
 import { Args } from "@oclif/core";
 import assertSuccess from "../../lib/apiutil/assert_success.js";
 import { Success } from "../../rendering/react/components/Success.js";
@@ -28,11 +25,7 @@ export default class Uninstall extends ExecRenderBaseCommand<
   protected async exec(): Promise<void> {
     const { "extension-instance-id": extensionInstanceId } = this.args;
 
-    const p = makeProcessRenderer(
-      this.flags,
-      "Uninstalling extension",
-      this.config,
-    );
+    const p = this.makeProcessRenderer("Uninstalling extension");
 
     await p.runStep("removing extension instance", async () => {
       const resp =

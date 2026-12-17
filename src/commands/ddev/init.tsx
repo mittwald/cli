@@ -1,10 +1,7 @@
 import { ExecRenderBaseCommand } from "../../lib/basecommands/ExecRenderBaseCommand.js";
 import { appInstallationArgs } from "../../lib/resources/app/flags.js";
 import React from "react";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../rendering/process/process_flags.js";
+import { processFlags } from "../../rendering/process/process_flags.js";
 import { mkdir, readFile, writeFile } from "fs/promises";
 import path from "path";
 import { DDEVConfigBuilder } from "../../lib/ddev/config_builder.js";
@@ -72,11 +69,7 @@ export class Init extends ExecRenderBaseCommand<typeof Init, void> {
 
   protected async exec(): Promise<void> {
     const appInstallationId = await this.withAppInstallationId(Init);
-    const r = makeProcessRenderer(
-      this.flags,
-      "Initializing DDEV project",
-      this.config,
-    );
+    const r = this.makeProcessRenderer("Initializing DDEV project");
 
     await assertDDEVIsInstalled(r);
 

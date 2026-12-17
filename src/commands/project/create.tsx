@@ -4,10 +4,7 @@ import { serverFlags } from "../../lib/resources/server/flags.js";
 import { ExecRenderBaseCommand } from "../../lib/basecommands/ExecRenderBaseCommand.js";
 import React, { ReactNode } from "react";
 import { Success } from "../../rendering/react/components/Success.js";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../rendering/process/process_flags.js";
+import { processFlags } from "../../rendering/process/process_flags.js";
 import { waitFlags, waitUntil } from "../../lib/wait.js";
 import Context from "../../lib/context/Context.js";
 import { Value } from "../../rendering/react/components/Value.js";
@@ -40,7 +37,7 @@ export default class Create extends ExecRenderBaseCommand<
     assertUpdateContextAllowed(this.config, flags["update-context"]);
 
     const { description } = flags;
-    const process = makeProcessRenderer(flags, "Creating project", this.config);
+    const process = this.makeProcessRenderer("Creating project");
     const serverId = await this.withServerId(Create);
 
     const stepCreating = process.addStep("creating a new project");

@@ -1,10 +1,7 @@
 import { ReactNode } from "react";
 import { Args, Flags } from "@oclif/core";
 import { ExecRenderBaseCommand } from "../../lib/basecommands/ExecRenderBaseCommand.js";
-import {
-  makeProcessRenderer,
-  processFlags,
-} from "../../rendering/process/process_flags.js";
+import { processFlags } from "../../rendering/process/process_flags.js";
 import { projectFlags } from "../../lib/resources/project/flags.js";
 import { stackFlags } from "../../lib/resources/stack/flags.js";
 import dockerNames from "docker-names";
@@ -123,11 +120,7 @@ export class Run extends ExecRenderBaseCommand<typeof Run, Result> {
   };
 
   protected async exec(): Promise<Result> {
-    const p = makeProcessRenderer(
-      this.flags,
-      "Creating a container",
-      this.config,
-    );
+    const p = this.makeProcessRenderer("Creating a container");
     const environment = await parseEnvironmentVariables(
       this.flags.env,
       this.flags["env-file"],
