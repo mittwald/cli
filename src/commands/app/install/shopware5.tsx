@@ -1,28 +1,8 @@
 import type { HeadlessHints } from "../../../lib/headless/hints.js";
 import { ExecRenderBaseCommand } from "../../../lib/basecommands/ExecRenderBaseCommand.js";
 import React from "react";
-import {
-  AppInstallationResult,
-  AppInstaller,
-} from "../../../lib/resources/app/Installer.js";
-
-const installer = new AppInstaller(
-  "a23acf9c-9298-4082-9e7d-25356f9976dc",
-  "Shopware 5",
-  [
-    "version",
-    "host",
-    "admin-user",
-    "admin-email",
-    "admin-pass",
-    "admin-firstname",
-    "admin-lastname",
-    "site-title",
-    "shop-email",
-    "shop-lang",
-    "shop-currency",
-  ] as const,
-);
+import { AppInstallationResult } from "../../../lib/resources/app/Installer.js";
+import { shopware5Installer } from "../../../lib/resources/app/installers.js";
 
 export default class InstallShopware5 extends ExecRenderBaseCommand<
   typeof InstallShopware5,
@@ -34,20 +14,20 @@ export default class InstallShopware5 extends ExecRenderBaseCommand<
     idempotent: false,
     openWorld: false,
   };
-  static description = installer.description;
-  static flags = installer.flags;
+  static description = shopware5Installer.description;
+  static flags = shopware5Installer.flags;
 
   protected async exec() {
-    return installer.exec(
+    return shopware5Installer.exec(
       this.apiClient,
       this.args,
       this.flags,
-      this.makeProcessRenderer(`Installing ${installer.appName}`),
+      this.makeProcessRenderer(`Installing ${shopware5Installer.appName}`),
       this.config,
     );
   }
 
   protected render(result: AppInstallationResult): React.ReactNode {
-    return installer.render(result, this.flags);
+    return shopware5Installer.render(result, this.flags);
   }
 }
