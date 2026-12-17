@@ -23,6 +23,7 @@ describe("fresh-process command discovery", () => {
     expect(output).not.toContain(
       "Cannot access 'default' before initialization",
     );
+    expect(output).not.toContain("findCommand (");
     expect(stdout).toContain("custom Node.js");
   }, 30000);
 });
