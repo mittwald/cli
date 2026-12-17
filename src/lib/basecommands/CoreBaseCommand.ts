@@ -9,8 +9,16 @@ import { readApiToken } from "../auth/token.js";
  */
 export abstract class CoreBaseCommand extends Command {
   protected authenticationRequired = true;
-  protected apiClient: MittwaldAPIV2Client =
-    MittwaldAPIV2Client.newUnauthenticated();
+  protected apiClient!: MittwaldAPIV2Client;
+
+  public injectApiClient(client: MittwaldAPIV2Client): void {
+    this.apiClient = client;
+  }
+
+  public async init(): Promise<void> {
+    await super.init();
+    this.apiClient ??= MittwaldAPIV2Client.newUnauthenticated();
+  }
 
   protected async getEffectiveToken(): Promise<string | undefined> {
     // Only check env and file - no --token flag in this base class
