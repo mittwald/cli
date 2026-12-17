@@ -16,10 +16,97 @@ export const phpInstaller = new AppInstaller(
   ["document-root", "site-title", "set"] as const,
 );
 
+export const phpWorkerInstaller = new AppInstaller(
+  "fcac178a-e606-4460-a5fd-b3ad0ae7a3cc",
+  "PHP worker",
+  ["entrypoint", "site-title", "set"] as const,
+);
+
 export const pythonInstaller = new AppInstaller(
   "be57d166-dae9-4480-bae2-da3f3c6f0a2e",
   "custom python site",
   ["site-title", "entrypoint", "set"] as const,
+);
+
+export const staticInstaller = new AppInstaller(
+  "d20baefd-81d2-42aa-bfba-9a3220ae839b",
+  "custom static site",
+  ["document-root", "site-title"] as const,
+);
+
+export const contaoInstaller = new AppInstaller(
+  "4916ce3e-cba4-4d2e-9798-a8764aa14cf3",
+  "Contao",
+  [
+    "version",
+    "host",
+    "admin-firstname",
+    "admin-user",
+    "admin-email",
+    "admin-pass",
+    "admin-firstname",
+    "admin-lastname",
+    "site-title",
+  ] as const,
+);
+
+export const joomlaInstaller = new AppInstaller(
+  "8d404bff-6d75-4833-9eed-1b83b0552585",
+  "Joomla!",
+  [
+    "version",
+    "host",
+    "admin-user",
+    "admin-email",
+    "admin-pass",
+    "admin-firstname",
+    "admin-lastname",
+    "site-title",
+  ] as const,
+);
+
+export const matomoInstaller = new AppInstaller(
+  "91fa05e7-34f7-42e8-a8d3-a9c42abd5f8c",
+  "Matomo",
+  [
+    "version",
+    "host",
+    "admin-user",
+    "admin-email",
+    "admin-pass",
+    "site-title",
+  ] as const,
+);
+
+export const nextcloudInstaller = new AppInstaller(
+  "0b97d59f-ee13-4f18-a1f6-53e1beaf2e70",
+  "Nextcloud",
+  [
+    "version",
+    "host",
+    "admin-user",
+    "admin-email",
+    "admin-pass",
+    "site-title",
+  ] as const,
+);
+
+export const shopware5Installer = new AppInstaller(
+  "a23acf9c-9298-4082-9e7d-25356f9976dc",
+  "Shopware 5",
+  [
+    "version",
+    "host",
+    "admin-user",
+    "admin-email",
+    "admin-pass",
+    "admin-firstname",
+    "admin-lastname",
+    "site-title",
+    "shop-email",
+    "shop-lang",
+    "shop-currency",
+  ] as const,
 );
 
 export const shopware6Installer = new AppInstaller(
