@@ -1,10 +1,10 @@
 import type { HeadlessHints } from "../../lib/headless/hints.js";
 import { BaseCommand } from "../../lib/basecommands/BaseCommand.js";
-import { assertStatus } from "@mittwald/api-client-commons";
 import {
   messageFlags,
   retrieveMessage,
 } from "../../lib/resources/conversation/message_input.js";
+import { createConversationMessage } from "../../lib/resources/conversation/message.js";
 import {
   conversationArgs,
   withConversationId,
@@ -31,7 +31,11 @@ export default class Reply extends ExtendedBaseCommand<typeof Reply> {
     const conversationId = await this.resolveConversationId();
     const messageContent = await retrieveMessage(this.flags, this.host);
 
-    return this.sendMessage(conversationId, messageContent);
+    return createConversationMessage(
+      this.apiClient,
+      conversationId,
+      messageContent,
+    );
   }
 
   public async run(): Promise<void> {
@@ -41,7 +45,11 @@ export default class Reply extends ExtendedBaseCommand<typeof Reply> {
 
     ux.action.start(`replying to ${conversationId}`);
 
-    await this.sendMessage(conversationId, messageContent);
+    await createConversationMessage(
+      this.apiClient,
+      conversationId,
+      messageContent,
+    );
 
     ux.action.stop();
   }
@@ -54,19 +62,5 @@ export default class Reply extends ExtendedBaseCommand<typeof Reply> {
       this.args,
       this.config,
     );
-  }
-
-  private async sendMessage(
-    conversationId: string,
-    messageContent: string | undefined,
-  ): Promise<{ conversationId: string; messageId: string }> {
-    const response = await this.apiClient.conversation.createMessage({
-      conversationId,
-      data: { messageContent },
-    });
-
-    assertStatus(response, 201);
-
-    return response.data;
   }
 }

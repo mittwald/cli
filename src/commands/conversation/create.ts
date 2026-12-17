@@ -6,6 +6,7 @@ import {
   messageFlags,
   retrieveMessage,
 } from "../../lib/resources/conversation/message_input.js";
+import { createConversationMessage } from "../../lib/resources/conversation/message.js";
 
 export default class Create extends BaseCommand {
   static headlessHints: HeadlessHints = {
@@ -62,20 +63,6 @@ export default class Create extends BaseCommand {
     return conversationResponse.data.conversationId;
   }
 
-  private async saveMessage(
-    conversationId: string,
-    messageContent: string | undefined,
-  ): Promise<{ conversationId: string; messageId: string }> {
-    const response = await this.apiClient.conversation.createMessage({
-      conversationId,
-      data: { messageContent },
-    });
-
-    assertStatus(response, 201);
-
-    return response.data;
-  }
-
   public async headlessResult(): Promise<unknown> {
     const { flags } = await this.parse(Create);
 
@@ -86,7 +73,11 @@ export default class Create extends BaseCommand {
       categoryId,
     });
 
-    return this.saveMessage(conversationId, messageContent);
+    return createConversationMessage(
+      this.apiClient,
+      conversationId,
+      messageContent,
+    );
   }
 
   public async run(): Promise<void> {
@@ -106,7 +97,11 @@ export default class Create extends BaseCommand {
 
     ux.action.start(`saving message for ${conversationId}`);
 
-    await this.saveMessage(conversationId, messageContent);
+    await createConversationMessage(
+      this.apiClient,
+      conversationId,
+      messageContent,
+    );
 
     ux.action.stop();
   }
