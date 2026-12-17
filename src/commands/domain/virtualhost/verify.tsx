@@ -26,7 +26,7 @@ export default class Verify extends ExecRenderBaseCommand<
   Result
 > {
   static headlessHints: HeadlessHints = {
-    readOnly: true,
+    readOnly: false,
     destructive: false,
     idempotent: true,
     openWorld: false,

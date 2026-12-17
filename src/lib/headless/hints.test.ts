@@ -1,4 +1,5 @@
 // Jest cannot import many command modules concurrently; these command modules are statically imported before Config.load.
+import "../../commands/domain/virtualhost/verify.js";
 import "../../commands/org/invite.js";
 import "../../commands/project/delete.js";
 import { beforeAll, describe, expect, it } from "@jest/globals";
@@ -117,5 +118,6 @@ describe("headless hints", () => {
 
     expect(byId.get("org:invite")?.hints.openWorld).toBe(true);
     expect(byId.get("project:delete")?.hints.destructive).toBe(true);
+    expect(byId.get("domain:virtualhost:verify")?.hints.readOnly).toBe(false);
   });
 });
