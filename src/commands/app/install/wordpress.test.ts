@@ -8,7 +8,6 @@ import {
   it,
 } from "@jest/globals";
 import nock from "nock";
-import { HeadlessInteractionError } from "../../../api/headless.js";
 import {
   invokeCommand,
   listHeadlessCommands,
@@ -41,16 +40,13 @@ describe("headless app:install:wordpress", () => {
       .post(`/v2/projects/${projectId}/app-installations`)
       .reply(201, { id: installationId });
 
-    const error = await invokeCommand(
-      "app:install:wordpress",
-      ["--project-id", projectId, "--admin-user", "placeholder-admin"],
-      headlessOptions,
-    ).catch((err: unknown) => err);
-
-    expect(error).toBeInstanceOf(HeadlessInteractionError);
-    expect((error as Error).message).toBe(
-      "Flag --admin-pass is required headless",
-    );
+    await expect(
+      invokeCommand(
+        "app:install:wordpress",
+        ["--project-id", projectId, "--admin-user", "placeholder-admin"],
+        headlessOptions,
+      ),
+    ).rejects.toThrow("Missing required flag admin-pass");
     expect(postScope.isDone()).toBe(false);
   });
 

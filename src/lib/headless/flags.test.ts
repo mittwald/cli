@@ -19,7 +19,11 @@ import nock from "nock";
 import { Config } from "@oclif/core";
 import { HeadlessInteractionError } from "../../api/headless.js";
 import { wordpressInstaller } from "../resources/app/installers.js";
-import { invokeCommand, listHeadlessCommands } from "./headless.js";
+import {
+  invokeCommand,
+  listHeadlessCommands,
+  loadCliConfig,
+} from "./headless.js";
 
 const projectId = "7f2e4a8c-3c2e-4e66-9a8d-2a1f5e6b7c8d";
 const headlessOptions = {
@@ -86,11 +90,21 @@ describe("headless flag markers", () => {
   });
 
   it.each([
-    { kind: "missing", adminPass: [] },
-    { kind: "empty", adminPass: ["--admin-pass", ""] },
+    {
+      kind: "missing",
+      adminPass: [],
+      errorType: Error,
+      errorMessage: "Missing required flag admin-pass",
+    },
+    {
+      kind: "empty",
+      adminPass: ["--admin-pass", ""],
+      errorType: HeadlessInteractionError,
+      errorMessage: "Flag --admin-pass is required headless",
+    },
   ])(
     "rejects an admin password that is $kind before installing WordPress",
-    async ({ adminPass }) => {
+    async ({ adminPass, errorType, errorMessage }) => {
       nock("https://api.mittwald.de")
         .get(`/v2/projects/${projectId}`)
         .reply(200, { id: projectId })
@@ -119,10 +133,8 @@ describe("headless flag markers", () => {
       ).catch((err: unknown) => err);
 
       expect(installScope.isDone()).toBe(false);
-      expect(error).toBeInstanceOf(HeadlessInteractionError);
-      expect((error as Error).message).toBe(
-        "Flag --admin-pass is required headless",
-      );
+      expect(error).toBeInstanceOf(errorType);
+      expect((error as Error).message).toContain(errorMessage);
     },
   );
 
@@ -189,5 +201,31 @@ describe("headless flag markers", () => {
     expect(commands.get("stack:create")?.flags.input.dependsOn).toEqual([
       "from-template",
     ]);
+  });
+
+  it("only lists flags whose unconditional dependencies are also listed", async () => {
+    const config = await loadCliConfig();
+    const missing: string[] = [];
+    for (const { id, flags } of await listHeadlessCommands()) {
+      const definitions = config.findCommand(id)?.flags;
+      for (const name of Object.keys(flags)) {
+        const definition = definitions?.[name];
+        const dependencies = [
+          ...(definition?.dependsOn ?? []),
+          ...(definition?.relationships ?? []).flatMap(({ type, flags }) =>
+            type === "all"
+              ? flags.filter((flag) => typeof flag === "string")
+              : [],
+          ),
+        ];
+        for (const dependency of dependencies) {
+          if (!Object.hasOwn(flags, dependency)) {
+            missing.push(`${id}: --${name} requires unlisted --${dependency}`);
+          }
+        }
+      }
+    }
+
+    expect(missing).toEqual([]);
   });
 });

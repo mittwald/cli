@@ -264,11 +264,21 @@ describe("headless custom run commands", () => {
   });
 
   it.each([
-    { kind: "missing", messageArg: [] },
-    { kind: "empty", messageArg: ["--message", ""] },
+    {
+      kind: "missing",
+      messageArg: [],
+      errorType: Error,
+      errorMessage: "Missing required flag message",
+    },
+    {
+      kind: "empty",
+      messageArg: ["--message", ""],
+      errorType: HeadlessInteractionError,
+      errorMessage: "Flag --message is required headless",
+    },
   ])(
     "rejects --message that is $kind before writing a conversation",
-    async ({ messageArg }) => {
+    async ({ messageArg, errorType, errorMessage }) => {
       const createError = await invokeCommand(
         "conversation:create",
         [
@@ -281,10 +291,8 @@ describe("headless custom run commands", () => {
         headlessOptions,
       ).catch((err: unknown) => err);
 
-      expect(createError).toBeInstanceOf(HeadlessInteractionError);
-      expect((createError as Error).message).toBe(
-        "Flag --message is required headless",
-      );
+      expect(createError).toBeInstanceOf(errorType);
+      expect((createError as Error).message).toContain(errorMessage);
 
       const conversationScope = nock("https://api.mittwald.de")
         .get(`/v2/conversations/${conversationId}`)
@@ -307,10 +315,8 @@ describe("headless custom run commands", () => {
         headlessOptions,
       ).catch((err: unknown) => err);
 
-      expect(replyError).toBeInstanceOf(HeadlessInteractionError);
-      expect((replyError as Error).message).toBe(
-        "Flag --message is required headless",
-      );
+      expect(replyError).toBeInstanceOf(errorType);
+      expect((replyError as Error).message).toContain(errorMessage);
       expect(conversationScope.isDone()).toBe(false);
     },
   );

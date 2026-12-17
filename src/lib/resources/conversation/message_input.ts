@@ -9,7 +9,8 @@ export const messageFlags = {
         "The body of the message to send; if neither this nor --message-from is given, an editor will be opened to enter the message.",
       exclusive: ["message-from"],
     }),
-    { mode: "required", description: "The body of the message to send." },
+    "required",
+    { description: "The body of the message to send." },
   ),
   "message-from": withHeadless(
     Flags.string({

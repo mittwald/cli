@@ -28,7 +28,7 @@ export type HeadlessFlag = {
   exclusive?: string[];
   exactlyOne?: string[];
   relationships?: {
-    type: NonNullable<Command.Flag["relationships"]>[number]["type"];
+    type: "all" | "some" | "none" | "only";
     flags: string[];
   }[];
 };
@@ -75,7 +75,6 @@ function isThenable(value: unknown): value is PromiseLike<unknown> {
 
 type HeadlessCommandInstance = {
   init(): Promise<void>;
-  validateHeadlessFlags(): Promise<void>;
   headlessResult(): Promise<unknown>;
   injectApiClient(client: MittwaldAPIV2Client): void;
   injectHost(host: HostAccess): void;
@@ -166,6 +165,7 @@ function mapFlagRelationships(
   }
 
   for (const relation of definition.relationships ?? []) {
+    // Publishing only part of a conditional relationship can make it stricter than the parser.
     if (!relation.flags.every((flag) => typeof flag === "string")) {
       continue;
     }
@@ -370,7 +370,6 @@ export async function invokeCommand(
   command.injectInteraction(opts.interaction);
   try {
     await command.init();
-    await command.validateHeadlessFlags();
     return await command.headlessResult();
   } catch (error) {
     throw toHeadlessError(error);

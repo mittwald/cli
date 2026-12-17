@@ -5,11 +5,12 @@ type HeadlessFlagMetadata = {
 
 export function withHeadless<F extends object>(
   flag: F,
-  metadata: HeadlessFlagMetadata["mode"] | HeadlessFlagMetadata,
+  mode: HeadlessFlagMetadata["mode"],
+  options?: Pick<HeadlessFlagMetadata, "description">,
 ): F {
   return {
     ...flag,
-    headless: typeof metadata === "string" ? { mode: metadata } : metadata,
+    headless: { mode, ...options },
   };
 }
 
