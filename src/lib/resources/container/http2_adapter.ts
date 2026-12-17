@@ -40,7 +40,7 @@ export function createHttp2Adapter(axios: AxiosInstance): AxiosAdapter {
 
       const chunks: Buffer[] = [];
       let receivedBytes = 0;
-      let status = 200;
+      let status: number | undefined;
       const responseHeaders: Record<string, string | string[] | undefined> = {};
       let settled = false;
       const maxContentLength = config.maxContentLength;
@@ -107,6 +107,17 @@ export function createHttp2Adapter(axios: AxiosInstance): AxiosAdapter {
         settled = true;
         cleanup();
         client.close();
+        if (status === undefined) {
+          reject(
+            new AxiosError(
+              "Stream closed before the response headers were received",
+              AxiosError.ERR_BAD_RESPONSE,
+              config,
+              req,
+            ),
+          );
+          return;
+        }
         const response = {
           data: Buffer.concat(chunks).toString("utf8"),
           status,
