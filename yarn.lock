@@ -2289,9 +2289,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@mittwald/api-client-commons@npm:^4.558.0":
-  version: 4.558.0
-  resolution: "@mittwald/api-client-commons@npm:4.558.0"
+"@mittwald/api-client-commons@npm:^4.559.0":
+  version: 4.559.0
+  resolution: "@mittwald/api-client-commons@npm:4.559.0"
   dependencies:
     axios: ^1.20.0
     type-fest: ^4.30.0
@@ -2302,22 +2302,22 @@ __metadata:
       optional: true
     "@mittwald/react-use-promise":
       optional: true
-  checksum: 0b25d162fa771afcee29c3bf39354f8e9e72129cbbd65b9bfaf7ada2ab85428ef4e839e3d81e437f0763d77eae56cbf2aee1b51f3f9db1f5854aa43e73520b8e
+  checksum: be35a781e72b8b15e1091a27b2f18e0ea62ebc553fc730d55ea3104bf41fe49560356303f6d2eeaf3f461a16ed9652ac872979b3bb3eb913153d8e75591f9ba5
   languageName: node
   linkType: hard
 
 "@mittwald/api-client@npm:^4.400.0":
-  version: 4.558.0
-  resolution: "@mittwald/api-client@npm:4.558.0"
+  version: 4.559.0
+  resolution: "@mittwald/api-client@npm:4.559.0"
   dependencies:
-    "@mittwald/api-client-commons": ^4.558.0
+    "@mittwald/api-client-commons": ^4.559.0
     browser-or-node: ^3.0.0
   peerDependencies:
     "@mittwald/react-use-promise": ^2.6.0 || ^3.0.0 || ^4.0.0
   peerDependenciesMeta:
     "@mittwald/react-use-promise":
       optional: true
-  checksum: 53012675f5d429d588071e262e143eb0f75f20c1c792e0ba22c3e3514d146d0435c3ebeaae5151abda4f8038b2d9cfb4a810392260cf8e5023577c8023f5f97c
+  checksum: a1e060551090174ee05802aeb97fba6b11229e8f7172f1d577591803febbb140d423153a0604c28b72c6c45ce08f9fb88bae713100e87c3f2512e736bc39a70c
   languageName: node
   linkType: hard
 
@@ -2392,14 +2392,14 @@ __metadata:
   linkType: soft
 
 "@mittwald/container-deploy@npm:^2.0.1":
-  version: 2.0.2
-  resolution: "@mittwald/container-deploy@npm:2.0.2"
+  version: 2.1.0
+  resolution: "@mittwald/container-deploy@npm:2.1.0"
   peerDependencies:
     "@mittwald/api-client": ^4.331.0
   peerDependenciesMeta:
     "@mittwald/api-client":
       optional: false
-  checksum: f6454b3aff9a73bdae8d2b355b3a89aea431e2f14b50428d2c86bf321a715480267a123f748a4ab4a4ee700214ee5a9f4b7e5b91865000f6733a17a46e277f63
+  checksum: dad54ea978e3e25a8dad9fda3fd164ee25c4e7433c91ede362e33fe2305e4a8892d87c2f1137077e1e9ee1ed6306df7a2def47dfd3911be8d8291059de501cd3
   languageName: node
   linkType: hard
 
