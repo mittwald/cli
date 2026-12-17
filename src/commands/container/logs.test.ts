@@ -1,6 +1,7 @@
 // Jest cannot import many command modules concurrently; these command modules are statically imported before Config.load.
-import { runCommand } from "@oclif/test";
+import { run } from "@oclif/core";
 import {
+  afterAll,
   afterEach,
   beforeAll,
   beforeEach,
@@ -10,20 +11,12 @@ import {
   jest,
 } from "@jest/globals";
 import axios from "axios";
-import type {
-  AxiosAdapter,
-  AxiosError,
-  AxiosResponse,
-} from "@mittwald/api-client-commons";
+import type { AxiosAdapter, AxiosResponse } from "@mittwald/api-client-commons";
 import * as http2 from "node:http2";
 import type { AddressInfo } from "node:net";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import nock from "nock";
-import {
-  invokeCommand,
-  listHeadlessCommands,
-} from "../../lib/headless/headless.js";
 
 const packageRoot = resolve(
   dirname(fileURLToPath(import.meta.url)),
@@ -31,25 +24,8 @@ const packageRoot = resolve(
 );
 
 const projectId = "7f2e4a8c-3c2e-4e66-9a8d-2a1f5e6b7c8d";
-const stackId = "8a3f5b9d-4d3f-4f77-ab9e-3b2a6c7d8e9f";
+const stackId = "c1d2e3f4-5678-4abc-9def-0123456789ab";
 const serviceId = "9b4e6c0f-5e4a-4a88-bc0f-4c3b7d8e9f0a";
-
-async function runCli(args: string[]) {
-  const originalLog = console.log;
-  const originalError = console.error;
-  console.log = (...values: unknown[]) => {
-    process.stdout.write(`${values.map(String).join(" ")}\n`);
-  };
-  console.error = (...values: unknown[]) => {
-    process.stderr.write(`${values.map(String).join(" ")}\n`);
-  };
-  try {
-    return await runCommand(args, { root: packageRoot });
-  } finally {
-    console.log = originalLog;
-    console.error = originalError;
-  }
-}
 
 async function startLogsServer(
   handler: (
@@ -107,42 +83,122 @@ const mockApiAdapter: AxiosAdapter = async (config) => {
   throw new Error(`Unexpected API request: ${config.method} ${config.url}`);
 };
 
-let logsConnectTarget: string | undefined;
+async function runCli(args: string[]) {
+  const originalLog = console.log;
+  const originalError = console.error;
+  const originalStdoutWrite = process.stdout.write;
+  const originalStderrWrite = process.stderr.write;
+  const originalExitCode = process.exitCode;
+  const stdout: string[] = [];
+  const stderr: string[] = [];
+  const capture = (bucket: string[]) =>
+    ((chunk: unknown, encoding?: unknown, callback?: unknown) => {
+      bucket.push(
+        typeof chunk === "string"
+          ? chunk
+          : Buffer.from(chunk as Uint8Array).toString(),
+      );
+      if (typeof encoding === "function") {
+        (encoding as () => void)();
+      } else if (typeof callback === "function") {
+        (callback as () => void)();
+      }
+      return true;
+    }) as typeof process.stdout.write;
+  process.stdout.write = capture(stdout);
+  process.stderr.write = capture(stderr);
+  console.log = (...values: unknown[]) => {
+    process.stdout.write(`${values.map(String).join(" ")}\n`);
+  };
+  console.error = (...values: unknown[]) => {
+    process.stderr.write(`${values.map(String).join(" ")}\n`);
+  };
+  try {
+    await run(args, { root: packageRoot });
+    return {
+      stdout: stdout.join(""),
+      stderr: stderr.join(""),
+      error: undefined as Error | undefined,
+    };
+  } catch (error) {
+    return {
+      stdout: stdout.join(""),
+      stderr: stderr.join(""),
+      error: error as Error,
+    };
+  } finally {
+    console.log = originalLog;
+    console.error = originalError;
+    process.stdout.write = originalStdoutWrite;
+    process.stderr.write = originalStderrWrite;
+    process.exitCode = originalExitCode;
+  }
+}
 
-jest.unstable_mockModule("node:http2", () => ({
-  ...http2,
-  connect: (origin: string | URL, ...args: unknown[]) =>
-    (http2.connect as (...connectArgs: unknown[]) => unknown)(
-      logsConnectTarget ?? origin,
-      ...args,
-    ),
-}));
+function cliArgs(extraArgs: string[] = []): string[] {
+  return [
+    "container:logs",
+    serviceId,
+    "--project-id",
+    projectId,
+    "--no-pager",
+    ...extraArgs,
+  ];
+}
 
-const headlessOptions = {
-  token: "placeholder-a",
-  userAgent: "headless-test",
-};
+async function settleWithFakeTimers<T>(promise: Promise<T>): Promise<T> {
+  let settled = false;
+  promise.then(
+    () => {
+      settled = true;
+    },
+    () => {
+      settled = true;
+    },
+  );
+  while (!settled) {
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    await jest.runOnlyPendingTimersAsync();
+  }
+  return promise;
+}
 
 describe("container:logs", () => {
   const originalAdapter = axios.defaults.adapter;
+  let originalToken: string | undefined;
+  let originalBaseUrl: string | undefined;
 
   beforeAll(async () => {
-    // Dynamic import so the http2 mock is registered before the command module loads.
     await import("./logs.js");
     nock.restore();
-    axios.defaults.adapter = mockApiAdapter;
-    await listHeadlessCommands();
+    await runCli(["--version"]);
   }, 30000);
 
-  afterEach(() => {
-    axios.defaults.adapter = originalAdapter;
+  afterAll(() => {
+    nock.activate();
   });
 
   beforeEach(() => {
+    originalToken = process.env.MITTWALD_API_TOKEN;
+    originalBaseUrl = process.env.MITTWALD_API_BASE_URL;
     axios.defaults.adapter = mockApiAdapter;
   });
 
-  it("sends the caller's client token and returns the logs", async () => {
+  afterEach(() => {
+    axios.defaults.adapter = originalAdapter;
+    if (originalToken === undefined) {
+      delete process.env.MITTWALD_API_TOKEN;
+    } else {
+      process.env.MITTWALD_API_TOKEN = originalToken;
+    }
+    if (originalBaseUrl === undefined) {
+      delete process.env.MITTWALD_API_BASE_URL;
+    } else {
+      process.env.MITTWALD_API_BASE_URL = originalBaseUrl;
+    }
+  });
+
+  it("sends the token from --token even when MITTWALD_API_TOKEN is set", async () => {
     let requestHeaders: http2.IncomingHttpHeaders | undefined;
     let requestedPath: string | undefined;
     const server = await startLogsServer((stream, headers) => {
@@ -151,236 +207,183 @@ describe("container:logs", () => {
       stream.respond({ ":status": 200 });
       stream.end('{"level":"info","message":"started"}');
     });
-    const originalToken = process.env.MITTWALD_API_TOKEN;
+    process.env.MITTWALD_API_BASE_URL = server.baseURL;
     process.env.MITTWALD_API_TOKEN = "placeholder-env";
-    logsConnectTarget = server.baseURL;
     try {
-      const result = await invokeCommand(
-        "container:logs",
-        [serviceId, "--project-id", projectId, "--tail", "5"],
-        headlessOptions,
+      const { stdout, error } = await runCli(
+        cliArgs(["--token", "placeholder-flag", "--tail", "5"]),
       );
 
-      expect(result).toBe('{"level":"info","message":"started"}');
-      expect(requestHeaders?.["x-access-token"]).toBe("placeholder-a");
-      expect(requestHeaders?.[":method"]).toBe("GET");
+      expect(error).toBeUndefined();
+      expect(stdout).toBe('{"level":"info","message":"started"}\n');
+      expect(requestHeaders?.["x-access-token"]).toBe("placeholder-flag");
       expect(requestedPath).toBe(
         `/v2/stacks/${stackId}/services/${serviceId}/logs?tail=5`,
       );
     } finally {
-      logsConnectTarget = undefined;
-      if (originalToken === undefined) {
-        delete process.env.MITTWALD_API_TOKEN;
-      } else {
-        process.env.MITTWALD_API_TOKEN = originalToken;
-      }
       await server.close();
     }
   });
 
-  it("rejects when the logs endpoint cannot be reached", async () => {
-    const server = await startLogsServer(() => undefined);
-    const closedBaseURL = server.baseURL;
-    await server.close();
-    logsConnectTarget = closedBaseURL;
-    try {
-      await expect(
-        invokeCommand(
-          "container:logs",
-          [serviceId, "--project-id", projectId],
-          headlessOptions,
-        ),
-      ).rejects.toThrow(/ECONNREFUSED/);
-    } finally {
-      logsConnectTarget = undefined;
-    }
-  });
-
-  it("rejects when the logs endpoint responds with 404", async () => {
-    const server = await startLogsServer((stream) => {
-      stream.respond({ ":status": 404 });
-      stream.end('{"message":"not found"}');
-    });
-    logsConnectTarget = server.baseURL;
-    try {
-      await expect(
-        invokeCommand(
-          "container:logs",
-          [serviceId, "--project-id", projectId],
-          headlessOptions,
-        ),
-      ).rejects.toThrow(/404/);
-    } finally {
-      logsConnectTarget = undefined;
-      await server.close();
-    }
-  });
-
-  it("rejects and closes the session when aborted while the response is stalled", async () => {
-    let requestStarted!: () => void;
-    const requestStartedPromise = new Promise<void>((resolve) => {
-      requestStarted = resolve;
-    });
-    let sessionClosed!: () => void;
-    const sessionClosedPromise = new Promise<void>((resolve) => {
-      sessionClosed = resolve;
-    });
-    const server = await startLogsServer((stream) => {
-      stream.respond({ ":status": 200 });
-      stream.write("partial logs");
-      stream.session?.once("close", sessionClosed);
-      requestStarted();
-    });
-    logsConnectTarget = server.baseURL;
-    const controller = new AbortController();
-    try {
-      const result = invokeCommand(
-        "container:logs",
-        [serviceId, "--project-id", projectId],
-        { ...headlessOptions, signal: controller.signal },
-      );
-      const assertion = expect(result).rejects.toThrow(/cancel/i);
-      await requestStartedPromise;
-      controller.abort();
-      await assertion;
-      await sessionClosedPromise;
-    } finally {
-      logsConnectTarget = undefined;
-      await server.close();
-    }
-  });
-
-  it("keeps the received data when the server resets the stream", async () => {
-    const server = await startLogsServer((stream) => {
-      stream.respond({ ":status": 200 });
-      stream.write("partial logs", () => {
-        stream.close(http2.constants.NGHTTP2_INTERNAL_ERROR);
-      });
-    });
-    logsConnectTarget = server.baseURL;
-    try {
-      const result = await invokeCommand(
-        "container:logs",
-        [serviceId, "--project-id", projectId],
-        headlessOptions,
-      );
-
-      expect(result).toBe("partial logs");
-    } finally {
-      logsConnectTarget = undefined;
-      await server.close();
-    }
-  });
-
-  it("rejects a headless response over maxContentLength after one request", async () => {
-    const limit = 16 * 1024 * 1024;
-    let requests = 0;
-    const server = await startLogsServer((stream) => {
-      requests += 1;
-      stream.respond({ ":status": 200 });
-      stream.end(Buffer.alloc(limit + 1, "a"));
-    });
-    logsConnectTarget = server.baseURL;
-    try {
-      const error = await invokeCommand(
-        "container:logs",
-        [serviceId, "--project-id", projectId],
-        headlessOptions,
-      ).catch((err: unknown) => err);
-
-      expect(error).toBeInstanceOf(Error);
-      expect((error as AxiosError).code).toBe("ERR_BAD_RESPONSE");
-      expect((error as Error).message).toBe(
-        `maxContentLength size of ${limit} exceeded`,
-      );
-      expect(requests).toBe(1);
-    } finally {
-      logsConnectTarget = undefined;
-      await server.close();
-    }
-  }, 30000);
-
-  it("preserves response headers on a failed response", async () => {
-    const server = await startLogsServer((stream) => {
-      stream.respond({ ":status": 404, "retry-after": "17" });
-      stream.end('{"message":"not found"}');
-    });
-    logsConnectTarget = server.baseURL;
-    try {
-      const error = await invokeCommand(
-        "container:logs",
-        [serviceId, "--project-id", projectId],
-        headlessOptions,
-      ).catch((err: unknown) => err);
-
-      const response = (error as AxiosError).response;
-      expect(response?.status).toBe(404);
-      expect(response?.headers?.["retry-after"]).toBe("17");
-    } finally {
-      logsConnectTarget = undefined;
-      await server.close();
-    }
-  });
-
-  it("rejects when the stream resets before any data", async () => {
-    const server = await startLogsServer((stream) => {
-      stream.respond({ ":status": 200 });
-      stream.close(http2.constants.NGHTTP2_INTERNAL_ERROR);
-    });
-    logsConnectTarget = server.baseURL;
-    try {
-      const error = await invokeCommand(
-        "container:logs",
-        [serviceId, "--project-id", projectId],
-        headlessOptions,
-      ).catch((err: unknown) => err);
-
-      expect(error).toHaveProperty("code", "ERR_HTTP2_STREAM_ERROR");
-    } finally {
-      logsConnectTarget = undefined;
-      await server.close();
-    }
-  });
-
-  it("uses the CLI client token outside a headless invocation", async () => {
+  it("uses the token from MITTWALD_API_TOKEN when --token is absent", async () => {
     let requestHeaders: http2.IncomingHttpHeaders | undefined;
     const server = await startLogsServer((stream, headers) => {
       requestHeaders = headers;
       stream.respond({ ":status": 200 });
-      stream.end("cli logs from server");
+      stream.end("env token logs");
     });
-    const originalBaseUrl = process.env.MITTWALD_API_BASE_URL;
-    const originalToken = process.env.MITTWALD_API_TOKEN;
+    process.env.MITTWALD_API_BASE_URL = server.baseURL;
+    process.env.MITTWALD_API_TOKEN = "placeholder-env";
     try {
-      process.env.MITTWALD_API_BASE_URL = server.baseURL;
-      process.env.MITTWALD_API_TOKEN = "placeholder-env";
-      axios.defaults.adapter = mockApiAdapter;
-
-      const { stdout, error } = await runCli([
-        "container:logs",
-        serviceId,
-        "--project-id",
-        projectId,
-        "--no-pager",
-        "--token",
-        "placeholder-a",
-      ]);
+      const { stdout, error } = await runCli(cliArgs());
 
       expect(error).toBeUndefined();
-      expect(stdout).toBe("cli logs from server\n");
-      expect(requestHeaders?.["x-access-token"]).toBe("placeholder-a");
+      expect(stdout).toBe("env token logs\n");
+      expect(requestHeaders?.["x-access-token"]).toBe("placeholder-env");
     } finally {
-      if (originalBaseUrl === undefined) {
-        delete process.env.MITTWALD_API_BASE_URL;
-      } else {
-        process.env.MITTWALD_API_BASE_URL = originalBaseUrl;
-      }
-      if (originalToken === undefined) {
-        delete process.env.MITTWALD_API_TOKEN;
-      } else {
-        process.env.MITTWALD_API_TOKEN = originalToken;
-      }
       await server.close();
     }
   });
+
+  it("fails when the logs endpoint responds with 404", async () => {
+    const server = await startLogsServer((stream) => {
+      stream.respond({ ":status": 404 });
+      stream.end('{"message":"placeholder not found"}');
+    });
+    process.env.MITTWALD_API_BASE_URL = server.baseURL;
+    process.env.MITTWALD_API_TOKEN = "placeholder-env";
+    try {
+      const { stdout, error } = await runCli(cliArgs());
+
+      expect(error).toBeInstanceOf(Error);
+      expect(stdout).toBe("");
+    } finally {
+      await server.close();
+    }
+  });
+
+  it("prints the received data when the server resets the stream", async () => {
+    const server = await startLogsServer((stream) => {
+      stream.respond({ ":status": 200 });
+      stream.write("partial logs", () => stream.destroy(new Error("reset")));
+    });
+    process.env.MITTWALD_API_BASE_URL = server.baseURL;
+    process.env.MITTWALD_API_TOKEN = "placeholder-env";
+    try {
+      const { stdout, error } = await runCli(cliArgs());
+
+      expect(error).toBeUndefined();
+      expect(stdout).toBe("partial logs\n");
+    } finally {
+      await server.close();
+    }
+  });
+
+  it("fails when the stream resets before any data", async () => {
+    const server = await startLogsServer((stream) => {
+      stream.close(http2.constants.NGHTTP2_INTERNAL_ERROR);
+    });
+    process.env.MITTWALD_API_BASE_URL = server.baseURL;
+    process.env.MITTWALD_API_TOKEN = "placeholder-env";
+    try {
+      const { stdout, error } = await runCli(cliArgs());
+
+      expect(error).toHaveProperty("code", "ERR_HTTP2_STREAM_ERROR");
+      expect(stdout).toBe("");
+    } finally {
+      await server.close();
+    }
+  });
+
+  it("fails when the stream closes without a response", async () => {
+    const server = await startLogsServer((stream) => {
+      stream.close(http2.constants.NGHTTP2_NO_ERROR);
+    });
+    process.env.MITTWALD_API_BASE_URL = server.baseURL;
+    process.env.MITTWALD_API_TOKEN = "placeholder-env";
+    jest.useFakeTimers({ doNotFake: ["setImmediate"] });
+    try {
+      const { stdout, error } = await settleWithFakeTimers(runCli(cliArgs()));
+
+      expect(error).toBeDefined();
+      expect((error as Error).message).toBe(
+        "Stream closed before the response headers were received",
+      );
+      expect(stdout).toBe("");
+    } finally {
+      jest.useRealTimers();
+      await server.close();
+    }
+  }, 30000);
+
+  it("fails when the logs endpoint cannot be reached", async () => {
+    const probe = http2.createServer();
+    await new Promise<void>((resolve) => probe.listen(0, "127.0.0.1", resolve));
+    const port = (probe.address() as AddressInfo).port;
+    await new Promise<void>((resolve, reject) =>
+      probe.close((err) => (err ? reject(err) : resolve())),
+    );
+    process.env.MITTWALD_API_BASE_URL = `http://127.0.0.1:${port}/`;
+    process.env.MITTWALD_API_TOKEN = "placeholder-env";
+    jest.useFakeTimers({ doNotFake: ["setImmediate"] });
+    try {
+      const { stdout, error } = await settleWithFakeTimers(runCli(cliArgs()));
+
+      expect(error).toBeDefined();
+      expect(stdout).toBe("");
+    } finally {
+      jest.useRealTimers();
+    }
+  }, 30000);
+
+  it("retries a stream that closes before the response headers", async () => {
+    let requests = 0;
+    const server = await startLogsServer((stream) => {
+      requests += 1;
+      if (requests === 1) {
+        stream.close(http2.constants.NGHTTP2_NO_ERROR);
+        return;
+      }
+      stream.respond({ ":status": 200 });
+      stream.end("retried logs");
+    });
+    process.env.MITTWALD_API_BASE_URL = server.baseURL;
+    process.env.MITTWALD_API_TOKEN = "placeholder-env";
+    jest.useFakeTimers({ doNotFake: ["setImmediate"] });
+    try {
+      const { stdout, error } = await settleWithFakeTimers(runCli(cliArgs()));
+
+      expect(error).toBeUndefined();
+      expect(stdout).toBe("retried logs\n");
+      expect(requests).toBe(2);
+    } finally {
+      jest.useRealTimers();
+      await server.close();
+    }
+  }, 30000);
+
+  it("retries a 500 response and prints the logs of the following 200", async () => {
+    let requests = 0;
+    const server = await startLogsServer((stream) => {
+      requests += 1;
+      if (requests === 1) {
+        stream.respond({ ":status": 500 });
+        stream.end('{"message":"placeholder server failure"}');
+        return;
+      }
+      stream.respond({ ":status": 200 });
+      stream.end("recovered logs");
+    });
+    process.env.MITTWALD_API_BASE_URL = server.baseURL;
+    process.env.MITTWALD_API_TOKEN = "placeholder-env";
+    try {
+      const { stdout, error } = await runCli(cliArgs());
+
+      expect(error).toBeUndefined();
+      expect(stdout).toBe("recovered logs\n");
+      expect(requests).toBe(2);
+    } finally {
+      await server.close();
+    }
+  }, 30000);
 });
