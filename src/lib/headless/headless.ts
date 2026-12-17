@@ -260,7 +260,8 @@ export async function listHeadlessCommands(): Promise<HeadlessCommand[]> {
  * `message` and `body`, or carry it as the `cause` of a command's own error;
  * the axios error is never exposed. Transport failures of the HTTP/2 logs
  * request reject with the Node error. With `onRequest`, redirects are not
- * followed, so every request that leaves the process passed `onRequest`.
+ * followed, so every request that leaves the process went through `onRequest`
+ * first.
  */
 export async function invokeCommand(
   commandId: string,
