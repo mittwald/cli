@@ -27,6 +27,10 @@
       "types": "./dist/api/flags.d.ts",
       "default": "./dist/api/flags.js"
     },
+    "./headless": {
+      "types": "./dist/api/headless.d.ts",
+      "default": "./dist/api/headless.js"
+    },
     "./rendering": {
       "types": "./dist/api/rendering.d.ts",
       "default": "./dist/api/rendering.js"
@@ -117,6 +121,7 @@
     "eslint-plugin-prettier": "^5.5.1",
     "globals": "^17.0.0",
     "jest": "^30.5.1",
+    "jest-environment-node": "^30.5.1",
     "license-checker-rseidelsohn": "^5.0.1",
     "nock": "^15.0.5",
     "oclif": "^6.0.15",

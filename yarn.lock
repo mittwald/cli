@@ -2359,6 +2359,7 @@ __metadata:
     ink-link: ^5.0.0
     ink-text-input: ^6.0.0
     jest: ^30.5.1
+    jest-environment-node: ^30.5.1
     js-yaml: ^5.2.0
     license-checker-rseidelsohn: ^5.0.1
     marked: ^17.0.6
@@ -7483,7 +7484,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"jest-environment-node@npm:30.5.2":
+"jest-environment-node@npm:30.5.2, jest-environment-node@npm:^30.5.1":
   version: 30.5.2
   resolution: "jest-environment-node@npm:30.5.2"
   dependencies:

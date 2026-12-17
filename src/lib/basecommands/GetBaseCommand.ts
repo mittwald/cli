@@ -3,6 +3,7 @@ import { BaseCommand } from "./BaseCommand.js";
 import { assertStatus, Response } from "@mittwald/api-client-commons";
 import { ExtendedBaseCommand } from "./ExtendedBaseCommand.js";
 import { GetFormatter } from "../../rendering/formatter/GetFormatter.js";
+import { SuccessfulResponse } from "../apiutil/SuccessfulResponse.js";
 
 export type Flags<T extends typeof Command> = Interfaces.InferredFlags<
   (typeof GetBaseCommand)["baseFlags"] & T["flags"]
@@ -33,12 +34,18 @@ export abstract class GetBaseCommand<
     this.flags = flags as Flags<T>;
   }
 
-  public async run(): Promise<void> {
+  public async exec(): Promise<SuccessfulResponse<TAPIResponse, 200>["data"]> {
     const response = await this.getData();
 
     assertStatus(response, 200);
 
-    this.formatter.log(response.data, { outputFormat: this.flags.output });
+    return response.data;
+  }
+
+  public async run(): Promise<void> {
+    const data = await this.exec();
+
+    this.formatter.log(data, { outputFormat: this.flags.output });
   }
 
   protected abstract getData(): Promise<TAPIResponse>;
