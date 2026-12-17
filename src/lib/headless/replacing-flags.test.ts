@@ -80,7 +80,10 @@ describe("headless replacing flags", () => {
     expect(writeScope.isDone()).toBe(false);
   });
 
-  it("rejects mail:address:create without a password or forwarding option", async () => {
+  it("rejects mail:address:create without --password and sends no write", async () => {
+    nock("https://api.mittwald.de")
+      .get(`/v2/projects/${projectId}`)
+      .reply(200, { id: projectId });
     const writeScope = nock("https://api.mittwald.de")
       .post(`/v2/projects/${projectId}/mail-addresses`)
       .reply(201, { id: "placeholder-address" });
@@ -91,13 +94,15 @@ describe("headless replacing flags", () => {
       headlessOptions,
     ).catch((err: unknown) => err);
 
-    expect((error as Error).message).toContain(
-      "Exactly one of the following must be provided",
-    );
+    expect(error).toBeInstanceOf(HeadlessInteractionError);
+    expect((error as Error).message).toContain("--password");
     expect(writeScope.isDone()).toBe(false);
   });
 
-  it("rejects mail:deliverybox:create without a password option", async () => {
+  it("rejects mail:deliverybox:create without --password and sends no write", async () => {
+    nock("https://api.mittwald.de")
+      .get(`/v2/projects/${projectId}`)
+      .reply(200, { id: projectId });
     const writeScope = nock("https://api.mittwald.de")
       .post(`/v2/projects/${projectId}/delivery-boxes`)
       .reply(201, { id: "placeholder-deliverybox" });
@@ -108,9 +113,8 @@ describe("headless replacing flags", () => {
       headlessOptions,
     ).catch((err: unknown) => err);
 
-    expect((error as Error).message).toContain(
-      "Exactly one of the following must be provided",
-    );
+    expect(error).toBeInstanceOf(HeadlessInteractionError);
+    expect((error as Error).message).toContain("--password");
     expect(writeScope.isDone()).toBe(false);
   });
 });

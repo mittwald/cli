@@ -12,7 +12,6 @@ import { FlagInput, OutputFlags } from "@oclif/core/interfaces";
 import ByteQuantity from "../../../lib/units/ByteQuantity.js";
 import { generateRandomPassword } from "../../../lib/resources/mail/commons.js";
 import { CommandFlags } from "../../../lib/basecommands/CommandFlags.js";
-import { withHeadless } from "../../../lib/headless/flags.js";
 
 type CreateResult = {
   addressId: string;
@@ -61,15 +60,12 @@ export default class Create extends ExecRenderBaseCommand<
       description: "mailbox quota",
       default: ByteQuantity.fromString("1Gi"),
     }),
-    password: withHeadless(
-      Flags.string({
-        summary: "mailbox password",
-        exclusive: ["random-password"],
-        description:
-          "This is the password that should be used for the mailbox; if omitted, the command will prompt interactively for a password.\n\nCAUTION: providing this flag may log your password in your shell history!",
-      }),
-      { exactlyOne: ["password", "random-password", "forward-to"] },
-    ),
+    password: Flags.string({
+      summary: "mailbox password",
+      exclusive: ["random-password"],
+      description:
+        "This is the password that should be used for the mailbox; if omitted, the command will prompt interactively for a password.\n\nCAUTION: providing this flag may log your password in your shell history!",
+    }),
     "random-password": Flags.boolean({
       summary: "generate a random password",
       exclusive: ["password"],

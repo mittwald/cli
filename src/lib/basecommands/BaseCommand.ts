@@ -5,7 +5,7 @@ import { createApiClient } from "../apiutil/createApiClient.js";
 import { configureAxiosBaseURL } from "../apiutil/api_baseurl.js";
 import NoTokenFoundError from "../error/NoTokenFoundError.js";
 import { isHeadlessConfig } from "../headless/config.js";
-import { headlessFlagBehavior, withHeadless } from "../headless/flags.js";
+import { headlessFlagMode, withHeadless } from "../headless/flags.js";
 import {
   HeadlessInteractionError,
   type HeadlessInteraction,
@@ -25,20 +25,12 @@ function headlessParserFlags<T extends Record<string, unknown>>(
 
   const projected: Record<string, unknown> = {};
   for (const [name, flag] of Object.entries(flags)) {
-    const behavior = headlessFlagBehavior(flag);
-    if (behavior === "reject") {
+    if (headlessFlagMode(flag) === "reject") {
       continue;
     }
 
-    if (
-      typeof flag === "object" &&
-      flag !== null &&
-      ("env" in flag || typeof behavior === "object")
-    ) {
-      const parserFlag: Record<string, unknown> = {
-        ...flag,
-        ...(typeof behavior === "object" && behavior),
-      };
+    if (typeof flag === "object" && flag !== null && "env" in flag) {
+      const parserFlag = { ...flag };
       delete parserFlag.env;
       projected[name] = parserFlag;
     } else {
@@ -47,10 +39,6 @@ function headlessParserFlags<T extends Record<string, unknown>>(
   }
 
   return projected as T;
-}
-
-function hasFlagValue(value: unknown): boolean {
-  return value !== undefined && value !== false && value !== "";
 }
 
 /** Base command class for authenticated commands that includes the --token flag. */
@@ -125,31 +113,22 @@ export abstract class BaseCommand extends CoreBaseCommand {
       ...ctor.flags,
     };
     const checks = Object.entries(definitions)
-      .map(([name, flag]) => ({ name, behavior: headlessFlagBehavior(flag) }))
-      .filter(
-        ({ behavior }) => behavior !== undefined && behavior !== "ignore",
-      );
+      .map(([name, flag]) => ({ name, mode: headlessFlagMode(flag) }))
+      .filter(({ mode }) => mode === "reject" || mode === "required");
     if (checks.length === 0) {
       return;
     }
 
     const { flags } = await this.parse(this.ctor);
     const values = flags as Record<string, unknown>;
-    for (const { name, behavior } of checks) {
-      if (behavior === "required" && !hasFlagValue(values[name])) {
+    for (const { name, mode } of checks) {
+      const value = values[name];
+      if (
+        mode === "required" &&
+        (value === undefined || value === false || value === "")
+      ) {
         throw new HeadlessInteractionError(
           `Flag --${name} is required headless`,
-        );
-      }
-      if (
-        typeof behavior === "object" &&
-        !behavior.exactlyOne.some((option) => hasFlagValue(values[option]))
-      ) {
-        const options = behavior.exactlyOne
-          .map((option) => `--${option}`)
-          .join(", ");
-        throw new HeadlessInteractionError(
-          `Exactly one of the following must be provided: ${options}`,
         );
       }
     }

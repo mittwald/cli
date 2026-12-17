@@ -7,7 +7,7 @@ import Duration from "../units/Duration.js";
 import ByteQuantity from "../units/ByteQuantity.js";
 import { HEADLESS_MAX_CONTENT_LENGTH, markHeadlessConfig } from "./config.js";
 import { type HostAccess, headlessHostAccess } from "../host/host.js";
-import { headlessFlagBehavior } from "./flags.js";
+import { headlessFlagMode } from "./flags.js";
 import { resolveOperation } from "./operations.js";
 import { toHeadlessError } from "./errors.js";
 import { type HeadlessHints, requireHints } from "./hints.js";
@@ -154,14 +154,10 @@ function mapFlagRelationships(
   definition: Command.Flag,
   isAvailable: (name: string) => boolean,
 ): void {
-  const behavior = headlessFlagBehavior(definition);
-  const exactlyOne =
-    typeof behavior === "object" ? behavior.exactlyOne : definition.exactlyOne;
-
   for (const [key, flags] of [
     ["dependsOn", definition.dependsOn],
     ["exclusive", definition.exclusive],
-    ["exactlyOne", exactlyOne],
+    ["exactlyOne", definition.exactlyOne],
   ] as const) {
     const available = flags?.filter(isAvailable);
     if (available?.length) {
@@ -241,7 +237,7 @@ export async function listHeadlessCommands(): Promise<HeadlessCommand[]> {
         .map(([name, flag]) => ({
           name,
           flag,
-          mode: headlessFlagBehavior(rawFlags[name]),
+          mode: headlessFlagMode(rawFlags[name]),
         }))
         .filter(({ mode }) => mode !== "ignore" && mode !== "reject")
         .map(({ name, flag, mode }) => {

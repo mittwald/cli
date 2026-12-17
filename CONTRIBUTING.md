@@ -59,11 +59,10 @@ get, exec and delete commands, and commands that need local processes, files or
 SSH opt out. Hidden commands and user and dev plugins are not available.
 
 `listHeadlessCommands()` lists available flags, including headless requirements
-and static flag relationships. For example, conversation commands require
-`--message`, and creating a mail address requires exactly one of `--password`,
-`--random-password`, or `--forward-to`, even with an interaction handler. Flags
-that access the host, such as `--message-from` and `--env-file`, are omitted and
-rejected as unknown when passed to `invokeCommand()`.
+and static flag relationships. For example, conversations require `--message`,
+and `--password` and `--random-password` are mutually exclusive when creating a
+mailbox. Rejected flags such as `--message-from` and `--env-file` are removed
+before parsing and fail as unknown flags when passed to `invokeCommand()`.
 
 List commands resolve with the data `--output json` shows, which some commands
 enrich with related objects (for example `app list`); get commands resolve with

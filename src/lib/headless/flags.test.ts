@@ -97,11 +97,7 @@ describe("headless flag markers", () => {
     const deliveryBox = commands.get("mail:deliverybox:create")?.flags;
     const conversation = commands.get("conversation:create")?.flags;
 
-    expect(address?.password.exactlyOne).toEqual([
-      "password",
-      "random-password",
-      "forward-to",
-    ]);
+    expect(address?.password.exactlyOne).toBeUndefined();
     expect(address?.password.exclusive).toEqual(["random-password"]);
     expect(address?.["forward-to"].relationships).toEqual([
       {
@@ -115,10 +111,8 @@ describe("headless flag markers", () => {
         ],
       },
     ]);
-    expect(deliveryBox?.password.exactlyOne).toEqual([
-      "password",
-      "random-password",
-    ]);
+    expect(deliveryBox?.password.exactlyOne).toBeUndefined();
+    expect(deliveryBox?.password.exclusive).toEqual(["random-password"]);
     expect(conversation?.message.exclusive).toBeUndefined();
     expect(commands.get("cronjob:create")?.flags.url.exactlyOne).toEqual([
       "url",

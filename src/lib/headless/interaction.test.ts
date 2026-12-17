@@ -98,30 +98,104 @@ describe("headless interaction handler", () => {
     { kind: "missing", password: [] },
     { kind: "empty", password: ["--password", ""] },
   ])(
-    "rejects a mailbox password that is $kind instead of prompting",
+    "rejects a $kind mailbox password without a handler",
     async ({ password }) => {
-      const projectScope = nock("https://api.mittwald.de")
+      nock("https://api.mittwald.de")
         .get(`/v2/projects/${projectId}`)
         .reply(200, { id: projectId });
-      const input = jest.fn<HeadlessInteraction["input"]>(
-        async () => "placeholder-password",
+      const error = await invokeCommand(
+        "mail:address:create",
+        [
+          "--project-id",
+          projectId,
+          "--address",
+          "placeholder@example.invalid",
+          ...password,
+        ],
+        headlessOptions,
+      ).catch((err: unknown) => err);
+
+      expect(error).toBeInstanceOf(HeadlessInteractionError);
+      expect((error as Error).message).toContain("--password");
+    },
+  );
+
+  it("uses the masked interaction response as the mailbox password", async () => {
+    nock("https://api.mittwald.de")
+      .get(`/v2/projects/${projectId}`)
+      .reply(200, { id: projectId });
+    const password = "placeholder-password";
+    let body: unknown;
+    const writeScope = nock("https://api.mittwald.de")
+      .post(`/v2/projects/${projectId}/mail-addresses`, (requestBody) => {
+        body = requestBody;
+        return true;
+      })
+      .reply(201, { id: "placeholder-address" });
+    const input = jest.fn<HeadlessInteraction["input"]>(async () => password);
+
+    await expect(
+      invokeCommand(
+        "mail:address:create",
+        ["--project-id", projectId, "--address", "placeholder@example.invalid"],
+        { ...headlessOptions, interaction: handler({ input }) },
+      ),
+    ).resolves.toEqual({
+      addressId: "placeholder-address",
+      generatedPassword: null,
+    });
+    expect(writeScope.isDone()).toBe(true);
+    expect(body).toMatchObject({ mailbox: { password } });
+    expect(input).toHaveBeenCalledWith("enter mailbox password", {
+      mask: true,
+      replacedBy: "--password",
+    });
+  });
+
+  it.each([
+    { flag: "--password", password: "placeholder-password" },
+    { flag: "--random-password", password: undefined },
+  ])(
+    "creates a mailbox with $flag without prompting",
+    async ({ flag, password }) => {
+      nock("https://api.mittwald.de")
+        .get(`/v2/projects/${projectId}`)
+        .reply(200, { id: projectId });
+      let body: unknown;
+      const writeScope = nock("https://api.mittwald.de")
+        .post(`/v2/projects/${projectId}/mail-addresses`, (requestBody) => {
+          body = requestBody;
+          return true;
+        })
+        .reply(201, { id: "placeholder-address" });
+      const input = jest.fn<HeadlessInteraction["input"]>();
+
+      const result = await invokeCommand(
+        "mail:address:create",
+        [
+          "--project-id",
+          projectId,
+          "--address",
+          "placeholder@example.invalid",
+          flag,
+          ...(password === undefined ? [] : [password]),
+        ],
+        { ...headlessOptions, interaction: handler({ input }) },
       );
 
-      await expect(
-        invokeCommand(
-          "mail:address:create",
-          [
-            "--project-id",
-            projectId,
-            "--address",
-            "placeholder@example.invalid",
-            ...password,
-          ],
-          { ...headlessOptions, interaction: handler({ input }) },
-        ),
-      ).rejects.toThrow("Exactly one of the following must be provided");
+      expect(result).toEqual({
+        addressId: "placeholder-address",
+        generatedPassword:
+          password === undefined ? expect.stringMatching(/^.{32}$/) : null,
+      });
+      const { generatedPassword } = result as {
+        generatedPassword: string | null;
+      };
+      expect(writeScope.isDone()).toBe(true);
+      expect(body).toMatchObject({
+        mailbox: { password: password ?? generatedPassword },
+      });
       expect(input).not.toHaveBeenCalled();
-      expect(projectScope.isDone()).toBe(false);
     },
   );
 
@@ -171,6 +245,21 @@ describe("HeadlessProcessRenderer interaction delegation", () => {
     await expect(
       renderer.addSelect("Version?", [{ value: "8.0", label: "8.0" }]),
     ).rejects.toBeInstanceOf(HeadlessInteractionError);
+  });
+
+  it("passes mask and the replacing flag through to input handlers", async () => {
+    const input = jest.fn<HeadlessInteraction["input"]>(
+      async () => "placeholder-input",
+    );
+    const renderer = new HeadlessProcessRenderer(handler({ input }));
+
+    await expect(
+      renderer.addInput("Password?", true, "--password"),
+    ).resolves.toBe("placeholder-input");
+    expect(input).toHaveBeenCalledWith("Password?", {
+      mask: true,
+      replacedBy: "--password",
+    });
   });
 
   it("forwards select options and omits mask for confirm and select", async () => {
