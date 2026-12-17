@@ -1,6 +1,6 @@
 // Jest cannot import many command modules concurrently; these command modules are statically imported before Config.load.
 import "../../commands/conversation/create.js";
-import "../../commands/database/mysql/create.js";
+import { Create as MySQLCreate } from "../../commands/database/mysql/create.js";
 import {
   afterEach,
   beforeAll,
@@ -10,6 +10,7 @@ import {
   it,
 } from "@jest/globals";
 import nock from "nock";
+import { Config } from "@oclif/core";
 import { HeadlessInteractionError } from "../../api/headless.js";
 import { invokeCommand, listHeadlessCommands } from "./headless.js";
 
@@ -36,9 +37,17 @@ describe("headless flag parsing", () => {
     nock.enableNetConnect();
   });
 
-  it("rejects a missing --user-password when MYSQL_PWD is set", async () => {
+  it("ignores MYSQL_PWD headless without changing the CLI default", async () => {
+    class CliMySQLCreate extends MySQLCreate {
+      async parseUserPassword() {
+        const { flags } = await this.parse(MySQLCreate);
+        return flags["user-password"];
+      }
+    }
+
     const original = process.env.MYSQL_PWD;
-    process.env.MYSQL_PWD = "placeholder-env-password";
+    const password = "placeholder-env-password";
+    process.env.MYSQL_PWD = password;
     const createScope = nock("https://api.mittwald.de")
       .post(`/v2/projects/${projectId}/mysql-databases`)
       .reply(201, {});
@@ -47,21 +56,26 @@ describe("headless flag parsing", () => {
       .reply(200, { id: projectId });
 
     try {
-      const error = await invokeCommand(
-        "database:mysql:create",
-        [
-          "--project-id",
-          projectId,
-          "--version",
-          "8.0",
-          "--description",
-          "social media",
-        ],
-        headlessOptions,
-      ).catch((err: unknown) => err);
-
-      expect(error).toBeInstanceOf(HeadlessInteractionError);
+      const argv = [
+        "--project-id",
+        projectId,
+        "--version",
+        "8.0",
+        "--description",
+        "social media",
+      ];
+      await expect(
+        invokeCommand("database:mysql:create", argv, headlessOptions),
+      ).rejects.toBeInstanceOf(HeadlessInteractionError);
       expect(createScope.isDone()).toBe(false);
+
+      const config = await Config.load({
+        root: process.cwd(),
+        userPlugins: false,
+        devPlugins: false,
+      });
+      const command = new CliMySQLCreate(argv, config);
+      await expect(command.parseUserPassword()).resolves.toBe(password);
     } finally {
       if (original === undefined) {
         delete process.env.MYSQL_PWD;
