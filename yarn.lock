@@ -2328,7 +2328,7 @@ __metadata:
     "@eslint/js": ^10.0.1
     "@jest/globals": ^30.5.1
     "@mittwald/api-client": ^4.400.0
-    "@mittwald/container-deploy": ^2.0.1
+    "@mittwald/container-deploy": ^3.0.0
     "@mittwald/react-use-promise": ^2.6.0
     "@oclif/core": ^5.1.11
     "@oclif/plugin-autocomplete": ^4.0.6
@@ -2391,15 +2391,15 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@mittwald/container-deploy@npm:^2.0.1":
-  version: 2.1.0
-  resolution: "@mittwald/container-deploy@npm:2.1.0"
+"@mittwald/container-deploy@npm:^3.0.0":
+  version: 3.0.0
+  resolution: "@mittwald/container-deploy@npm:3.0.0"
   peerDependencies:
     "@mittwald/api-client": ^4.331.0
   peerDependenciesMeta:
     "@mittwald/api-client":
       optional: false
-  checksum: dad54ea978e3e25a8dad9fda3fd164ee25c4e7433c91ede362e33fe2305e4a8892d87c2f1137077e1e9ee1ed6306df7a2def47dfd3911be8d8291059de501cd3
+  checksum: f09906e9e5a11a1abf9efafd7b6673d8bea9380e913d7da245f6e399126f45237f22bf193688749e549406addcfedad02746770290fd1036298913b4532f1224
   languageName: node
   linkType: hard
 
