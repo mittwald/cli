@@ -1,3 +1,4 @@
+import type { HeadlessHints } from "../../../lib/headless/hints.js";
 import { ExecRenderBaseCommand } from "../../../lib/basecommands/ExecRenderBaseCommand.js";
 import { processFlags } from "../../../rendering/process/process_flags.js";
 import { ReactNode } from "react";
@@ -22,6 +23,12 @@ export default class Update extends ExecRenderBaseCommand<
   typeof Update,
   UpdateResult
 > {
+  static headlessHints: HeadlessHints = {
+    readOnly: false,
+    destructive: true,
+    idempotent: true,
+    openWorld: false,
+  };
   static description = "Updates a record set of a DNS zone";
   static args = {
     ...dnsZoneArgs,

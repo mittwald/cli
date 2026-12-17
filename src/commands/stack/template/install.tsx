@@ -1,3 +1,4 @@
+import type { HeadlessHints } from "../../../lib/headless/hints.js";
 import { Args, Flags } from "@oclif/core";
 import { ExecRenderBaseCommand } from "../../../lib/basecommands/ExecRenderBaseCommand.js";
 import { ReactNode } from "react";
@@ -19,6 +20,12 @@ export default class Install extends ExecRenderBaseCommand<
   typeof Install,
   Result
 > {
+  static headlessHints: HeadlessHints = {
+    readOnly: false,
+    destructive: false,
+    idempotent: false,
+    openWorld: false,
+  };
   static summary = "Install a template into an existing container stack";
   static description = `\
 Adds the services and volumes of a container template to a stack that already exists, instead of creating a new stack for it.

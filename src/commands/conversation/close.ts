@@ -1,3 +1,4 @@
+import type { HeadlessHints } from "../../lib/headless/hints.js";
 import { ux } from "@oclif/core";
 import { assertStatus } from "@mittwald/api-client-commons";
 import {
@@ -7,6 +8,12 @@ import {
 import { ExtendedBaseCommand } from "../../lib/basecommands/ExtendedBaseCommand.js";
 
 export default class Close extends ExtendedBaseCommand<typeof Close> {
+  static headlessHints: HeadlessHints = {
+    readOnly: false,
+    destructive: true,
+    idempotent: true,
+    openWorld: false,
+  };
   static description = "Close a conversation";
   static args = {
     ...conversationArgs,

@@ -1,3 +1,4 @@
+import type { HeadlessHints } from "../../../lib/headless/hints.js";
 import { ExecRenderBaseCommand } from "../../../lib/basecommands/ExecRenderBaseCommand.js";
 import React from "react";
 import {
@@ -25,6 +26,12 @@ export default class InstallContao extends ExecRenderBaseCommand<
   typeof InstallContao,
   AppInstallationResult
 > {
+  static headlessHints: HeadlessHints = {
+    readOnly: false,
+    destructive: false,
+    idempotent: false,
+    openWorld: false,
+  };
   static description = installer.description;
   static flags = installer.flags;
 

@@ -8,6 +8,8 @@ import ByteQuantity from "../units/ByteQuantity.js";
 import { markHeadlessConfig } from "./config.js";
 import { type HostAccess, headlessHostAccess } from "../host/host.js";
 import { headlessFlagMode } from "./flags.js";
+import type { HeadlessHints } from "./hints.js";
+export type { HeadlessHints } from "./hints.js";
 import type { HeadlessInteraction } from "../../rendering/process/process_headless.js";
 
 export type HeadlessFlag = {
@@ -36,6 +38,7 @@ export type HeadlessCommand = {
   description?: string;
   flags: Record<string, HeadlessFlag>;
   args: Record<string, HeadlessArg>;
+  hints: HeadlessHints;
 };
 
 export type HeadlessOperation = {
@@ -102,6 +105,7 @@ type HeadlessCommandConstructor = {
   new (argv: string[], config: Config): HeadlessCommandInstance;
   prototype: HeadlessCommandInstance;
   headless?: boolean;
+  headlessHints?: HeadlessHints;
   flags?: Record<string, unknown>;
   baseFlags?: Record<string, unknown>;
 };
@@ -322,6 +326,7 @@ export async function listHeadlessCommands(): Promise<HeadlessCommand[]> {
       description: loadable.description,
       flags,
       args,
+      hints: loaded.headlessHints as HeadlessHints,
     });
   }
 

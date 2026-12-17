@@ -1,3 +1,4 @@
+import type { HeadlessHints } from "../../lib/headless/hints.js";
 import { BaseCommand } from "../../lib/basecommands/BaseCommand.js";
 import { Flags, ux } from "@oclif/core";
 import { assertStatus } from "@mittwald/api-client-commons";
@@ -7,6 +8,12 @@ import {
 } from "../../lib/resources/conversation/message_input.js";
 
 export default class Create extends BaseCommand {
+  static headlessHints: HeadlessHints = {
+    readOnly: false,
+    destructive: false,
+    idempotent: false,
+    openWorld: true,
+  };
   static description = "Create a new conversation";
 
   static flags = {

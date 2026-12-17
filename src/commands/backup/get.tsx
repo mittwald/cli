@@ -1,3 +1,4 @@
+import type { HeadlessHints } from "../../lib/headless/hints.js";
 import type { MittwaldAPIV2 } from "@mittwald/api-client";
 import { RenderBaseCommand } from "../../lib/basecommands/RenderBaseCommand.js";
 import { ReactNode } from "react";
@@ -11,6 +12,12 @@ import { usePromise } from "@mittwald/react-use-promise";
 type BackupProjectBackup = MittwaldAPIV2.Components.Schemas.BackupProjectBackup;
 
 export default class Get extends RenderBaseCommand<typeof Get> {
+  static headlessHints: HeadlessHints = {
+    readOnly: true,
+    destructive: false,
+    idempotent: true,
+    openWorld: false,
+  };
   static description = "Show details of a backup.";
   static args = { ...backupArgs };
   static flags = {

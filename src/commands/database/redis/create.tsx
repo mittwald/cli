@@ -1,3 +1,4 @@
+import type { HeadlessHints } from "../../../lib/headless/hints.js";
 import { ExecRenderBaseCommand } from "../../../lib/basecommands/ExecRenderBaseCommand.js";
 import { projectFlags } from "../../../lib/resources/project/flags.js";
 import { processFlags } from "../../../rendering/process/process_flags.js";
@@ -12,6 +13,12 @@ type Result = {
 };
 
 export class Create extends ExecRenderBaseCommand<typeof Create, Result> {
+  static headlessHints: HeadlessHints = {
+    readOnly: false,
+    destructive: false,
+    idempotent: false,
+    openWorld: false,
+  };
   static summary = "Create a new Redis database";
   static flags = {
     ...projectFlags,

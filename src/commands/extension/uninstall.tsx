@@ -1,3 +1,4 @@
+import type { HeadlessHints } from "../../lib/headless/hints.js";
 import React from "react";
 import { ExecRenderBaseCommand } from "../../lib/basecommands/ExecRenderBaseCommand.js";
 import { processFlags } from "../../rendering/process/process_flags.js";
@@ -9,6 +10,12 @@ export default class Uninstall extends ExecRenderBaseCommand<
   typeof Uninstall,
   void
 > {
+  static headlessHints: HeadlessHints = {
+    readOnly: false,
+    destructive: true,
+    idempotent: true,
+    openWorld: false,
+  };
   static description = "Remove an extension from an organization";
 
   static flags = {

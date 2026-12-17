@@ -1,3 +1,4 @@
+import type { HeadlessHints } from "../../../lib/headless/hints.js";
 import { Flags } from "@oclif/core";
 import { assertStatus } from "@mittwald/api-client-commons";
 import { projectFlags } from "../../../lib/resources/project/flags.js";
@@ -19,6 +20,12 @@ export default class Create extends ExecRenderBaseCommand<
   typeof Create,
   CreateResult
 > {
+  static headlessHints: HeadlessHints = {
+    readOnly: false,
+    destructive: false,
+    idempotent: false,
+    openWorld: false,
+  };
   static summary = "Create a new mail delivery box";
   static description = `\
     This command can be used to create a new mail delivery box in a project.

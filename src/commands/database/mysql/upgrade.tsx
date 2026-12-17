@@ -1,3 +1,4 @@
+import type { HeadlessHints } from "../../../lib/headless/hints.js";
 import { ExecRenderBaseCommand } from "../../../lib/basecommands/ExecRenderBaseCommand.js";
 import {
   mysqlArgs,
@@ -23,6 +24,12 @@ type Database = MittwaldAPIV2.Components.Schemas.DatabaseMySqlDatabase;
 type MySqlVersion = MittwaldAPIV2.Components.Schemas.DatabaseMySqlVersion;
 
 export class Upgrade extends ExecRenderBaseCommand<typeof Upgrade, void> {
+  static headlessHints: HeadlessHints = {
+    readOnly: false,
+    destructive: true,
+    idempotent: true,
+    openWorld: false,
+  };
   static summary = "Upgrade a MySQL database to a newer version";
   static description = `\
 MySQL does not support downgrades, so only versions newer than the one the database is currently running can be selected. If the target version is omitted, it will be prompted for interactively.

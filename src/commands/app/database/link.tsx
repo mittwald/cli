@@ -1,3 +1,4 @@
+import type { HeadlessHints } from "../../../lib/headless/hints.js";
 import { ExecRenderBaseCommand } from "../../../lib/basecommands/ExecRenderBaseCommand.js";
 import { Flags } from "@oclif/core";
 import { ReactNode } from "react";
@@ -13,6 +14,12 @@ import {
 import { resolveDatabaseId } from "../../../lib/resources/app/database/lookup.js";
 
 export default class Link extends ExecRenderBaseCommand<typeof Link, void> {
+  static headlessHints: HeadlessHints = {
+    readOnly: false,
+    destructive: true,
+    idempotent: true,
+    openWorld: false,
+  };
   static summary = "Link a database to an app installation.";
   static description =
     "Creates a linkage between an app installation and an existing database, so the app can use it for the given purpose.";

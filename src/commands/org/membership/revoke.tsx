@@ -1,3 +1,4 @@
+import type { HeadlessHints } from "../../../lib/headless/hints.js";
 import { ExecRenderBaseCommand } from "../../../lib/basecommands/ExecRenderBaseCommand.js";
 import { processFlags } from "../../../rendering/process/process_flags.js";
 import { ReactNode } from "react";
@@ -10,6 +11,12 @@ export class Revoke extends ExecRenderBaseCommand<
   typeof Revoke,
   { deleted: boolean }
 > {
+  static headlessHints: HeadlessHints = {
+    readOnly: false,
+    destructive: true,
+    idempotent: true,
+    openWorld: false,
+  };
   static description = "Revoke a user's membership to an organization";
   static flags = { ...processFlags };
   static args = {

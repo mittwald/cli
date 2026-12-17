@@ -1,3 +1,4 @@
+import type { HeadlessHints } from "../../lib/headless/hints.js";
 import type { MittwaldAPIV2 } from "@mittwald/api-client";
 import { Args } from "@oclif/core";
 import { RenderBaseCommand } from "../../lib/basecommands/RenderBaseCommand.js";
@@ -12,6 +13,12 @@ import { GetFormatter } from "../../rendering/formatter/GetFormatter.js";
 type CronjobCronjob = MittwaldAPIV2.Components.Schemas.CronjobCronjob;
 
 export class Get extends RenderBaseCommand<typeof Get> {
+  static headlessHints: HeadlessHints = {
+    readOnly: true,
+    destructive: false,
+    idempotent: true,
+    openWorld: false,
+  };
   static description = "Get details of a cron job";
 
   static flags = { ...RenderBaseCommand.buildFlags() };

@@ -1,3 +1,4 @@
+import type { HeadlessHints } from "../../../lib/headless/hints.js";
 import { ReactNode } from "react";
 import { Args } from "@oclif/core";
 import type { MittwaldAPIV2 } from "@mittwald/api-client";
@@ -24,6 +25,12 @@ export default class Verify extends ExecRenderBaseCommand<
   typeof Verify,
   Result
 > {
+  static headlessHints: HeadlessHints = {
+    readOnly: true,
+    destructive: false,
+    idempotent: true,
+    openWorld: false,
+  };
   static summary = "Verify the ownership of a virtual host's domain";
   static description =
     "Asks mStudio to check the TXT record that proves the ownership of the virtual host's domain. The virtual host gets its IP addresses once its domain is verified.";

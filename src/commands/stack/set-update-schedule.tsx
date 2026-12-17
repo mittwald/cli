@@ -1,3 +1,4 @@
+import type { HeadlessHints } from "../../lib/headless/hints.js";
 import { Args, Flags } from "@oclif/core";
 import { ExecRenderBaseCommand } from "../../lib/basecommands/ExecRenderBaseCommand.js";
 import assertSuccess from "../../lib/apiutil/assert_success.js";
@@ -13,6 +14,12 @@ export default class SetUpdateSchedule extends ExecRenderBaseCommand<
   typeof SetUpdateSchedule,
   Result
 > {
+  static headlessHints: HeadlessHints = {
+    readOnly: false,
+    destructive: true,
+    idempotent: true,
+    openWorld: false,
+  };
   static description = "Set the update schedule of a container stack";
 
   static args = {

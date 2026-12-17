@@ -1,3 +1,4 @@
+import type { HeadlessHints } from "../../lib/headless/hints.js";
 import { assertStatus } from "@mittwald/api-client-commons";
 import { formatRelativeDate } from "../../rendering/textformat/formatDate.js";
 import { marked } from "marked";
@@ -109,6 +110,12 @@ async function printConversationMessages(responseItems: ResponseItem[]) {
 }
 
 export default class Show extends ExtendedBaseCommand<typeof Show> {
+  static headlessHints: HeadlessHints = {
+    readOnly: true,
+    destructive: false,
+    idempotent: true,
+    openWorld: false,
+  };
   static description = "Show a conversation and message history";
   static args = { ...conversationArgs };
 

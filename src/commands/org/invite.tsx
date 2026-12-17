@@ -1,3 +1,4 @@
+import type { HeadlessHints } from "../../lib/headless/hints.js";
 import { ExecRenderBaseCommand } from "../../lib/basecommands/ExecRenderBaseCommand.js";
 import { orgFlags, withOrgId } from "../../lib/resources/org/flags.js";
 import { processFlags } from "../../rendering/process/process_flags.js";
@@ -33,6 +34,12 @@ export class Invite extends ExecRenderBaseCommand<
   typeof Invite,
   { inviteId: string }
 > {
+  static headlessHints: HeadlessHints = {
+    readOnly: false,
+    destructive: false,
+    idempotent: false,
+    openWorld: true,
+  };
   static description = "Invite a user to an organization.";
   static flags = { ...orgFlags, ...processFlags, ...inviteFlags };
 

@@ -1,3 +1,4 @@
+import type { HeadlessHints } from "../../lib/headless/hints.js";
 import { ExecRenderBaseCommand } from "../../lib/basecommands/ExecRenderBaseCommand.js";
 import { appInstallationArgs } from "../../lib/resources/app/flags.js";
 import { processFlags } from "../../rendering/process/process_flags.js";
@@ -11,6 +12,12 @@ type Result = {
 };
 
 export class Copy extends ExecRenderBaseCommand<typeof Copy, Result> {
+  static headlessHints: HeadlessHints = {
+    readOnly: false,
+    destructive: false,
+    idempotent: false,
+    openWorld: false,
+  };
   static description = "Copy an app within a project";
   static args = { ...appInstallationArgs };
   static flags = {

@@ -1,3 +1,4 @@
+import type { HeadlessHints } from "../../lib/headless/hints.js";
 import { ExecRenderBaseCommand } from "../../lib/basecommands/ExecRenderBaseCommand.js";
 import { processFlags } from "../../rendering/process/process_flags.js";
 import { ReactNode } from "react";
@@ -26,6 +27,12 @@ type ResolvedTarget = {
 };
 
 export class Create extends ExecRenderBaseCommand<typeof Create, Result> {
+  static headlessHints: HeadlessHints = {
+    readOnly: false,
+    destructive: false,
+    idempotent: false,
+    openWorld: false,
+  };
   static summary = "Create a new cron job";
   static description =
     "A cron job either belongs to an app installation (see --installation-id) and requests a URL or runs a script, " +

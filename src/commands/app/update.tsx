@@ -1,3 +1,4 @@
+import type { HeadlessHints } from "../../lib/headless/hints.js";
 import { ExecRenderBaseCommand } from "../../lib/basecommands/ExecRenderBaseCommand.js";
 import React from "react";
 import {
@@ -26,6 +27,12 @@ type UpdateBody = {
 };
 
 export class Update extends ExecRenderBaseCommand<typeof Update, void> {
+  static headlessHints: HeadlessHints = {
+    readOnly: false,
+    destructive: true,
+    idempotent: true,
+    openWorld: false,
+  };
   static summary =
     "Update properties of an app installation (use 'upgrade' to update the app version)";
   static args = { ...appInstallationArgs };

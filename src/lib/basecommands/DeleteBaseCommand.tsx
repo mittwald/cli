@@ -3,11 +3,18 @@ import { BaseCommand } from "./BaseCommand.js";
 import { ExecRenderBaseCommand } from "./ExecRenderBaseCommand.js";
 import { processFlags } from "../../rendering/process/process_flags.js";
 import { Success } from "../../rendering/react/components/Success.js";
+import type { HeadlessHints } from "../headless/hints.js";
 import React from "react";
 
 export abstract class DeleteBaseCommand<
   T extends typeof BaseCommand,
 > extends ExecRenderBaseCommand<T, void> {
+  static headlessHints: HeadlessHints = {
+    readOnly: false,
+    destructive: true,
+    idempotent: true,
+    openWorld: false,
+  };
   static resourceName = "object";
   static baseFlags = {
     ...ExecRenderBaseCommand.baseFlags,

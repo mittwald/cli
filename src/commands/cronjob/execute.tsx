@@ -1,3 +1,4 @@
+import type { HeadlessHints } from "../../lib/headless/hints.js";
 import { ExecRenderBaseCommand } from "../../lib/basecommands/ExecRenderBaseCommand.js";
 import { processFlags } from "../../rendering/process/process_flags.js";
 import { ReactNode } from "react";
@@ -11,6 +12,12 @@ type Result = {
 };
 
 export class Execute extends ExecRenderBaseCommand<typeof Execute, Result> {
+  static headlessHints: HeadlessHints = {
+    readOnly: false,
+    destructive: false,
+    idempotent: false,
+    openWorld: false,
+  };
   static summary = "Manually run a cron job";
   static flags = {
     ...processFlags,

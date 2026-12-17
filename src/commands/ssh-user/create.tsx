@@ -1,3 +1,4 @@
+import type { HeadlessHints } from "../../lib/headless/hints.js";
 import { ExecRenderBaseCommand } from "../../lib/basecommands/ExecRenderBaseCommand.js";
 import { processFlags } from "../../rendering/process/process_flags.js";
 import { ReactNode } from "react";
@@ -19,6 +20,12 @@ type SshUserCreationPayload = Parameters<
 >[0]["data"];
 
 export class Create extends ExecRenderBaseCommand<typeof Create, Result> {
+  static headlessHints: HeadlessHints = {
+    readOnly: false,
+    destructive: false,
+    idempotent: false,
+    openWorld: false,
+  };
   static summary = "Create a new SSH user";
   static flags = {
     ...projectFlags,

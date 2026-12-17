@@ -1,3 +1,4 @@
+import type { HeadlessHints } from "../../lib/headless/hints.js";
 import { Flags } from "@oclif/core";
 import { assertStatus } from "@mittwald/api-client-commons";
 import { serverFlags } from "../../lib/resources/server/flags.js";
@@ -14,6 +15,12 @@ export default class Create extends ExecRenderBaseCommand<
   typeof Create,
   { projectId: string }
 > {
+  static headlessHints: HeadlessHints = {
+    readOnly: false,
+    destructive: false,
+    idempotent: false,
+    openWorld: false,
+  };
   static description = "Create a new project";
 
   static flags = {

@@ -1,3 +1,4 @@
+import type { HeadlessHints } from "../../lib/headless/hints.js";
 import React from "react";
 import { ExecRenderBaseCommand } from "../../lib/basecommands/ExecRenderBaseCommand.js";
 import { processFlags } from "../../rendering/process/process_flags.js";
@@ -13,6 +14,12 @@ export default class Install extends ExecRenderBaseCommand<
   typeof Install,
   InstallResult
 > {
+  static headlessHints: HeadlessHints = {
+    readOnly: false,
+    destructive: false,
+    idempotent: false,
+    openWorld: false,
+  };
   static description = "Install an extension in a project or organization";
 
   static flags = {

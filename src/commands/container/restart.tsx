@@ -1,3 +1,4 @@
+import type { HeadlessHints } from "../../lib/headless/hints.js";
 import { ReactNode } from "react";
 import { Args } from "@oclif/core";
 import { ExecRenderBaseCommand } from "../../lib/basecommands/ExecRenderBaseCommand.js";
@@ -13,6 +14,12 @@ type Result = {
 };
 
 export class Restart extends ExecRenderBaseCommand<typeof Restart, Result> {
+  static headlessHints: HeadlessHints = {
+    readOnly: false,
+    destructive: true,
+    idempotent: true,
+    openWorld: false,
+  };
   static summary = "Restarts a container.";
   static flags = {
     ...processFlags,

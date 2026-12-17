@@ -1,3 +1,4 @@
+import type { HeadlessHints } from "../../../lib/headless/hints.js";
 import { ExecRenderBaseCommand } from "../../../lib/basecommands/ExecRenderBaseCommand.js";
 import { processFlags } from "../../../rendering/process/process_flags.js";
 import { projectFlags } from "../../../lib/resources/project/flags.js";
@@ -27,6 +28,12 @@ export default class Create extends ExecRenderBaseCommand<
   typeof Create,
   CreateResult
 > {
+  static headlessHints: HeadlessHints = {
+    readOnly: false,
+    destructive: false,
+    idempotent: false,
+    openWorld: false,
+  };
   static description = "Create a new ingress";
   static examples = [
     {

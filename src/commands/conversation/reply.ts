@@ -1,3 +1,4 @@
+import type { HeadlessHints } from "../../lib/headless/hints.js";
 import { BaseCommand } from "../../lib/basecommands/BaseCommand.js";
 import { assertStatus } from "@mittwald/api-client-commons";
 import {
@@ -12,6 +13,12 @@ import { ExtendedBaseCommand } from "../../lib/basecommands/ExtendedBaseCommand.
 import { ux } from "@oclif/core";
 
 export default class Reply extends ExtendedBaseCommand<typeof Reply> {
+  static headlessHints: HeadlessHints = {
+    readOnly: false,
+    destructive: false,
+    idempotent: false,
+    openWorld: true,
+  };
   static description = "Reply to a conversation";
   static args = { ...conversationArgs };
 

@@ -1,3 +1,4 @@
+import type { HeadlessHints } from "../../../lib/headless/hints.js";
 import type { MittwaldAPIV2 } from "@mittwald/api-client";
 import { Args } from "@oclif/core";
 import { RenderBaseCommand } from "../../../lib/basecommands/RenderBaseCommand.js";
@@ -125,6 +126,12 @@ const VirtualHostDetails: FC<{ ingress: IngressIngress }> = ({ ingress }) => {
 };
 
 export class Get extends RenderBaseCommand<typeof Get> {
+  static headlessHints: HeadlessHints = {
+    readOnly: true,
+    destructive: false,
+    idempotent: true,
+    openWorld: false,
+  };
   static description = "Get a virtual host.";
 
   static flags = { ...RenderBaseCommand.buildFlags() };

@@ -1,3 +1,4 @@
+import type { HeadlessHints } from "../../lib/headless/hints.js";
 import { ExecRenderBaseCommand } from "../../lib/basecommands/ExecRenderBaseCommand.js";
 import {
   appInstallationArgs,
@@ -39,6 +40,12 @@ type AppUpgradePayload = Parameters<
 import { validate as validateUuid } from "uuid";
 
 export class UpgradeApp extends ExecRenderBaseCommand<typeof UpgradeApp, void> {
+  static headlessHints: HeadlessHints = {
+    readOnly: false,
+    destructive: true,
+    idempotent: true,
+    openWorld: false,
+  };
   static description = "Upgrade app installation to target version";
   static args = {
     ...appInstallationArgs,

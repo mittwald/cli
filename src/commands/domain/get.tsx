@@ -1,3 +1,4 @@
+import type { HeadlessHints } from "../../lib/headless/hints.js";
 import type { MittwaldAPIV2 } from "@mittwald/api-client";
 import { RenderBaseCommand } from "../../lib/basecommands/RenderBaseCommand.js";
 import React from "react";
@@ -10,6 +11,12 @@ import { DomainDetails } from "../../rendering/react/components/Domain/DomainDet
 type DomainDomain = MittwaldAPIV2.Components.Schemas.DomainDomain;
 
 export class Get extends RenderBaseCommand<typeof Get> {
+  static headlessHints: HeadlessHints = {
+    readOnly: true,
+    destructive: false,
+    idempotent: true,
+    openWorld: false,
+  };
   static description = "gets a specific domain";
 
   static flags = {

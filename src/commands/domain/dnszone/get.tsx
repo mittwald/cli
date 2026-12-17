@@ -1,3 +1,4 @@
+import type { HeadlessHints } from "../../../lib/headless/hints.js";
 import type { MittwaldAPIV2 } from "@mittwald/api-client";
 import { RenderBaseCommand } from "../../../lib/basecommands/RenderBaseCommand.js";
 import {
@@ -13,6 +14,12 @@ import { RenderJson } from "../../../rendering/react/json/RenderJson.js";
 type DnsZone = MittwaldAPIV2.Components.Schemas.DnsZone;
 
 export class Get extends RenderBaseCommand<typeof Get> {
+  static headlessHints: HeadlessHints = {
+    readOnly: true,
+    destructive: false,
+    idempotent: true,
+    openWorld: false,
+  };
   static description = "gets a specific zone";
 
   static flags = {

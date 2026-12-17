@@ -1,3 +1,4 @@
+import type { HeadlessHints } from "../../lib/headless/hints.js";
 import { ExecRenderBaseCommand } from "../../lib/basecommands/ExecRenderBaseCommand.js";
 import { processFlags } from "../../rendering/process/process_flags.js";
 import { ReactNode } from "react";
@@ -13,6 +14,12 @@ type Result = {
 };
 
 export class Delete extends ExecRenderBaseCommand<typeof Delete, Result> {
+  static headlessHints: HeadlessHints = {
+    readOnly: false,
+    destructive: true,
+    idempotent: true,
+    openWorld: false,
+  };
   static summary = "Remove one or more volumes";
   static description =
     "Removes named volumes from a container stack. Be careful as this will permanently delete the volume data.";

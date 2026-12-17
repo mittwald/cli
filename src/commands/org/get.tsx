@@ -1,3 +1,4 @@
+import type { HeadlessHints } from "../../lib/headless/hints.js";
 import type { MittwaldAPIV2 } from "@mittwald/api-client";
 import { orgArgs, withOrgId } from "../../lib/resources/org/flags.js";
 import { RenderBaseCommand } from "../../lib/basecommands/RenderBaseCommand.js";
@@ -64,6 +65,12 @@ const GetOrganization: FC<{ response: CustomerCustomer }> = ({ response }) => {
 };
 
 export class Get extends RenderBaseCommand<typeof Get> {
+  static headlessHints: HeadlessHints = {
+    readOnly: true,
+    destructive: false,
+    idempotent: true,
+    openWorld: false,
+  };
   static description = "Get an organization profile.";
 
   static flags = {

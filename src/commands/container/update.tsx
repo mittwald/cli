@@ -1,3 +1,4 @@
+import type { HeadlessHints } from "../../lib/headless/hints.js";
 import { ReactNode } from "react";
 import { Args, Flags } from "@oclif/core";
 import { ExecRenderBaseCommand } from "../../lib/basecommands/ExecRenderBaseCommand.js";
@@ -32,6 +33,12 @@ type Result = {
 };
 
 export class Update extends ExecRenderBaseCommand<typeof Update, Result> {
+  static headlessHints: HeadlessHints = {
+    readOnly: false,
+    destructive: true,
+    idempotent: true,
+    openWorld: false,
+  };
   static summary = "Updates an existing container.";
   static description =
     "Updates attributes of an existing container such as image, environment variables, etc.";

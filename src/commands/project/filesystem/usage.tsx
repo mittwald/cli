@@ -1,3 +1,4 @@
+import type { HeadlessHints } from "../../../lib/headless/hints.js";
 import type { MittwaldAPIV2 } from "@mittwald/api-client";
 import { usePromise } from "@mittwald/react-use-promise";
 import { projectArgs } from "../../../lib/resources/project/flags.js";
@@ -22,6 +23,12 @@ type ProjectFilesystemUsagesDisk =
   MittwaldAPIV2.Components.Schemas.ProjectFilesystemUsagesDisk;
 
 export class Usage extends RenderBaseCommand<typeof Usage> {
+  static headlessHints: HeadlessHints = {
+    readOnly: true,
+    destructive: false,
+    idempotent: true,
+    openWorld: false,
+  };
   static description = "Get a project directory filesystem usage.";
 
   static flags = {

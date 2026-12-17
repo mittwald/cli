@@ -1,3 +1,4 @@
+import type { HeadlessHints } from "../../lib/headless/hints.js";
 import type { MittwaldAPIV2 } from "@mittwald/api-client";
 import { usePromise } from "@mittwald/react-use-promise";
 import { RenderBaseCommand } from "../../lib/basecommands/RenderBaseCommand.js";
@@ -13,6 +14,12 @@ import {
 type AppAppInstallation = MittwaldAPIV2.Components.Schemas.AppAppInstallation;
 
 export default class Get extends RenderBaseCommand<typeof Get> {
+  static headlessHints: HeadlessHints = {
+    readOnly: true,
+    destructive: false,
+    idempotent: true,
+    openWorld: false,
+  };
   static description = "Get details about an app installation";
   static flags = { ...RenderBaseCommand.buildFlags() };
   static args = { ...appInstallationArgs };

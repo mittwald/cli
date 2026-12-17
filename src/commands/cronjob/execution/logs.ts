@@ -1,3 +1,4 @@
+import type { HeadlessHints } from "../../../lib/headless/hints.js";
 import { MittwaldAPIV2 } from "@mittwald/api-client";
 import { GetBaseCommand } from "../../../lib/basecommands/GetBaseCommand.js";
 import { Args, Flags } from "@oclif/core";
@@ -11,6 +12,12 @@ export type PathParams =
   MittwaldAPIV2.Paths.V2CronjobsCronjobIdExecutionsExecutionId.Get.Parameters.Path;
 
 export class Logs extends BaseCommand {
+  static headlessHints: HeadlessHints = {
+    readOnly: true,
+    destructive: false,
+    idempotent: true,
+    openWorld: false,
+  };
   static summary = "Get the log output of a cronjob execution.";
   static description =
     "This command prints the log output of a cronjob execution. " +

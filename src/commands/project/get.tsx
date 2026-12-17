@@ -1,3 +1,4 @@
+import type { HeadlessHints } from "../../lib/headless/hints.js";
 import type { MittwaldAPIV2 } from "@mittwald/api-client";
 import { projectArgs } from "../../lib/resources/project/flags.js";
 import { FC, ReactNode } from "react";
@@ -168,6 +169,12 @@ const GetProject: FC<{ response: ProjectProject }> = ({ response }) => {
 };
 
 export class Get extends RenderBaseCommand<typeof Get> {
+  static headlessHints: HeadlessHints = {
+    readOnly: true,
+    destructive: false,
+    idempotent: true,
+    openWorld: false,
+  };
   static description = "Get details of a project";
 
   static flags = { ...RenderBaseCommand.buildFlags() };

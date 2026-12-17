@@ -1,3 +1,4 @@
+import type { HeadlessHints } from "../../lib/headless/hints.js";
 import { BaseCommand } from "../../lib/basecommands/BaseCommand.js";
 import { GetBaseCommand } from "../../lib/basecommands/GetBaseCommand.js";
 import { Args, Flags } from "@oclif/core";
@@ -10,6 +11,12 @@ import { assertStatus } from "@mittwald/api-client-commons";
 import { withHeadless } from "../../lib/headless/flags.js";
 
 export class Logs extends BaseCommand {
+  static headlessHints: HeadlessHints = {
+    readOnly: true,
+    destructive: false,
+    idempotent: true,
+    openWorld: false,
+  };
   static summary = "Display logs of a specific container.";
   static description =
     "This command prints the log output of a specific container. " +

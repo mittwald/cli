@@ -1,3 +1,4 @@
+import type { HeadlessHints } from "../../../lib/headless/hints.js";
 import { ExecRenderBaseCommand } from "../../../lib/basecommands/ExecRenderBaseCommand.js";
 import React from "react";
 import {
@@ -22,6 +23,12 @@ export default class InstallNextcloud extends ExecRenderBaseCommand<
   typeof InstallNextcloud,
   AppInstallationResult
 > {
+  static headlessHints: HeadlessHints = {
+    readOnly: false,
+    destructive: false,
+    idempotent: false,
+    openWorld: false,
+  };
   static description = installer.description;
   static flags = installer.flags;
 

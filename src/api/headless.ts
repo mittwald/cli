@@ -6,6 +6,7 @@ export {
   type HeadlessArg,
   type HeadlessCommand,
   type HeadlessFlag,
+  type HeadlessHints,
   type HeadlessInvokeOptions,
   type HeadlessOperation,
 } from "../lib/headless/headless.js";

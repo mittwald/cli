@@ -1,3 +1,4 @@
+import type { HeadlessHints } from "../../../lib/headless/hints.js";
 import { ExecRenderBaseCommand } from "../../../lib/basecommands/ExecRenderBaseCommand.js";
 import React from "react";
 import { AppInstallationResult } from "../../../lib/resources/app/Installer.js";
@@ -7,6 +8,12 @@ export default class InstallTYPO3 extends ExecRenderBaseCommand<
   typeof InstallTYPO3,
   AppInstallationResult
 > {
+  static headlessHints: HeadlessHints = {
+    readOnly: false,
+    destructive: false,
+    idempotent: false,
+    openWorld: false,
+  };
   static description = typo3Installer.description;
   static flags = typo3Installer.flags;
 
