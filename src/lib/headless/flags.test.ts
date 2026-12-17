@@ -143,7 +143,7 @@ describe("headless flag markers", () => {
     expect(projectCreate?.flags).not.toHaveProperty("token");
     expect(projectCreate?.flags).not.toHaveProperty("update-context");
     expect(conversation?.flags.message.required).toBe(true);
-    expect(conversation?.flags.message.description).toEqual(expect.any(String));
+    expect(conversation?.flags.message.description).toMatch(/message to send/);
     expect(conversation?.flags.message.description).not.toMatch(
       /--message-from|editor/,
     );
