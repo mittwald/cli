@@ -27,21 +27,6 @@ const projectId = "7f2e4a8c-3c2e-4e66-9a8d-2a1f5e6b7c8d";
 const stackId = "c1d2e3f4-5678-4abc-9def-0123456789ab";
 const serviceId = "9b4e6c0f-5e4a-4a88-bc0f-4c3b7d8e9f0a";
 
-let logsConnectTarget: string | undefined;
-
-function setLogsConnectTarget(target: string | undefined): void {
-  logsConnectTarget = target;
-}
-
-jest.unstable_mockModule("node:http2", () => ({
-  ...http2,
-  connect: (origin: string | URL, ...args: unknown[]) =>
-    (http2.connect as (...connectArgs: unknown[]) => unknown)(
-      logsConnectTarget ?? origin,
-      ...args,
-    ),
-}));
-
 async function startLogsServer(
   handler: (
     stream: http2.ServerHttp2Stream,
@@ -161,13 +146,29 @@ function cliArgs(extraArgs: string[] = []): string[] {
   ];
 }
 
+async function settleWithFakeTimers<T>(promise: Promise<T>): Promise<T> {
+  let settled = false;
+  promise.then(
+    () => {
+      settled = true;
+    },
+    () => {
+      settled = true;
+    },
+  );
+  for (let i = 0; i < 100 && !settled; i++) {
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    await jest.runOnlyPendingTimersAsync();
+  }
+  return promise;
+}
+
 describe("container:logs", () => {
   const originalAdapter = axios.defaults.adapter;
   let originalToken: string | undefined;
   let originalBaseUrl: string | undefined;
 
   beforeAll(async () => {
-    // Dynamic import so the http2 mock is registered before the command module loads.
     await import("./logs.js");
     nock.restore();
     await runCli(["--version"]);
@@ -195,7 +196,6 @@ describe("container:logs", () => {
     } else {
       process.env.MITTWALD_API_BASE_URL = originalBaseUrl;
     }
-    setLogsConnectTarget(undefined);
   });
 
   it("sends the token from --token even when MITTWALD_API_TOKEN is set", async () => {
@@ -207,7 +207,6 @@ describe("container:logs", () => {
       stream.respond({ ":status": 200 });
       stream.end('{"level":"info","message":"started"}');
     });
-    setLogsConnectTarget(server.baseURL);
     process.env.MITTWALD_API_BASE_URL = server.baseURL;
     process.env.MITTWALD_API_TOKEN = "placeholder-env";
     try {
@@ -233,7 +232,6 @@ describe("container:logs", () => {
       stream.respond({ ":status": 200 });
       stream.end("env token logs");
     });
-    setLogsConnectTarget(server.baseURL);
     process.env.MITTWALD_API_BASE_URL = server.baseURL;
     process.env.MITTWALD_API_TOKEN = "placeholder-env";
     try {
@@ -252,7 +250,6 @@ describe("container:logs", () => {
       stream.respond({ ":status": 404 });
       stream.end('{"message":"placeholder not found"}');
     });
-    setLogsConnectTarget(server.baseURL);
     process.env.MITTWALD_API_BASE_URL = server.baseURL;
     process.env.MITTWALD_API_TOKEN = "placeholder-env";
     try {
@@ -268,11 +265,8 @@ describe("container:logs", () => {
   it("prints the received data when the server resets the stream", async () => {
     const server = await startLogsServer((stream) => {
       stream.respond({ ":status": 200 });
-      stream.write("partial logs", () => {
-        stream.close(http2.constants.NGHTTP2_INTERNAL_ERROR);
-      });
+      stream.write("partial logs", () => stream.destroy(new Error("reset")));
     });
-    setLogsConnectTarget(server.baseURL);
     process.env.MITTWALD_API_BASE_URL = server.baseURL;
     process.env.MITTWALD_API_TOKEN = "placeholder-env";
     try {
@@ -289,7 +283,6 @@ describe("container:logs", () => {
     const server = await startLogsServer((stream) => {
       stream.close(http2.constants.NGHTTP2_INTERNAL_ERROR);
     });
-    setLogsConnectTarget(server.baseURL);
     process.env.MITTWALD_API_BASE_URL = server.baseURL;
     process.env.MITTWALD_API_TOKEN = "placeholder-env";
     try {
@@ -301,6 +294,47 @@ describe("container:logs", () => {
       await server.close();
     }
   });
+
+  it("fails when the stream closes without a response", async () => {
+    const server = await startLogsServer((stream) => {
+      stream.close(http2.constants.NGHTTP2_NO_ERROR);
+    });
+    process.env.MITTWALD_API_BASE_URL = server.baseURL;
+    process.env.MITTWALD_API_TOKEN = "placeholder-env";
+    jest.useFakeTimers({ doNotFake: ["setImmediate"] });
+    try {
+      const { stdout, error } = await settleWithFakeTimers(runCli(cliArgs()));
+
+      expect(error).toBeDefined();
+      expect((error as Error).message).toBe(
+        "Stream closed before the response headers were received",
+      );
+      expect(stdout).toBe("");
+    } finally {
+      jest.useRealTimers();
+      await server.close();
+    }
+  }, 30000);
+
+  it("fails when the logs endpoint cannot be reached", async () => {
+    const probe = http2.createServer();
+    await new Promise<void>((resolve) => probe.listen(0, "127.0.0.1", resolve));
+    const port = (probe.address() as AddressInfo).port;
+    await new Promise<void>((resolve, reject) =>
+      probe.close((err) => (err ? reject(err) : resolve())),
+    );
+    process.env.MITTWALD_API_BASE_URL = `http://127.0.0.1:${port}/`;
+    process.env.MITTWALD_API_TOKEN = "placeholder-env";
+    jest.useFakeTimers({ doNotFake: ["setImmediate"] });
+    try {
+      const { stdout, error } = await settleWithFakeTimers(runCli(cliArgs()));
+
+      expect(error).toBeDefined();
+      expect(stdout).toBe("");
+    } finally {
+      jest.useRealTimers();
+    }
+  }, 30000);
 
   it("retries a 500 response and prints the logs of the following 200", async () => {
     let requests = 0;
@@ -314,7 +348,6 @@ describe("container:logs", () => {
       stream.respond({ ":status": 200 });
       stream.end("recovered logs");
     });
-    setLogsConnectTarget(server.baseURL);
     process.env.MITTWALD_API_BASE_URL = server.baseURL;
     process.env.MITTWALD_API_TOKEN = "placeholder-env";
     try {
