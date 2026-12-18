@@ -149,6 +149,7 @@ export class UpgradeApp extends ExecRenderBaseCommand<typeof UpgradeApp, void> {
         },
         appInstallationId,
       });
+    assertStatus(missingDependencies, 200);
 
     if (missingDependencies.data.missingSystemSoftwareDependencies) {
       appUpgradePayload.systemSoftware = {};

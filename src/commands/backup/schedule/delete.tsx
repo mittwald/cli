@@ -1,5 +1,6 @@
 import { DeleteBaseCommand } from "../../../lib/basecommands/DeleteBaseCommand.js";
 import assertSuccess from "../../../lib/apiutil/assert_success.js";
+import { assertStatus } from "@mittwald/api-client";
 import { Args } from "@oclif/core";
 import {
   makeProcessRenderer,
@@ -27,6 +28,7 @@ export class Delete extends DeleteBaseCommand<typeof Delete> {
       await this.apiClient.backup.getProjectBackupSchedule({
         projectBackupScheduleId,
       });
+    assertStatus(currentBackupSchedule, 200);
 
     if (currentBackupSchedule.data.isSystemBackup) {
       await process.error(

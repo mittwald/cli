@@ -7,7 +7,7 @@ import {
 } from "../../../../rendering/process/process_flags.js";
 import { Success } from "../../../../rendering/react/components/Success.js";
 import assertSuccess from "../../../../lib/apiutil/assert_success.js";
-import type { MittwaldAPIV2Client } from "@mittwald/api-client";
+import { assertStatus, type MittwaldAPIV2Client } from "@mittwald/api-client";
 import { mysqlUserFlagDefinitions } from "../../../../lib/resources/database/mysql/user/flags.js";
 type UpdateResult = void;
 type MyQSLUserUpdateData = NonNullable<
@@ -63,7 +63,7 @@ export default class Update extends ExecRenderBaseCommand<
     const currentMysqlUserData = await this.apiClient.database.getMysqlUser({
       mysqlUserId,
     });
-    assertSuccess(currentMysqlUserData);
+    assertStatus(currentMysqlUserData, 200);
 
     let currentAccessLevel: "full" | "readonly";
     if (currentMysqlUserData.data.accessLevel == "full") {

@@ -18,7 +18,9 @@ type StatusUpdate = MittwaldAPIV2.Components.Schemas.ConversationStatusUpdate;
 type ServiceRequest =
   MittwaldAPIV2.Components.Schemas.ConversationServiceRequest;
 
-type ResponseItem = Message | StatusUpdate | ServiceRequest;
+type ArchivedMail = MittwaldAPIV2.Components.Schemas.ConversationArchivedMail;
+
+type ResponseItem = Message | StatusUpdate | ServiceRequest | ArchivedMail;
 
 function printStatusChange(text: string, date: string) {
   console.log(chalk.gray(`${text}, ${formatRelativeDate(date)}`));
@@ -47,6 +49,23 @@ function isStatusUpdate(msg: ResponseItem): msg is StatusUpdate {
   return msg.type === "STATUS_UPDATE";
 }
 
+function isArchivedMail(msg: ResponseItem): msg is ArchivedMail {
+  return msg.type === "ARCHIVED_MAIL";
+}
+
+async function printArchivedMail(mail: ArchivedMail) {
+  const { subject, sentAt } = mail.archivedMail;
+  console.log(
+    chalk.whiteBright.underline(
+      `Archived mail "${subject}", ${formatRelativeDate(sentAt ?? mail.createdAt)}`,
+    ),
+  );
+
+  const rendered = (await marked(mail.messageContent)).trim();
+  console.log(rendered);
+  console.log();
+}
+
 function printStatusUpdate(responseItem: StatusUpdate) {
   switch (responseItem.messageContent) {
     case "CONVERSATION_CREATED":
@@ -73,6 +92,10 @@ async function printResponseItem(responseItem: ResponseItem) {
 
   if (isStatusUpdate(responseItem)) {
     printStatusUpdate(responseItem);
+  }
+
+  if (isArchivedMail(responseItem)) {
+    await printArchivedMail(responseItem);
   }
 }
 
