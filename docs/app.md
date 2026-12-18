@@ -1906,7 +1906,8 @@ FLAG DESCRIPTIONS
   -f, --force  do not ask for confirmation
 
     Confirmation is required when an existing virtual host for the domain already points to another target, which will
-    be replaced.
+    be replaced. In quiet mode or when the output is not a terminal, the command cannot ask, and fails in this case
+    unless --force is given.
 
   -q, --quiet  suppress process output and only display a machine-readable summary
 
@@ -2058,6 +2059,11 @@ EXAMPLES
     $ mw app staging promote a-def456 --uninstall-source
 
 FLAG DESCRIPTIONS
+  -f, --force  do not ask for confirmation
+
+    In quiet mode or when the output is not a terminal, the command cannot ask for confirmation, and fails unless
+    --force is given.
+
   -q, --quiet  suppress process output and only display a machine-readable summary
 
     This flag controls if you want to see the process output or only a summary. When using mw non-interactively (e.g. in
