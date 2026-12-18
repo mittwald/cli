@@ -164,6 +164,9 @@
       "backup": {
         "description": "Manage backups of your projects",
         "subtopics": {
+          "database-dump": {
+            "description": "Inspect the database dumps in a backup"
+          },
           "schedule": {
             "description": "Manage backup schedules of your projects"
           }
