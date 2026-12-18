@@ -59,7 +59,7 @@ This command also activates automatic updates again after they were stopped beca
         "Activates automatic updates for every app installation in the project that supports them and does not have them activated yet. The affected app installations and pending updates are listed before a single confirmation; if at least one update is pending, a single project backup is created before the first activation.",
       exclusive: ["wait"],
     }),
-    ...autoUpdateActivationFlags(),
+    ...autoUpdateActivationFlags,
     ...waitFlags,
   };
 

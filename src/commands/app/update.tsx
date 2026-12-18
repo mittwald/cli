@@ -77,9 +77,14 @@ export class Update extends ExecRenderBaseCommand<typeof Update, void> {
       allowNo: true,
       required: false,
     }),
-    ...autoUpdateActivationFlags(
-      "Only takes effect together with --auto-updates.",
-    ),
+    force: {
+      ...autoUpdateActivationFlags.force,
+      description: `${autoUpdateActivationFlags.force.description} Only takes effect together with --auto-updates.`,
+    } as typeof autoUpdateActivationFlags.force,
+    "create-backup": {
+      ...autoUpdateActivationFlags["create-backup"],
+      description: `${autoUpdateActivationFlags["create-backup"].description} Only takes effect together with --auto-updates.`,
+    } as (typeof autoUpdateActivationFlags)["create-backup"],
   };
 
   protected async exec(): Promise<void> {

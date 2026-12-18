@@ -98,6 +98,15 @@ describe("selectPendingAutoUpdate", () => {
     expect(names(loose, "^5.0.0")).toBe("5.2");
   });
 
+  it("breaks ties of coerced versions by the internal version", () => {
+    const revisions = [
+      appVersion("r1", "2024.1.0.1", { internalVersion: "2024.1.1" }),
+      appVersion("r2", "2024.1.0.2", { internalVersion: "2024.1.2" }),
+    ];
+    expect(names(revisions, "~2024.1.0")).toBe("2024.1.0.2");
+    expect(names([...revisions].reverse(), "~2024.1.0")).toBe("2024.1.0.2");
+  });
+
   it("does not depend on the order of the candidates", () => {
     expect(names([...candidates].reverse(), "~6.2.0")).toBe("6.2.3");
   });

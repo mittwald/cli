@@ -93,13 +93,46 @@ export function selectPendingAutoUpdate(
       continue;
     }
 
-    if (!selectedVersion || semver.gt(version, selectedVersion)) {
+    if (
+      !selected ||
+      !selectedVersion ||
+      compareCandidates(
+        { version, internalVersion: candidate.internalVersion },
+        {
+          version: selectedVersion,
+          internalVersion: selected.internalVersion,
+        },
+      ) > 0
+    ) {
       selected = candidate;
       selectedVersion = version;
     }
   }
 
   return selected;
+}
+
+/**
+ * Compares two update candidates by their (coerced) external version. Since
+ * coercion drops a fourth version component (both "2024.1.0.1" and "2024.1.0.2"
+ * become "2024.1.0"), ties are broken by the internal version.
+ */
+function compareCandidates(
+  a: { version: string; internalVersion: string },
+  b: { version: string; internalVersion: string },
+): number {
+  const byVersion = semver.compare(a.version, b.version);
+  if (byVersion !== 0) {
+    return byVersion;
+  }
+
+  const aInternal = toSemVer(a.internalVersion);
+  const bInternal = toSemVer(b.internalVersion);
+  if (!aInternal || !bInternal) {
+    return 0;
+  }
+
+  return semver.compare(aInternal, bInternal);
 }
 
 /**
