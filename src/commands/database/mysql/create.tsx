@@ -1,5 +1,10 @@
 import { ExecRenderBaseCommand } from "../../../lib/basecommands/ExecRenderBaseCommand.js";
 import { projectFlags } from "../../../lib/resources/project/flags.js";
+import { mysqlDefaultUserFlags } from "../../../lib/resources/database/mysql/flags.js";
+import {
+  getMySQLDatabase,
+  getMySQLUser,
+} from "../../../lib/resources/database/mysql/database.js";
 import {
   makeProcessRenderer,
   processFlags,
@@ -48,14 +53,7 @@ export class Create extends ExecRenderBaseCommand<typeof Create, Result> {
       summary: "the character set to use",
       default: "utf8mb4",
     }),
-    "user-password": Flags.string({
-      summary: "the password to use for the default user",
-      env: "MYSQL_PWD",
-    }),
-    "user-external": Flags.boolean({
-      summary: "enable external access for default user",
-      default: false,
-    }),
+    ...mysqlDefaultUserFlags,
     "user-access-level": Flags.custom<"full">({
       summary: "the access level preset for the default user",
       deprecated: true,
@@ -97,21 +95,13 @@ export class Create extends ExecRenderBaseCommand<typeof Create, Result> {
       },
     );
 
-    const database = await p.runStep("fetching database", async () => {
-      const response = await this.apiClient.database.getMysqlDatabase({
-        mysqlDatabaseId: db.id,
-      });
-      assertStatus(response, 200);
-      return response.data;
-    });
+    const database = await p.runStep("fetching database", () =>
+      getMySQLDatabase(this.apiClient, db.id),
+    );
 
-    const user = await p.runStep("fetching user", async () => {
-      const response = await this.apiClient.database.getMysqlUser({
-        mysqlUserId: db.userId,
-      });
-      assertStatus(response, 200);
-      return response.data;
-    });
+    const user = await p.runStep("fetching user", () =>
+      getMySQLUser(this.apiClient, db.userId),
+    );
 
     await p.complete(<DatabaseCreateSuccess database={database} user={user} />);
 
