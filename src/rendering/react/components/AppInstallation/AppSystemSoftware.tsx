@@ -36,10 +36,7 @@ export const AppSystemSoftware: FC<{ appInstallation: AppAppInstallation }> = ({
     );
 
     rows[systemSoftware.name] = (
-      <Text>
-        <Value>{systemSoftwareVersion.externalVersion}</Value> (update policy:{" "}
-        <Value>{systemSoftwareDef.updatePolicy}</Value>)
-      </Text>
+      <Value>{systemSoftwareVersion.externalVersion}</Value>
     );
   }
 

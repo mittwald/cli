@@ -9,12 +9,15 @@ import {
   processFlags,
 } from "../../rendering/process/process_flags.js";
 import { MittwaldAPIV2 } from "@mittwald/api-client";
+import { assertStatus } from "@mittwald/api-client-commons";
 import { Success } from "../../rendering/react/components/Success.js";
-import { Flags } from "@oclif/core";
+import { Flags, ux } from "@oclif/core";
 import { CommandFlags } from "../../lib/basecommands/CommandFlags.js";
+import { autoUpdateActivationFlags } from "../../lib/resources/app/autoUpdateFlags.js";
+import { prepareAutoUpdateActivation } from "../../lib/resources/app/autoUpdates.js";
+import { getAppInstallationFromUuid } from "../../lib/resources/app/uuid.js";
 
 type AppSavedUserInput = MittwaldAPIV2.Components.Schemas.AppSavedUserInput;
-type AppAppUpdatePolicy = MittwaldAPIV2.Components.Schemas.AppAppUpdatePolicy;
 
 /**
  * This is a carefully selected subset of the "patchAppinstallation" request
@@ -22,9 +25,9 @@ type AppAppUpdatePolicy = MittwaldAPIV2.Components.Schemas.AppAppUpdatePolicy;
  * client.
  */
 type UpdateBody = {
+  autoUpdatesActivated?: boolean;
   customDocumentRoot?: string;
   description?: string;
-  updatePolicy?: AppAppUpdatePolicy;
   userInputs?: AppSavedUserInput[];
 };
 
@@ -32,6 +35,17 @@ export class Update extends ExecRenderBaseCommand<typeof Update, void> {
   static summary =
     "Update properties of an app installation (use 'upgrade' to update the app version)";
   static args = { ...appInstallationArgs };
+  static examples = [
+    {
+      description: "Activate automatic updates without confirmation",
+      command:
+        "<%= config.bin %> <%= command.id %> a-XXXXXX --auto-updates --force",
+    },
+    {
+      description: "Deactivate automatic updates",
+      command: "<%= config.bin %> <%= command.id %> a-XXXXXX --no-auto-updates",
+    },
+  ];
   static flags = {
     ...processFlags,
     description: Flags.string({
@@ -56,6 +70,16 @@ export class Update extends ExecRenderBaseCommand<typeof Update, void> {
       required: false,
       default: undefined,
     }),
+    "auto-updates": Flags.boolean({
+      summary: "activate or deactivate automatic updates",
+      description:
+        'Activates (--auto-updates) or deactivates (--no-auto-updates) automatic updates of the app installation. If omitted, the setting will not be changed. When an update within the update range is pending, activating automatic updates installs it right away; see "<%= config.bin %> app auto-update enable" for details.',
+      allowNo: true,
+      required: false,
+    }),
+    ...autoUpdateActivationFlags(
+      "Only takes effect together with --auto-updates.",
+    ),
   };
 
   protected async exec(): Promise<void> {
@@ -78,13 +102,36 @@ export class Update extends ExecRenderBaseCommand<typeof Update, void> {
       return;
     }
 
+    if (updateBody.autoUpdatesActivated) {
+      const appInstallation = await getAppInstallationFromUuid(
+        this.apiClient,
+        appInstallationId,
+      );
+      const pending = await prepareAutoUpdateActivation(
+        this.apiClient,
+        p,
+        appInstallation,
+        {
+          force: this.flags.force,
+          createBackup: this.flags["create-backup"],
+        },
+      );
+
+      if (!pending) {
+        p.addInfo("app installation will not be updated");
+        await p.complete(<></>);
+        ux.exit(1);
+      }
+    }
+
     this.debug("updating app installation: %O", updateBody);
 
     await p.runStep("updating app", async () => {
-      await this.apiClient.app.patchAppinstallation({
+      const response = await this.apiClient.app.patchAppinstallation({
         appInstallationId,
         data: updateBody,
       });
+      assertStatus(response, 204);
     });
 
     await p.complete(<Success>App installation successfully updated</Success>);
@@ -120,6 +167,13 @@ function buildUpdateBodyFromFlags(
   if (flags.description !== undefined) {
     info.push(`setting description to ${flags.description}`);
     updateBody.description = flags.description;
+  }
+
+  if (flags["auto-updates"] !== undefined) {
+    info.push(
+      `${flags["auto-updates"] ? "activating" : "deactivating"} automatic updates`,
+    );
+    updateBody.autoUpdatesActivated = flags["auto-updates"];
   }
 
   return [updateBody, info];

@@ -35,17 +35,22 @@ export default class Update extends ExecRenderBaseCommand<typeof Update, void> {
       required: true,
     }),
     "update-policy": Flags.string({
-      summary: "set the update policy for the configured dependencies",
-      default: "patchLevel",
+      summary:
+        "(deprecated) set the update policy for the configured dependencies",
+      description:
+        'The update policy is deprecated and has no effect. Use the "<%= config.bin %> app auto-update" commands to manage automatic updates of an app.',
       options: ["none", "inheritedFromApp", "patchLevel", "all"],
+      deprecated: {
+        message:
+          'The update policy has no effect. Use "mw app auto-update" to manage automatic updates of an app.',
+      },
     }),
   };
 
   protected async exec(): Promise<void> {
     const appInstallationId = await this.withAppInstallationId(Update);
-    const updatePolicy = this.flags[
-      "update-policy"
-    ] as AppSystemSoftwareUpdatePolicy;
+    const updatePolicy = (this.flags["update-policy"] ??
+      "patchLevel") as AppSystemSoftwareUpdatePolicy;
     const process = makeProcessRenderer(
       this.flags,
       "Updating app dependencies",

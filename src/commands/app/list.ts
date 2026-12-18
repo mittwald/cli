@@ -10,6 +10,8 @@ import { ListColumns } from "../../rendering/formatter/ListFormatter.js";
 import { getAppVersionFromUuid } from "../../lib/resources/app/uuid.js";
 import { isCustomAppInstallation } from "../../lib/resources/app/custom_installation.js";
 import chalk from "chalk";
+import { Flags } from "@oclif/core";
+import { autoUpdateState } from "../../lib/resources/app/autoUpdates.js";
 
 type ResponseItem = Simplify<
   MittwaldAPIV2.Paths.V2ProjectsProjectIdAppInstallations.Get.Responses.$200.Content.ApplicationJson[number]
@@ -34,9 +36,29 @@ export default class List extends ListBaseCommand<
   Response
 > {
   static description = "List installed apps in a project.";
+  static examples = [
+    {
+      description:
+        "List app installations where automatic updates could be activated",
+      command:
+        "<%= config.bin %> <%= command.id %> --auto-updates-supported --no-auto-updates-activated",
+    },
+  ];
   static flags = {
     ...ListBaseCommand.baseFlags,
     ...projectFlags,
+    "auto-updates-activated": Flags.boolean({
+      summary:
+        "only list app installations with (or, when negated, without) activated automatic updates",
+      allowNo: true,
+      required: false,
+    }),
+    "auto-updates-supported": Flags.boolean({
+      summary:
+        "only list app installations that support (or, when negated, do not support) automatic updates",
+      allowNo: true,
+      required: false,
+    }),
   };
 
   protected async getData(): Promise<Response> {
@@ -49,6 +71,10 @@ export default class List extends ListBaseCommand<
     );
     const apps = await this.apiClient.app.listAppinstallations({
       projectId,
+      queryParameters: {
+        autoUpdatesActivated: this.flags["auto-updates-activated"],
+        autoUpdatesSupported: this.flags["auto-updates-supported"],
+      },
     });
     assertStatus(apps, 200);
 
@@ -124,6 +150,16 @@ export default class List extends ListBaseCommand<
           }
 
           return "updating";
+        },
+      },
+      autoUpdates: {
+        header: "Auto-updates",
+        get: (i) => {
+          if (isCustomAppInstallation(i.appId)) {
+            return chalk.dim("n/a");
+          }
+
+          return autoUpdateState(i);
         },
       },
       installationPath: {

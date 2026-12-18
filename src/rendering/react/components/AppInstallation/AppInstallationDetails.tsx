@@ -13,6 +13,7 @@ import { isCustomAppInstallation } from "../../../../lib/resources/app/custom_in
 import maybe from "../../../../lib/util/maybe.js";
 import OptionalValue from "../OptionalValue.js";
 import { AppVirtualHosts } from "./AppVirtualHosts.js";
+import { AppAutoUpdateDetails } from "./AppAutoUpdateDetails.js";
 
 type AppAppInstallation = MittwaldAPIV2.Components.Schemas.AppAppInstallation;
 
@@ -109,6 +110,12 @@ export const AppInstallationDetails: FC<{
       key="systemsoftware"
       appInstallation={appInstallation}
     />,
+    isCustomAppInstallation(appInstallation.appId) ? null : (
+      <AppAutoUpdateDetails
+        key="autoupdates"
+        appInstallation={appInstallation}
+      />
+    ),
     <AppVirtualHosts key="virtualhosts" appInstallation={appInstallation} />,
   ];
 

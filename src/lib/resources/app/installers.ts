@@ -47,6 +47,7 @@ export const contaoInstaller = new AppInstaller(
     "admin-firstname",
     "admin-lastname",
     "site-title",
+    "auto-updates",
   ] as const,
 );
 
@@ -62,6 +63,7 @@ export const joomlaInstaller = new AppInstaller(
     "admin-firstname",
     "admin-lastname",
     "site-title",
+    "auto-updates",
   ] as const,
 );
 
@@ -75,6 +77,7 @@ export const matomoInstaller = new AppInstaller(
     "admin-email",
     "admin-pass",
     "site-title",
+    "auto-updates",
   ] as const,
 );
 
@@ -88,6 +91,7 @@ export const nextcloudInstaller = new AppInstaller(
     "admin-email",
     "admin-pass",
     "site-title",
+    "auto-updates",
   ] as const,
 );
 
@@ -106,6 +110,7 @@ export const shopware5Installer = new AppInstaller(
     "shop-email",
     "shop-lang",
     "shop-currency",
+    "auto-updates",
   ] as const,
 );
 
@@ -124,6 +129,7 @@ export const shopware6Installer = new AppInstaller(
     "shop-email",
     "shop-lang",
     "shop-currency",
+    "auto-updates",
   ] as const,
 );
 
@@ -138,6 +144,7 @@ export const typo3Installer = new AppInstaller(
     "admin-pass",
     "site-title",
     "install-mode",
+    "auto-updates",
   ] as const,
 );
 
@@ -151,5 +158,6 @@ export const wordpressInstaller = new AppInstaller(
     "admin-email",
     "admin-pass",
     "site-title",
+    "auto-updates",
   ] as const,
 );

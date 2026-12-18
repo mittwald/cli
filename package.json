@@ -155,6 +155,9 @@
           },
           "dependency": {
             "description": "Manage the system dependencies of your apps"
+          },
+          "auto-update": {
+            "description": "Manage automatic updates of your app installations"
           }
         }
       },
