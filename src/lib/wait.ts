@@ -16,6 +16,17 @@ export const waitFlags = {
 
 export type WaitFlags = InferredFlags<typeof waitFlags>;
 
+/** Thrown by {@link waitUntil} when the condition was not reached in time. */
+export class WaitTimeoutError extends Error {
+  public readonly timeout: Duration;
+
+  public constructor(timeout: Duration) {
+    super(`expected condition was not reached after ${timeout.toString()}`);
+    this.name = "WaitTimeoutError";
+    this.timeout = timeout;
+  }
+}
+
 export async function waitUntil<T>(
   tester: () => Promise<T | null>,
   timeout = Duration.fromSeconds(600),
@@ -31,7 +42,5 @@ export async function waitUntil<T>(
     waited = waited.add(Duration.fromSeconds(1));
   }
 
-  throw new Error(
-    `expected condition was not reached after ${timeout.toString()}`,
-  );
+  throw new WaitTimeoutError(timeout);
 }

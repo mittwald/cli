@@ -26,6 +26,11 @@ type ExtendedResponseItem = ResponseItem & {
    * update is in progress.
    */
   versionLabel: string;
+  /**
+   * For a staging installation, the short ID of its source installation (or its
+   * full ID, if the source is not part of the list).
+   */
+  stagingOf: string | undefined;
 };
 
 export default class List extends ListBaseCommand<
@@ -58,10 +63,22 @@ export default class List extends ListBaseCommand<
   protected mapData(
     data: SuccessfulResponse<Response, 200>["data"],
   ): Promise<ExtendedResponseItem[]> {
+    const shortIds = new Map(data.map((item) => [item.id, item.shortId]));
+    const stagingOf = (item: ResponseItem) => {
+      if (!item.staging || !item.sourceAppInstallationId) {
+        return undefined;
+      }
+      return (
+        shortIds.get(item.sourceAppInstallationId) ??
+        item.sourceAppInstallationId
+      );
+    };
+
     return Promise.all(
       data.map(async (item) => ({
         ...item,
         versionLabel: await this.buildVersionLabel(item),
+        stagingOf: stagingOf(item),
       })),
     );
   }
@@ -96,7 +113,14 @@ export default class List extends ListBaseCommand<
     return {
       id,
       shortId,
-      description: {},
+      description: {
+        // Only mark staging installations in the human-readable table, so the
+        // description column of CSV/TSV output stays unchanged for scripts.
+        get: (i) =>
+          i.stagingOf && this.flags.output === "txt"
+            ? `${i.description} ${chalk.dim(`(staging of ${i.stagingOf})`)}`
+            : i.description,
+      },
       app: {
         header: "Application",
         minWidth: 8,

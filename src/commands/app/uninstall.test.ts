@@ -33,6 +33,35 @@ describe("mapUninstallError", () => {
     expect((mapped as Error).cause).toBe(original);
   });
 
+  it("maps HTTP 412 errors caused by an existing staging installation", () => {
+    const original = apiErrorLike({
+      status: 412,
+      type: "PreconditionFailed",
+      message:
+        "cannot delete app installation 123 while its staging installation exists",
+    });
+    const mapped = mapUninstallError(original, {
+      description: "Staging: My Shop",
+      shortId: "a-def456",
+    });
+
+    expect(mapped).toBeInstanceOf(Error);
+    expect((mapped as Error).message).toContain("staging installation");
+    expect((mapped as Error).message).toContain("a-def456");
+    expect((mapped as Error).cause).toBe(original);
+  });
+
+  it("maps staging errors without naming the staging installation if it is unknown", () => {
+    const original = apiErrorLike({
+      status: 412,
+      message:
+        "cannot delete app installation 123 while its staging installation exists",
+    });
+    const mapped = mapUninstallError(original);
+
+    expect((mapped as Error).message).toContain("mw app staging list");
+  });
+
   it("passes through unrelated HTTP 412 errors unchanged", () => {
     const original = apiErrorLike({
       status: 412,
