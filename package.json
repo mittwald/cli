@@ -156,6 +156,9 @@
           "dependency": {
             "description": "Manage the system dependencies of your apps"
           },
+          "auto-update": {
+            "description": "Manage automatic updates of your app installations"
+          },
           "staging": {
             "description": "Create, promote and detach staging installations of your apps"
           }

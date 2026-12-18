@@ -68,6 +68,7 @@ type AvailableFlags = typeof waitFlags & {
   "opensearch-port": OptionFlag<string>;
   entrypoint: OptionFlag<string | undefined>;
   "update-context": BooleanFlag<boolean>;
+  "auto-updates": BooleanFlag<boolean>;
   set: OptionFlag<string[] | undefined>;
 };
 
@@ -200,6 +201,13 @@ function buildFlagsWithDescription(appName: string): AvailableFlags {
       description:
         "update the CLI context to use the newly created app installation",
       char: "c",
+      required: false,
+      default: false,
+    }),
+    "auto-updates": Flags.boolean({
+      summary: `activate automatic updates for your ${appName} installation.`,
+      description: `Automatic updates install new versions of ${appName} within the update range that mittwald defines for the installed version. If you install an older version with --version and a newer version within the update range is available, it is installed right away after the installation.
+      If unspecified, automatic updates stay deactivated. Use the "<%= config.bin %> app auto-update" commands to change this later.`,
       required: false,
       default: false,
     }),

@@ -2,6 +2,7 @@ import type { MittwaldAPIV2 } from "@mittwald/api-client";
 import { usePromise } from "@mittwald/react-use-promise";
 import { assertStatus } from "@mittwald/api-client-commons";
 import { useRenderContext } from "../../../rendering/react/context.js";
+import { getPendingAutoUpdate, PendingAutoUpdate } from "./autoUpdates.js";
 import { getStagingForInstallation } from "./staging.js";
 
 type AppSystemSoftware = MittwaldAPIV2.Components.Schemas.AppSystemSoftware;
@@ -65,6 +66,20 @@ export function useAppVersion(
   assertStatus(appVersion, 200);
 
   return appVersion.data;
+}
+
+export function usePendingAutoUpdate(
+  appInstallation: AppAppInstallation,
+): PendingAutoUpdate {
+  const { apiClient } = useRenderContext();
+  return usePromise(
+    (_id: string, _appVersionId: string) =>
+      getPendingAutoUpdate(apiClient, appInstallation),
+    [
+      appInstallation.id,
+      appInstallation.appVersion.current ?? appInstallation.appVersion.desired,
+    ],
+  );
 }
 
 export function useSystemSoftware(systemSoftwareId: string): AppSystemSoftware {
