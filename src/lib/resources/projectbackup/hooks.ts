@@ -2,6 +2,7 @@ import { useRenderContext } from "../../../rendering/react/context.js";
 import { usePromise } from "@mittwald/react-use-promise";
 import { assertStatus } from "@mittwald/api-client-commons";
 import type { MittwaldAPIV2 } from "@mittwald/api-client";
+import { getProjectBackup } from "./projectbackup.js";
 
 type BackupProjectBackup = MittwaldAPIV2.Components.Schemas.BackupProjectBackup;
 type BackupProjectBackupSchedule =
@@ -9,16 +10,7 @@ type BackupProjectBackupSchedule =
 
 export function useProjectBackup(projectBackupId: string): BackupProjectBackup {
   const { apiClient } = useRenderContext();
-  const projectBackup = usePromise(
-    (id) =>
-      apiClient.backup.getProjectBackup({
-        projectBackupId: id,
-      }),
-    [projectBackupId],
-  );
-  assertStatus(projectBackup, 200);
-
-  return projectBackup.data;
+  return usePromise((id) => getProjectBackup(apiClient, id), [projectBackupId]);
 }
 
 export function useProjectBackupSchedule(

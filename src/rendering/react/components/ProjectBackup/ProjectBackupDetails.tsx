@@ -7,6 +7,7 @@ import { Value } from "../Value.js";
 import { useProjectBackupSchedule } from "../../../../lib/resources/projectbackup/hooks.js";
 import { FormattedDate } from "../FormattedDate.js";
 import { ProjectBackupStatus } from "./ProjectBackupStatus.js";
+import { ProjectBackupRestoreDetails } from "./ProjectBackupRestoreDetails.js";
 import { useProject } from "../../../../lib/resources/project/hooks.js";
 import { IDAndShortID } from "../IDAndShortID.js";
 
@@ -57,6 +58,11 @@ export const ProjectBackupDetails: FC<{
               Schedule: <Value>{schedule.schedule}</Value>,
             }}
           />
+        ) : (
+          <Value notSet />
+        ),
+        Restore: projectBackup.restore ? (
+          <ProjectBackupRestoreDetails restore={projectBackup.restore} />
         ) : (
           <Value notSet />
         ),
