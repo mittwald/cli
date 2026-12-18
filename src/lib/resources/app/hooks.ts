@@ -3,6 +3,7 @@ import { usePromise } from "@mittwald/react-use-promise";
 import { assertStatus } from "@mittwald/api-client-commons";
 import { useRenderContext } from "../../../rendering/react/context.js";
 import { getPendingAutoUpdate, PendingAutoUpdate } from "./autoUpdates.js";
+import { getStagingForInstallation } from "./staging.js";
 
 type AppSystemSoftware = MittwaldAPIV2.Components.Schemas.AppSystemSoftware;
 type AppSystemSoftwareVersion =
@@ -33,6 +34,20 @@ export function useAppInstallation(
   assertStatus(appInstallation, 200);
 
   return appInstallation.data;
+}
+
+/**
+ * Returns the staging installation of a source installation, or `undefined` if
+ * it has none.
+ */
+export function useStagingForInstallation(
+  appInstallation: Pick<AppAppInstallation, "id" | "projectId">,
+): AppAppInstallation | undefined {
+  const { apiClient } = useRenderContext();
+  return usePromise(
+    (id, projectId) => getStagingForInstallation(apiClient, { id, projectId }),
+    [appInstallation.id, appInstallation.projectId],
+  );
 }
 
 export function useAppVersion(
