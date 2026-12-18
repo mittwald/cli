@@ -45,7 +45,6 @@ export async function triggerAppInstallation(
         data: {
           appVersionId: appVersion.id,
           description: flags["site-title"],
-          updatePolicy: "none",
           installationPath: flags["install-path"],
           systemSoftware,
           userInputs: Object.keys(flags)
