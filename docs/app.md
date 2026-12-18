@@ -776,8 +776,8 @@ FLAG DESCRIPTIONS
 
     (deprecated) set the update policy for the configured dependencies
 
-    The update policy is deprecated and has no effect. Use the "mw app auto-update" commands to manage automatic updates
-    of an app.
+    The update policy is deprecated and has no effect; its value is ignored. Use the "mw app auto-update" commands to
+    manage automatic updates of an app.
 ```
 
 
