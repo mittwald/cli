@@ -57,12 +57,17 @@ export abstract class ListBaseCommand<
       assertStatus(response, 200);
       data = await this.mapData(response.data);
     } else {
-      data = response;
+      data = this.sorter ? response.sort(this.sorter) : response;
     }
 
     this.formatter.log(data, this.getColumns(data), this.flags as ListOptions);
   }
 
+  /**
+   * Returns either an API response, whose data is passed through `mapData`, or
+   * the list items themselves, which are only sorted by `sorter`. Return the
+   * items for paginated list operations, using `fetchAllPages`.
+   */
   protected abstract getData(): Promise<TAPIResponse | TItem[]>;
 
   protected mapData(

@@ -3,6 +3,7 @@ import {
   type MittwaldAPIV2,
   type MittwaldAPIV2Client,
 } from "@mittwald/api-client";
+import { fetchAllPages } from "../../apiutil/pagination.js";
 
 type Stack = MittwaldAPIV2.Components.Schemas.ContainerStackResponse;
 
@@ -34,10 +35,11 @@ export async function ensureStackForService(
   serviceName: string,
   description: string,
 ): Promise<{ stackId: string; created: boolean }> {
-  const stacks = await apiClient.container.listStacks({ projectId });
-  assertStatus(stacks, 200);
+  const stacks = await fetchAllPages((page) =>
+    apiClient.container.listStacks({ projectId, queryParameters: page }),
+  );
 
-  const existing = selectStackForService(stacks.data, serviceName, description);
+  const existing = selectStackForService(stacks, serviceName, description);
   if (existing) {
     return { stackId: existing.id, created: false };
   }

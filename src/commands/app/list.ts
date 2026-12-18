@@ -1,4 +1,5 @@
-import { assertStatus, Simplify } from "@mittwald/api-client-commons";
+import { Simplify } from "@mittwald/api-client-commons";
+import { fetchAllPages } from "../../lib/apiutil/pagination.js";
 import {
   projectFlags,
   withProjectId,
@@ -61,7 +62,7 @@ export default class List extends ListBaseCommand<
     }),
   };
 
-  protected async getData(): Promise<Response> {
+  protected async getData(): Promise<ExtendedResponseItem[]> {
     const projectId = await withProjectId(
       this.apiClient,
       List,
@@ -69,16 +70,18 @@ export default class List extends ListBaseCommand<
       this.args,
       this.config,
     );
-    const apps = await this.apiClient.app.listAppinstallations({
-      projectId,
-      queryParameters: {
-        autoUpdatesActivated: this.flags["auto-updates-activated"],
-        autoUpdatesSupported: this.flags["auto-updates-supported"],
-      },
-    });
-    assertStatus(apps, 200);
+    const apps = await fetchAllPages((page) =>
+      this.apiClient.app.listAppinstallations({
+        projectId,
+        queryParameters: {
+          autoUpdatesActivated: this.flags["auto-updates-activated"],
+          autoUpdatesSupported: this.flags["auto-updates-supported"],
+          ...page,
+        },
+      }),
+    );
 
-    return apps;
+    return this.mapData(apps);
   }
 
   protected mapData(

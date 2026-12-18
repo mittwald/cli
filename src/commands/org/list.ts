@@ -2,11 +2,11 @@ import { Simplify } from "@mittwald/api-client-commons";
 import { MittwaldAPIV2, MittwaldAPIV2Client } from "@mittwald/api-client";
 import { ListColumns } from "../../rendering/formatter/ListFormatter.js";
 import { ListBaseCommand } from "../../lib/basecommands/ListBaseCommand.js";
+import { fetchAllPages } from "../../lib/apiutil/pagination.js";
 
 type ResponseItem = Simplify<
   MittwaldAPIV2.Paths.V2Customers.Get.Responses.$200.Content.ApplicationJson[number]
 >;
-export type PathParams = MittwaldAPIV2.Paths.V2Customers.Get.Parameters.Path;
 export type Response = Awaited<
   ReturnType<MittwaldAPIV2Client["customer"]["listCustomers"]>
 >;
@@ -20,17 +20,10 @@ export class List extends ListBaseCommand<typeof List, ResponseItem, Response> {
     ...ListBaseCommand.baseFlags,
   };
 
-  public async getData(): Promise<Response> {
-    const pathParams: PathParams = {};
-    return await this.apiClient.customer.listCustomers(
-      (await this.mapParams(pathParams)) as Parameters<
-        typeof this.apiClient.customer.listCustomers
-      >[0],
+  public async getData(): Promise<ResponseItem[]> {
+    return fetchAllPages((page) =>
+      this.apiClient.customer.listCustomers({ queryParameters: page }),
     );
-  }
-
-  protected mapParams(input: PathParams): Promise<PathParams> | PathParams {
-    return input;
   }
 
   protected getColumns(data: ResponseItem[]): ListColumns<ResponseItem> {

@@ -2,6 +2,7 @@ import { Simplify } from "@mittwald/api-client-commons";
 import type { MittwaldAPIV2 } from "@mittwald/api-client";
 import { MittwaldAPIV2Client } from "@mittwald/api-client";
 import { ListBaseCommand } from "../../../lib/basecommands/ListBaseCommand.js";
+import { fetchAllPages } from "../../../lib/apiutil/pagination.js";
 import { orgFlags, withOrgId } from "../../../lib/resources/org/flags.js";
 import { ListColumns } from "../../../rendering/formatter/ListFormatter.js";
 import ListDateColumnFormatter from "../../../rendering/formatter/ListDateColumnFormatter.js";
@@ -24,7 +25,7 @@ export class List extends ListBaseCommand<typeof List, ResponseItem, Response> {
     ...orgFlags,
   };
 
-  public async getData(): Promise<Response> {
+  public async getData(): Promise<ResponseItem[]> {
     const customerId = await withOrgId(
       this.apiClient,
       List,
@@ -33,11 +34,12 @@ export class List extends ListBaseCommand<typeof List, ResponseItem, Response> {
       this.config,
     );
 
-    return await this.apiClient.customer.listMembershipsForCustomer({
-      customerId,
-    } as Parameters<
-      typeof this.apiClient.customer.listMembershipsForCustomer
-    >[0]);
+    return fetchAllPages((page) =>
+      this.apiClient.customer.listMembershipsForCustomer({
+        customerId,
+        queryParameters: page,
+      }),
+    );
   }
 
   protected getColumns(data: ResponseItem[]): ListColumns<ResponseItem> {

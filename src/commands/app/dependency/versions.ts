@@ -1,4 +1,5 @@
-import { assertStatus, Simplify } from "@mittwald/api-client-commons";
+import { Simplify } from "@mittwald/api-client-commons";
+import { fetchAllPages } from "../../../lib/apiutil/pagination.js";
 import { MittwaldAPIV2, MittwaldAPIV2Client } from "@mittwald/api-client";
 import {
   ListBaseCommand,
@@ -37,10 +38,11 @@ export class Versions extends ListBaseCommand<
   public async getData(): Promise<Response> {
     const systemSoftwareName = this.args["systemsoftware"];
 
-    const systemSoftwares = await this.apiClient.app.listSystemsoftwares({});
-    assertStatus(systemSoftwares, 200);
+    const systemSoftwares = await fetchAllPages((page) =>
+      this.apiClient.app.listSystemsoftwares({ queryParameters: page }),
+    );
 
-    const systemSoftware = systemSoftwares.data.find(
+    const systemSoftware = systemSoftwares.find(
       (s) => s.name.toLowerCase() === systemSoftwareName.toLowerCase(),
     );
 

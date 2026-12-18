@@ -3,6 +3,7 @@ import {
   MittwaldAPIV2,
   MittwaldAPIV2Client,
 } from "@mittwald/api-client";
+import { fetchAllPages } from "../../apiutil/pagination.js";
 
 type AppAppInstallation = MittwaldAPIV2.Components.Schemas.AppAppInstallation;
 type AppAppVersion = MittwaldAPIV2.Components.Schemas.AppAppVersion;
@@ -84,14 +85,15 @@ export async function getAppUuidFromAppName(
   apiClient: MittwaldAPIV2Client,
   appName: string,
 ): Promise<string> {
-  const apps = await apiClient.app.listApps();
-  assertStatus(apps, 200);
+  const apps = await fetchAllPages((page) =>
+    apiClient.app.listApps({ queryParameters: page }),
+  );
 
   const appNameCanonical = canonicalizeAppName(appName);
   const appNameMatches = (item: AppApp): boolean =>
     canonicalizeAppName(item.name) === appNameCanonical;
 
-  const foundApp = apps.data.find(appNameMatches);
+  const foundApp = apps.find(appNameMatches);
 
   if (foundApp) {
     return foundApp.id;

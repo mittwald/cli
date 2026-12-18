@@ -1,6 +1,7 @@
 import { Simplify } from "@mittwald/api-client-commons";
 import { MittwaldAPIV2, MittwaldAPIV2Client } from "@mittwald/api-client";
 import { ListBaseCommand } from "../../lib/basecommands/ListBaseCommand.js";
+import { fetchAllPages } from "../../lib/apiutil/pagination.js";
 import { projectFlags } from "../../lib/resources/project/flags.js";
 import { ListColumns } from "../../rendering/formatter/Table.js";
 import { formatRelativeDate } from "../../rendering/textformat/formatDate.js";
@@ -23,12 +24,14 @@ export class List extends ListBaseCommand<typeof List, ResponseItem, Response> {
     ...projectFlags,
   };
 
-  public async getData(): Promise<Response> {
+  public async getData(): Promise<ResponseItem[]> {
     const projectId = await this.withProjectId(List);
-    return await this.apiClient.cronjob.listCronjobs({
-      projectId,
-      queryParameters: { includeServiceCronjobs: true },
-    });
+    return fetchAllPages((page) =>
+      this.apiClient.cronjob.listCronjobs({
+        projectId,
+        queryParameters: { includeServiceCronjobs: true, ...page },
+      }),
+    );
   }
 
   protected getColumns(data: ResponseItem[]): ListColumns<ResponseItem> {
