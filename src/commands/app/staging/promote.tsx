@@ -1,7 +1,6 @@
 import { ExecRenderBaseCommand } from "../../../lib/basecommands/ExecRenderBaseCommand.js";
 import { appInstallationArgs } from "../../../lib/resources/app/flags.js";
 import {
-  canAskForConfirmation,
   makeProcessRenderer,
   processFlags,
 } from "../../../rendering/process/process_flags.js";
@@ -126,16 +125,11 @@ A failed promotion is not rolled back.`;
     }
 
     if (!this.flags.force) {
-      if (!canAskForConfirmation(this.flags)) {
-        throw new Error(
-          "Promoting a staging installation needs confirmation, which cannot be asked for in quiet mode or when the output is not a terminal; use --force to confirm it.",
-        );
-      }
-
       const confirmed = await p.addConfirmation(
         uninstallSource
           ? `promote ${describeInstallation(staging)} and uninstall its source installation`
           : `promote ${describeInstallation(staging)}`,
+        { required: true },
       );
       if (!confirmed) {
         p.addInfo("the staging installation was not promoted");

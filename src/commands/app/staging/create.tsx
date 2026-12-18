@@ -1,7 +1,6 @@
 import { ExecRenderBaseCommand } from "../../../lib/basecommands/ExecRenderBaseCommand.js";
 import { appInstallationArgs } from "../../../lib/resources/app/flags.js";
 import {
-  canAskForConfirmation,
   makeProcessRenderer,
   processFlags,
 } from "../../../rendering/process/process_flags.js";
@@ -239,14 +238,9 @@ The staging installation is reachable under the given domain once a virtual host
       return;
     }
 
-    if (!canAskForConfirmation(this.flags)) {
-      throw new Error(
-        `Replacing the current target of ${virtualHost.hostname} needs confirmation, which cannot be asked for in quiet mode or when the output is not a terminal; use --force to confirm it.`,
-      );
-    }
-
     const confirmed = await p.addConfirmation(
       `point ${virtualHost.hostname} to the staging installation instead of ${currentTargetDescription}`,
+      { required: true },
     );
     if (!confirmed) {
       p.addInfo("no staging installation was created");
