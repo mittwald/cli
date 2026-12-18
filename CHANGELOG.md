@@ -1,3 +1,10 @@
+## [1.31.4](https://github.com/mittwald/cli/compare/v1.31.3...v1.31.4) (2026-12-18)
+
+
+### Bug Fixes
+
+* **deps:** replace deprecated axios-retry with retry-axios ([#2272](https://github.com/mittwald/cli/issues/2272)) ([6c2704f](https://github.com/mittwald/cli/commit/6c2704f6f76ac9a25be178220a3bb539aeaf31d8))
+
 ## [1.31.3](https://github.com/mittwald/cli/compare/v1.31.2...v1.31.3) (2026-12-17)
 
 

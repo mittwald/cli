@@ -58,7 +58,12 @@ export {
 } from "../lib/resources/stack/flags.js";
 
 // Behaviour and output
-export { waitFlags, waitUntil, type WaitFlags } from "../lib/wait.js";
+export {
+  waitFlags,
+  waitUntil,
+  WaitTimeoutError,
+  type WaitFlags,
+} from "../lib/wait.js";
 export {
   processFlags,
   type ProcessFlags,

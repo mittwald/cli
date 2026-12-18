@@ -1,4 +1,9 @@
-import { ProcessRenderer, RunnableHandler } from "./process.js";
+import {
+  ConfirmationOptions,
+  ConfirmationUnavailableError,
+  ProcessRenderer,
+  RunnableHandler,
+} from "./process.js";
 import * as console from "console";
 
 export class SilentProcessRenderer implements ProcessRenderer {
@@ -40,8 +45,14 @@ export class SilentProcessRenderer implements ProcessRenderer {
     return Promise.resolve();
   }
 
-  public addConfirmation(): Promise<boolean> {
-    return Promise.resolve(true);
+  public async addConfirmation(
+    question: string,
+    opts?: ConfirmationOptions,
+  ): Promise<boolean> {
+    if (opts?.required) {
+      throw new ConfirmationUnavailableError(question);
+    }
+    return true;
   }
 
   public addInput(): Promise<string> {

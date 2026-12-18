@@ -14,6 +14,10 @@ import maybe from "../../../../lib/util/maybe.js";
 import OptionalValue from "../OptionalValue.js";
 import { AppVirtualHosts } from "./AppVirtualHosts.js";
 import { AppAutoUpdateDetails } from "./AppAutoUpdateDetails.js";
+import {
+  AppInstallationStaging,
+  AppInstallationStagingSource,
+} from "./AppInstallationStaging.js";
 
 type AppAppInstallation = MittwaldAPIV2.Components.Schemas.AppAppInstallation;
 
@@ -73,6 +77,18 @@ export const AppInstallationDetails: FC<{
       />
     ),
   };
+
+  if (appInstallation.staging && appInstallation.sourceAppInstallationId) {
+    rows["Staging of"] = (
+      <AppInstallationStagingSource
+        sourceAppInstallationId={appInstallation.sourceAppInstallationId}
+      />
+    );
+  } else {
+    rows["Staging installation"] = (
+      <AppInstallationStaging appInstallation={appInstallation} />
+    );
+  }
 
   const entrypoint = appInstallation.userInputs?.find(
     (i) => i.name === "entrypoint",
