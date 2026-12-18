@@ -3,6 +3,8 @@
 
 Manage apps, and app installations in your projects
 
+* [`mw app auto-update disable [INSTALLATION-ID]`](#mw-app-auto-update-disable-installation-id)
+* [`mw app auto-update enable [INSTALLATION-ID]`](#mw-app-auto-update-enable-installation-id)
 * [`mw app copy [INSTALLATION-ID]`](#mw-app-copy-installation-id)
 * [`mw app create node`](#mw-app-create-node)
 * [`mw app create php`](#mw-app-create-php)
@@ -36,6 +38,135 @@ Manage apps, and app installations in your projects
 * [`mw app upload [INSTALLATION-ID]`](#mw-app-upload-installation-id)
 * [`mw app version-info APP VERSION`](#mw-app-version-info-app-version)
 * [`mw app versions [APP]`](#mw-app-versions-app)
+
+## `mw app auto-update disable [INSTALLATION-ID]`
+
+Deactivate automatic updates for an app installation
+
+```
+USAGE
+  $ mw app auto-update disable [INSTALLATION-ID] [--token <value>] [-q] [-p <value>] [--all] [-f]
+
+ARGUMENTS
+  [INSTALLATION-ID]  ID or short ID of an app installation; this argument is optional if a default app installation is
+                     set in the context.
+
+FLAGS
+  -f, --force               do not ask for confirmation (only used with --all).
+  -p, --project-id=<value>  ID or short ID of a project; this flag is optional if a default project is set in the
+                            context
+  -q, --quiet               suppress process output and only display a machine-readable summary
+      --all                 deactivate automatic updates for all app installations in the project
+
+AUTHENTICATION FLAGS
+  --token=<value>  API token to use for authentication (overrides environment and config file). NOTE: watch out that
+                   tokens passed via this flag might be logged in your shell history.
+
+EXAMPLES
+  Deactivate automatic updates for an app installation
+
+    $ mw app auto-update disable a-XXXXXX
+
+  Deactivate automatic updates for all app installations in a project
+
+    $ mw app auto-update disable --all --force
+
+FLAG DESCRIPTIONS
+  -p, --project-id=<value>  ID or short ID of a project; this flag is optional if a default project is set in the context
+
+    May contain a short ID or a full ID of a project; you can also use the "mw context set --project-id=<VALUE>" command
+    to persistently set a default project for all commands that accept this flag.
+
+  -q, --quiet  suppress process output and only display a machine-readable summary
+
+    This flag controls if you want to see the process output or only a summary. When using mw non-interactively (e.g. in
+    scripts), you can use this flag to easily get the IDs of created resources for further processing.
+```
+
+
+## `mw app auto-update enable [INSTALLATION-ID]`
+
+Activate automatic updates for an app installation
+
+```
+USAGE
+  $ mw app auto-update enable [INSTALLATION-ID] [--token <value>] [-q] [-p <value>] [--all | -w] [-f] [--create-backup]
+    [--wait-timeout <value>]
+
+ARGUMENTS
+  [INSTALLATION-ID]  ID or short ID of an app installation; this argument is optional if a default app installation is
+                     set in the context.
+
+FLAGS
+  -f, --force                 do not ask for confirmation.
+  -p, --project-id=<value>    ID or short ID of a project; this flag is optional if a default project is set in the
+                              context
+  -q, --quiet                 suppress process output and only display a machine-readable summary
+  -w, --wait                  wait for the resource to be ready.
+      --all                   activate automatic updates for all app installations in the project
+      --[no-]create-backup    create a project backup before installing a pending update.
+      --wait-timeout=<value>  [default: 600s] the duration to wait for the resource to be ready (common units like 'ms',
+                              's', 'm' are accepted).
+
+AUTHENTICATION FLAGS
+  --token=<value>  API token to use for authentication (overrides environment and config file). NOTE: watch out that
+                   tokens passed via this flag might be logged in your shell history.
+
+DESCRIPTION
+  Activate automatic updates for an app installation
+
+  Automatic updates install new versions of an app within an update range that mittwald defines per app version (for
+  example, patch updates only). They run after the daily backup of the project. Plugins, themes and extensions are not
+  updated.
+
+  If an update within the update range is already pending, activating automatic updates installs it right away and
+  without a preceding backup. In that case, this command asks for confirmation (use --force to skip it) and creates a
+  project backup first (use --no-create-backup to skip it).
+
+  This command also activates automatic updates again after they were stopped because an update failed.
+
+EXAMPLES
+  Activate automatic updates for an app installation
+
+    $ mw app auto-update enable a-XXXXXX
+
+  Activate automatic updates for all app installations in a project
+
+    $ mw app auto-update enable --all
+
+  Activate automatic updates without a backup and without confirmation
+
+    $ mw app auto-update enable a-XXXXXX --no-create-backup --force
+
+FLAG DESCRIPTIONS
+  -f, --force  do not ask for confirmation.
+
+    When an update within the update range is pending, activating automatic updates installs it right away; this flag
+    skips the confirmation for that.
+
+  -p, --project-id=<value>  ID or short ID of a project; this flag is optional if a default project is set in the context
+
+    May contain a short ID or a full ID of a project; you can also use the "mw context set --project-id=<VALUE>" command
+    to persistently set a default project for all commands that accept this flag.
+
+  -q, --quiet  suppress process output and only display a machine-readable summary
+
+    This flag controls if you want to see the process output or only a summary. When using mw non-interactively (e.g. in
+    scripts), you can use this flag to easily get the IDs of created resources for further processing.
+
+  --all  activate automatic updates for all app installations in the project
+
+    Activates automatic updates for every app installation in the project that supports them and does not have them
+    activated yet. The affected app installations and pending updates are listed before a single confirmation; if at
+    least one update is pending, a single project backup is created before the first activation.
+
+  --[no-]create-backup  create a project backup before installing a pending update.
+
+    When an update within the update range is pending, activating automatic updates installs it right away and without
+    the daily backup that precedes regular automatic updates. Unless this flag is negated, a project backup (kept for 7
+    days) is created and awaited before automatic updates are activated. If no update is pending, no backup is created.
+```
+
 
 ## `mw app copy [INSTALLATION-ID]`
 
@@ -616,7 +747,7 @@ ARGUMENTS
 FLAGS
   -q, --quiet                   suppress process output and only display a machine-readable summary
       --set=<value>...          (required) set a dependency to a specific version
-      --update-policy=<option>  [default: patchLevel] set the update policy for the configured dependencies
+      --update-policy=<option>  (deprecated) set the update policy for the configured dependencies
                                 <options: none|inheritedFromApp|patchLevel|all>
 
 AUTHENTICATION FLAGS
@@ -640,6 +771,13 @@ FLAG DESCRIPTIONS
     list" command to get a list of available dependencies) and <version> is a semver constraint.
 
     This flag may be specified multiple times to update multiple dependencies.
+
+  --update-policy=none|inheritedFromApp|patchLevel|all
+
+    (deprecated) set the update policy for the configured dependencies
+
+    The update policy is deprecated and has no effect. Use the "mw app auto-update" commands to manage automatic updates
+    of an app.
 ```
 
 
@@ -861,7 +999,7 @@ Creates new Contao installation.
 USAGE
   $ mw app install contao --version <value> [--token <value>] [-p <value>] [-q] [--host <value>] [--admin-firstname
     <value>] [--admin-user <value>] [--admin-email <value>] [--admin-pass <value>] [--admin-lastname <value>]
-    [--site-title <value>] [-w] [--wait-timeout <value>] [--install-path <value>] [-c]
+    [--site-title <value>] [--auto-updates] [-w] [--wait-timeout <value>] [--install-path <value>] [-c]
 
 FLAGS
   -c, --update-context           update the CLI context to use the newly created app installation
@@ -874,6 +1012,7 @@ FLAGS
       --admin-lastname=<value>   Lastname of your administrator user.
       --admin-pass=<value>       password of your administrator user.
       --admin-user=<value>       Username for your administrator user.
+      --auto-updates             activate automatic updates for your Contao installation.
       --host=<value>             host to initially configure your Contao installation with; needs to be created
                                  separately.
       --install-path=<value>     the installation path of your Contao application
@@ -932,6 +1071,13 @@ FLAG DESCRIPTIONS
     If unspecified, an adequate username will be generated.
     After the installation is finished, the username can be changed and additional administrator users can be created.
 
+  --auto-updates  activate automatic updates for your Contao installation.
+
+    Automatic updates install new versions of Contao within the update range that mittwald defines for the installed
+    version. If you install an older version with --version and a newer version within the update range is available, it
+    is installed right away after the installation.
+    If unspecified, automatic updates stay deactivated. Use the "mw app auto-update" commands to change this later.
+
   --host=<value>  host to initially configure your Contao installation with; needs to be created separately.
 
     Specify a host which will be used during the installation and as an initial host for the Contao configuration.
@@ -966,7 +1112,7 @@ Creates new Joomla! installation.
 USAGE
   $ mw app install joomla --version <value> [--token <value>] [-p <value>] [-q] [--host <value>] [--admin-user <value>]
     [--admin-email <value>] [--admin-pass <value>] [--admin-firstname <value>] [--admin-lastname <value>] [--site-title
-    <value>] [-w] [--wait-timeout <value>] [--install-path <value>] [-c]
+    <value>] [--auto-updates] [-w] [--wait-timeout <value>] [--install-path <value>] [-c]
 
 FLAGS
   -c, --update-context           update the CLI context to use the newly created app installation
@@ -979,6 +1125,7 @@ FLAGS
       --admin-lastname=<value>   Lastname of your administrator user.
       --admin-pass=<value>       password of your administrator user.
       --admin-user=<value>       Username for your administrator user.
+      --auto-updates             activate automatic updates for your Joomla! installation.
       --host=<value>             host to initially configure your Joomla! installation with; needs to be created
                                  separately.
       --install-path=<value>     the installation path of your Joomla! application
@@ -1037,6 +1184,13 @@ FLAG DESCRIPTIONS
     If unspecified, an adequate username will be generated.
     After the installation is finished, the username can be changed and additional administrator users can be created.
 
+  --auto-updates  activate automatic updates for your Joomla! installation.
+
+    Automatic updates install new versions of Joomla! within the update range that mittwald defines for the installed
+    version. If you install an older version with --version and a newer version within the update range is available, it
+    is installed right away after the installation.
+    If unspecified, automatic updates stay deactivated. Use the "mw app auto-update" commands to change this later.
+
   --host=<value>  host to initially configure your Joomla! installation with; needs to be created separately.
 
     Specify a host which will be used during the installation and as an initial host for the Joomla! configuration.
@@ -1070,8 +1224,8 @@ Creates new Matomo installation.
 ```
 USAGE
   $ mw app install matomo --version <value> [--token <value>] [-p <value>] [-q] [--host <value>] [--admin-user <value>]
-    [--admin-email <value>] [--admin-pass <value>] [--site-title <value>] [-w] [--wait-timeout <value>] [--install-path
-    <value>] [-c]
+    [--admin-email <value>] [--admin-pass <value>] [--site-title <value>] [--auto-updates] [-w] [--wait-timeout <value>]
+    [--install-path <value>] [-c]
 
 FLAGS
   -c, --update-context        update the CLI context to use the newly created app installation
@@ -1082,6 +1236,7 @@ FLAGS
       --admin-email=<value>   email address of your administrator user.
       --admin-pass=<value>    password of your administrator user.
       --admin-user=<value>    Username for your administrator user.
+      --auto-updates          activate automatic updates for your Matomo installation.
       --host=<value>          host to initially configure your Matomo installation with; needs to be created separately.
       --install-path=<value>  the installation path of your Matomo application
       --site-title=<value>    site title for your Matomo installation.
@@ -1127,6 +1282,13 @@ FLAG DESCRIPTIONS
     If unspecified, an adequate username will be generated.
     After the installation is finished, the username can be changed and additional administrator users can be created.
 
+  --auto-updates  activate automatic updates for your Matomo installation.
+
+    Automatic updates install new versions of Matomo within the update range that mittwald defines for the installed
+    version. If you install an older version with --version and a newer version within the update range is available, it
+    is installed right away after the installation.
+    If unspecified, automatic updates stay deactivated. Use the "mw app auto-update" commands to change this later.
+
   --host=<value>  host to initially configure your Matomo installation with; needs to be created separately.
 
     Specify a host which will be used during the installation and as an initial host for the Matomo configuration.
@@ -1160,8 +1322,8 @@ Creates new Nextcloud installation.
 ```
 USAGE
   $ mw app install nextcloud --version <value> [--token <value>] [-p <value>] [-q] [--host <value>] [--admin-user <value>]
-    [--admin-email <value>] [--admin-pass <value>] [--site-title <value>] [-w] [--wait-timeout <value>] [--install-path
-    <value>] [-c]
+    [--admin-email <value>] [--admin-pass <value>] [--site-title <value>] [--auto-updates] [-w] [--wait-timeout <value>]
+    [--install-path <value>] [-c]
 
 FLAGS
   -c, --update-context        update the CLI context to use the newly created app installation
@@ -1172,6 +1334,7 @@ FLAGS
       --admin-email=<value>   email address of your administrator user.
       --admin-pass=<value>    password of your administrator user.
       --admin-user=<value>    Username for your administrator user.
+      --auto-updates          activate automatic updates for your Nextcloud installation.
       --host=<value>          host to initially configure your Nextcloud installation with; needs to be created
                               separately.
       --install-path=<value>  the installation path of your Nextcloud application
@@ -1218,6 +1381,13 @@ FLAG DESCRIPTIONS
     If unspecified, an adequate username will be generated.
     After the installation is finished, the username can be changed and additional administrator users can be created.
 
+  --auto-updates  activate automatic updates for your Nextcloud installation.
+
+    Automatic updates install new versions of Nextcloud within the update range that mittwald defines for the installed
+    version. If you install an older version with --version and a newer version within the update range is available, it
+    is installed right away after the installation.
+    If unspecified, automatic updates stay deactivated. Use the "mw app auto-update" commands to change this later.
+
   --host=<value>  host to initially configure your Nextcloud installation with; needs to be created separately.
 
     Specify a host which will be used during the installation and as an initial host for the Nextcloud configuration.
@@ -1252,8 +1422,8 @@ Creates new Shopware 5 installation.
 USAGE
   $ mw app install shopware5 --version <value> [--token <value>] [-p <value>] [-q] [--host <value>] [--admin-user <value>]
     [--admin-email <value>] [--admin-pass <value>] [--admin-firstname <value>] [--admin-lastname <value>] [--site-title
-    <value>] [--shop-email <value>] [--shop-lang <value>] [--shop-currency <value>] [-w] [--wait-timeout <value>]
-    [--install-path <value>] [-c]
+    <value>] [--shop-email <value>] [--shop-lang <value>] [--shop-currency <value>] [--auto-updates] [-w]
+    [--wait-timeout <value>] [--install-path <value>] [-c]
 
 FLAGS
   -c, --update-context           update the CLI context to use the newly created app installation
@@ -1266,6 +1436,7 @@ FLAGS
       --admin-lastname=<value>   Lastname of your administrator user.
       --admin-pass=<value>       password of your administrator user.
       --admin-user=<value>       Username for your administrator user.
+      --auto-updates             activate automatic updates for your Shopware 5 installation.
       --host=<value>             host to initially configure your Shopware 5 installation with; needs to be created
                                  separately.
       --install-path=<value>     the installation path of your Shopware 5 application
@@ -1328,6 +1499,13 @@ FLAG DESCRIPTIONS
     If unspecified, an adequate username will be generated.
     After the installation is finished, the username can be changed and additional administrator users can be created.
 
+  --auto-updates  activate automatic updates for your Shopware 5 installation.
+
+    Automatic updates install new versions of Shopware 5 within the update range that mittwald defines for the installed
+    version. If you install an older version with --version and a newer version within the update range is available, it
+    is installed right away after the installation.
+    If unspecified, automatic updates stay deactivated. Use the "mw app auto-update" commands to change this later.
+
   --host=<value>  host to initially configure your Shopware 5 installation with; needs to be created separately.
 
     Specify a host which will be used during the installation and as an initial host for the Shopware 5 configuration.
@@ -1379,8 +1557,8 @@ Creates new Shopware 6 installation.
 USAGE
   $ mw app install shopware6 --version <value> [--token <value>] [-p <value>] [-q] [--host <value>] [--admin-user <value>]
     [--admin-email <value>] [--admin-pass <value>] [--admin-firstname <value>] [--admin-lastname <value>] [--site-title
-    <value>] [--shop-email <value>] [--shop-lang <value>] [--shop-currency <value>] [-w] [--wait-timeout <value>]
-    [--install-path <value>] [-c]
+    <value>] [--shop-email <value>] [--shop-lang <value>] [--shop-currency <value>] [--auto-updates] [-w]
+    [--wait-timeout <value>] [--install-path <value>] [-c]
 
 FLAGS
   -c, --update-context           update the CLI context to use the newly created app installation
@@ -1393,6 +1571,7 @@ FLAGS
       --admin-lastname=<value>   Lastname of your administrator user.
       --admin-pass=<value>       password of your administrator user.
       --admin-user=<value>       Username for your administrator user.
+      --auto-updates             activate automatic updates for your Shopware 6 installation.
       --host=<value>             host to initially configure your Shopware 6 installation with; needs to be created
                                  separately.
       --install-path=<value>     the installation path of your Shopware 6 application
@@ -1455,6 +1634,13 @@ FLAG DESCRIPTIONS
     If unspecified, an adequate username will be generated.
     After the installation is finished, the username can be changed and additional administrator users can be created.
 
+  --auto-updates  activate automatic updates for your Shopware 6 installation.
+
+    Automatic updates install new versions of Shopware 6 within the update range that mittwald defines for the installed
+    version. If you install an older version with --version and a newer version within the update range is available, it
+    is installed right away after the installation.
+    If unspecified, automatic updates stay deactivated. Use the "mw app auto-update" commands to change this later.
+
   --host=<value>  host to initially configure your Shopware 6 installation with; needs to be created separately.
 
     Specify a host which will be used during the installation and as an initial host for the Shopware 6 configuration.
@@ -1505,8 +1691,8 @@ Creates new TYPO3 installation.
 ```
 USAGE
   $ mw app install typo3 --version <value> --install-mode composer|symlink [--token <value>] [-p <value>] [-q] [--host
-    <value>] [--admin-user <value>] [--admin-email <value>] [--admin-pass <value>] [--site-title <value>] [-w]
-    [--wait-timeout <value>] [--install-path <value>] [-c]
+    <value>] [--admin-user <value>] [--admin-email <value>] [--admin-pass <value>] [--site-title <value>]
+    [--auto-updates] [-w] [--wait-timeout <value>] [--install-path <value>] [-c]
 
 FLAGS
   -c, --update-context         update the CLI context to use the newly created app installation
@@ -1517,6 +1703,7 @@ FLAGS
       --admin-email=<value>    email address of your administrator user.
       --admin-pass=<value>     password of your administrator user.
       --admin-user=<value>     Username for your administrator user.
+      --auto-updates           activate automatic updates for your TYPO3 installation.
       --host=<value>           host to initially configure your TYPO3 installation with; needs to be created separately.
       --install-mode=<option>  (required) [default: composer] The installation mode your TYPO3 will be installed with.
                                <options: composer|symlink>
@@ -1564,6 +1751,13 @@ FLAG DESCRIPTIONS
     If unspecified, an adequate username will be generated.
     After the installation is finished, the username can be changed and additional administrator users can be created.
 
+  --auto-updates  activate automatic updates for your TYPO3 installation.
+
+    Automatic updates install new versions of TYPO3 within the update range that mittwald defines for the installed
+    version. If you install an older version with --version and a newer version within the update range is available, it
+    is installed right away after the installation.
+    If unspecified, automatic updates stay deactivated. Use the "mw app auto-update" commands to change this later.
+
   --host=<value>  host to initially configure your TYPO3 installation with; needs to be created separately.
 
     Specify a host which will be used during the installation and as an initial host for the TYPO3 configuration.
@@ -1603,8 +1797,8 @@ Creates new WordPress installation.
 ```
 USAGE
   $ mw app install wordpress --version <value> [--token <value>] [-p <value>] [-q] [--host <value>] [--admin-user <value>]
-    [--admin-email <value>] [--admin-pass <value>] [--site-title <value>] [-w] [--wait-timeout <value>] [--install-path
-    <value>] [-c]
+    [--admin-email <value>] [--admin-pass <value>] [--site-title <value>] [--auto-updates] [-w] [--wait-timeout <value>]
+    [--install-path <value>] [-c]
 
 FLAGS
   -c, --update-context        update the CLI context to use the newly created app installation
@@ -1615,6 +1809,7 @@ FLAGS
       --admin-email=<value>   email address of your administrator user.
       --admin-pass=<value>    password of your administrator user.
       --admin-user=<value>    Username for your administrator user.
+      --auto-updates          activate automatic updates for your WordPress installation.
       --host=<value>          host to initially configure your WordPress installation with; needs to be created
                               separately.
       --install-path=<value>  the installation path of your WordPress application
@@ -1661,6 +1856,13 @@ FLAG DESCRIPTIONS
     If unspecified, an adequate username will be generated.
     After the installation is finished, the username can be changed and additional administrator users can be created.
 
+  --auto-updates  activate automatic updates for your WordPress installation.
+
+    Automatic updates install new versions of WordPress within the update range that mittwald defines for the installed
+    version. If you install an older version with --version and a newer version within the update range is available, it
+    is installed right away after the installation.
+    If unspecified, automatic updates stay deactivated. Use the "mw app auto-update" commands to change this later.
+
   --host=<value>  host to initially configure your WordPress installation with; needs to be created separately.
 
     Specify a host which will be used during the installation and as an initial host for the WordPress configuration.
@@ -1694,19 +1896,23 @@ List installed apps in a project.
 ```
 USAGE
   $ mw app list -o txt|json|yaml|csv|tsv [--token <value>] [-x] [--no-header] [--no-truncate]
-    [--no-relative-dates] [--csv-separator ,|;] [-p <value>]
+    [--no-relative-dates] [--csv-separator ,|;] [-p <value>] [--auto-updates-activated] [--auto-updates-supported]
 
 FLAGS
-  -o, --output=<option>         (required) [default: txt] output in a more machine friendly format
-                                <options: txt|json|yaml|csv|tsv>
-  -p, --project-id=<value>      ID or short ID of a project; this flag is optional if a default project is set in the
-                                context
-  -x, --extended                show extended information
-      --csv-separator=<option>  [default: ,] separator for CSV output (only relevant for CSV output)
-                                <options: ,|;>
-      --no-header               hide table header
-      --no-relative-dates       show dates in absolute format, not relative (only relevant for txt output)
-      --no-truncate             do not truncate output (only relevant for txt output)
+  -o, --output=<option>              (required) [default: txt] output in a more machine friendly format
+                                     <options: txt|json|yaml|csv|tsv>
+  -p, --project-id=<value>           ID or short ID of a project; this flag is optional if a default project is set in
+                                     the context
+  -x, --extended                     show extended information
+      --[no-]auto-updates-activated  only list app installations with (or, when negated, without) activated automatic
+                                     updates
+      --[no-]auto-updates-supported  only list app installations that support (or, when negated, do not support)
+                                     automatic updates
+      --csv-separator=<option>       [default: ,] separator for CSV output (only relevant for CSV output)
+                                     <options: ,|;>
+      --no-header                    hide table header
+      --no-relative-dates            show dates in absolute format, not relative (only relevant for txt output)
+      --no-truncate                  do not truncate output (only relevant for txt output)
 
 AUTHENTICATION FLAGS
   --token=<value>  API token to use for authentication (overrides environment and config file). NOTE: watch out that
@@ -1714,6 +1920,11 @@ AUTHENTICATION FLAGS
 
 DESCRIPTION
   List installed apps in a project.
+
+EXAMPLES
+  List app installations where automatic updates could be activated
+
+    $ mw app list --auto-updates-supported --no-auto-updates-activated
 
 FLAG DESCRIPTIONS
   -p, --project-id=<value>  ID or short ID of a project; this flag is optional if a default project is set in the context
@@ -1884,14 +2095,17 @@ Update properties of an app installation (use 'upgrade' to update the app versio
 ```
 USAGE
   $ mw app update [INSTALLATION-ID] [--token <value>] [-q] [--description <value>] [--entrypoint <value>]
-    [--document-root <value>]
+    [--document-root <value>] [--auto-updates] [-f] [--create-backup]
 
 ARGUMENTS
   [INSTALLATION-ID]  ID or short ID of an app installation; this argument is optional if a default app installation is
                      set in the context.
 
 FLAGS
+  -f, --force                  do not ask for confirmation.
   -q, --quiet                  suppress process output and only display a machine-readable summary
+      --[no-]auto-updates      activate or deactivate automatic updates
+      --[no-]create-backup     create a project backup before installing a pending update.
       --description=<value>    update the description of the app installation
       --document-root=<value>  update the document root of the app installation
       --entrypoint=<value>     update the entrypoint of the app installation (Python and Node.js only)
@@ -1900,11 +2114,38 @@ AUTHENTICATION FLAGS
   --token=<value>  API token to use for authentication (overrides environment and config file). NOTE: watch out that
                    tokens passed via this flag might be logged in your shell history.
 
+EXAMPLES
+  Activate automatic updates without confirmation
+
+    $ mw app update a-XXXXXX --auto-updates --force
+
+  Deactivate automatic updates
+
+    $ mw app update a-XXXXXX --no-auto-updates
+
 FLAG DESCRIPTIONS
+  -f, --force  do not ask for confirmation.
+
+    When an update within the update range is pending, activating automatic updates installs it right away; this flag
+    skips the confirmation for that. Only takes effect together with --auto-updates.
+
   -q, --quiet  suppress process output and only display a machine-readable summary
 
     This flag controls if you want to see the process output or only a summary. When using mw non-interactively (e.g. in
     scripts), you can use this flag to easily get the IDs of created resources for further processing.
+
+  --[no-]auto-updates  activate or deactivate automatic updates
+
+    Activates (--auto-updates) or deactivates (--no-auto-updates) automatic updates of the app installation. If omitted,
+    the setting will not be changed. When an update within the update range is pending, activating automatic updates
+    installs it right away; see "mw app auto-update enable" for details.
+
+  --[no-]create-backup  create a project backup before installing a pending update.
+
+    When an update within the update range is pending, activating automatic updates installs it right away and without
+    the daily backup that precedes regular automatic updates. Unless this flag is negated, a project backup (kept for 7
+    days) is created and awaited before automatic updates are activated. If no update is pending, no backup is created.
+    Only takes effect together with --auto-updates.
 
   --description=<value>  update the description of the app installation
 
