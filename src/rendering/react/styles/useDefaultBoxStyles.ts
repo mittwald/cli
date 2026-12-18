@@ -1,4 +1,5 @@
 import { BoxProps, useStdout } from "ink";
+import { isInteractiveOutput } from "../../lib/terminal.js";
 
 /**
  * Provides default box styles based on the terminal output environment. If the
@@ -12,7 +13,7 @@ import { BoxProps, useStdout } from "ink";
 export default function useDefaultBoxStyles(): Partial<BoxProps> {
   const { stdout } = useStdout();
 
-  if ("isTTY" in stdout && stdout.isTTY) {
+  if (isInteractiveOutput(stdout)) {
     return {
       borderStyle: "single",
       paddingX: 2,

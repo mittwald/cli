@@ -3,7 +3,7 @@ import { GetBaseCommand } from "../../lib/basecommands/GetBaseCommand.js";
 import { Args, Flags } from "@oclif/core";
 import { withContainerAndStackId } from "../../lib/resources/container/flags.js";
 import { projectFlags } from "../../lib/resources/project/flags.js";
-import { printToPager } from "../../lib/util/pager.js";
+import { printToPager, shouldUsePager } from "../../lib/util/pager.js";
 import { createHttp2Adapter } from "../../lib/resources/container/http2_adapter.js";
 import { assertStatus } from "@mittwald/api-client-commons";
 
@@ -71,7 +71,7 @@ export class Logs extends BaseCommand {
       this.config,
     );
 
-    const usePager = process.stdin.isTTY && !flags["no-pager"];
+    const usePager = shouldUsePager(flags["no-pager"]);
     const logs = await this.fetchLogs(stackId, serviceId, flags);
 
     if (usePager) {

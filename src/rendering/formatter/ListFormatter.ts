@@ -3,7 +3,7 @@ import { Flags } from "@oclif/core";
 import { PrinterFactory } from "../Printer.js";
 import { stdout } from "@oclif/core/ux";
 import Table, { ListColumns } from "./Table.js";
-import { getTerminalWidth } from "../lib/getTerminalWidth.js";
+import { getTerminalWidth } from "../lib/terminal.js";
 import TableColumnRenderer from "./TableColumnRenderer.js";
 import { TableRenderer } from "./TableRenderer.js";
 import TableCSVRenderer from "./TableCSVRenderer.js";

@@ -3,7 +3,7 @@ import { GetBaseCommand } from "../../../lib/basecommands/GetBaseCommand.js";
 import { Args, Flags } from "@oclif/core";
 import { BaseCommand } from "../../../lib/basecommands/BaseCommand.js";
 import { assertStatus } from "@mittwald/api-client-commons";
-import { printToPager } from "../../../lib/util/pager.js";
+import { printToPager, shouldUsePager } from "../../../lib/util/pager.js";
 
 export type PathParams =
   MittwaldAPIV2.Paths.V2CronjobsCronjobIdExecutionsExecutionId.Get.Parameters.Path;
@@ -40,7 +40,7 @@ export class Logs extends BaseCommand {
 
     const cronjobId = args["cronjob-id"];
     const executionId = args["execution-id"];
-    const usePager = process.stdin.isTTY && !flags["no-pager"];
+    const usePager = shouldUsePager(flags["no-pager"]);
 
     const cronJob = await this.apiClient.cronjob.getCronjob({
       cronjobId,
