@@ -255,6 +255,9 @@
       "project": {
         "description": "Manage your projects, and also any kinds of user memberships concerning these projects.",
         "subtopics": {
+          "api-token": {
+            "description": "Manage API tokens that are bound to a single project"
+          },
           "filesystem": {
             "description": "Interact with the filesystem of your project"
           },
