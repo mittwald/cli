@@ -1,5 +1,5 @@
 import { makeProjectFlagSet } from "../project/flags.js";
-import { assertStatus } from "@mittwald/api-client-commons";
+import { fetchAllPages } from "../../apiutil/pagination.js";
 import { validate as validateUuid } from "uuid";
 import FlagSetBuilder from "../../context/FlagSetBuilder.js";
 
@@ -13,10 +13,11 @@ export const {
       return id;
     }
 
-    const response = await apiClient.mail.listMailAddresses({ projectId });
-    assertStatus(response, 200);
+    const addresses = await fetchAllPages((page) =>
+      apiClient.mail.listMailAddresses({ projectId, queryParameters: page }),
+    );
 
-    const address = response.data.find((address) => address.address === id);
+    const address = addresses.find((address) => address.address === id);
     if (!address) {
       throw new Error(`mail address with id "${id}" not found`);
     }

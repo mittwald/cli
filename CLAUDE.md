@@ -103,6 +103,13 @@ providers:
   `databases` property of `app.patchAppinstallation`. Searching the spec for
   paths containing the resource name will miss such successors; check the
   resource's own `PATCH` endpoint too.
+- Many list operations are paginated (they accept `limit` and `skip` query
+  parameters). Always fetch them with `fetchAllPages` from
+  `src/lib/apiutil/pagination.ts`, never with a single request: the API's
+  default limit only covers the first page. This applies to list commands
+  (return the items from `getData`) and to lookups such as resolving a name to
+  an ID. Keep its default page size, since some operations reject limits above
+  an undocumented maximum. See "Paginated list operations" in `CONTRIBUTING.md`.
 
 ## Coding hints
 

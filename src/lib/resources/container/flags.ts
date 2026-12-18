@@ -3,6 +3,7 @@ import FlagSetBuilder, { CommandType } from "../../context/FlagSetBuilder.js";
 import Context, { contextIDNormalizers } from "../../context/Context.js";
 import { withProjectId } from "../project/flags.js";
 import { Config } from "@oclif/core";
+import { fetchAllPages } from "../../apiutil/pagination.js";
 
 async function normalize(
   apiClient: MittwaldAPIV2Client,
@@ -53,13 +54,14 @@ export async function findContainerInProject(
   projectId: string,
   containerId: string,
 ): Promise<[string, string]> {
-  const containerResp = await apiClient.container.listServices({
-    projectId,
-  });
+  const containers = await fetchAllPages((page) =>
+    apiClient.container.listServices({
+      projectId,
+      queryParameters: page,
+    }),
+  );
 
-  assertStatus(containerResp, 200);
-
-  for (const container of containerResp.data) {
+  for (const container of containers) {
     if (
       container.shortId === containerId ||
       container.id === containerId ||

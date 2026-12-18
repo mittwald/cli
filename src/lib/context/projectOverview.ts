@@ -1,6 +1,7 @@
 import { MittwaldAPIV2, MittwaldAPIV2Client } from "@mittwald/api-client";
 import { assertStatus } from "@mittwald/api-client-commons";
 import { getAppInstallationFromUuid } from "../resources/app/uuid.js";
+import { fetchAllPages } from "../apiutil/pagination.js";
 
 type AppLinkedDatabase = MittwaldAPIV2.Components.Schemas.AppLinkedDatabase;
 
@@ -97,12 +98,14 @@ async function fetchStacksAndContainers(
   warnings: string[],
 ): Promise<{ stacks: StackSummary[]; containers: ContainerSummary[] }> {
   try {
-    const stackResponse = await apiClient.container.listStacks({
-      projectId,
-    });
-    assertStatus(stackResponse, 200);
+    const stackItems = await fetchAllPages((page) =>
+      apiClient.container.listStacks({
+        projectId,
+        queryParameters: page,
+      }),
+    );
 
-    const stacks: StackSummary[] = stackResponse.data.map((stack) => ({
+    const stacks: StackSummary[] = stackItems.map((stack) => ({
       id: stack.id,
       shortId: (stack as { shortId?: string }).shortId,
       description: stack.description,
@@ -110,7 +113,7 @@ async function fetchStacksAndContainers(
       volumes: stack.volumes?.length ?? 0,
     }));
 
-    const containers: ContainerSummary[] = stackResponse.data.flatMap((stack) =>
+    const containers: ContainerSummary[] = stackItems.flatMap((stack) =>
       (stack.services ?? []).map((service) => ({
         id: service.id,
         shortId: service.shortId,
@@ -197,18 +200,18 @@ export async function fetchProjectOverview(
   }
 
   try {
-    const [projectResponse, appInstallationsResponse] = await Promise.all([
+    const [projectResponse, appInstallations] = await Promise.all([
       apiClient.project.getProject({
         projectId,
       }),
-      apiClient.app.listAppinstallations({
-        projectId,
-      }),
+      fetchAllPages((page) =>
+        apiClient.app.listAppinstallations({
+          projectId,
+          queryParameters: page,
+        }),
+      ),
     ]);
     assertStatus(projectResponse, 200);
-    assertStatus(appInstallationsResponse, 200);
-
-    const appInstallations = appInstallationsResponse.data;
 
     const [databaseById, stackAndContainerData] = await Promise.all([
       fetchDatabaseLookup(apiClient, projectId, warnings),

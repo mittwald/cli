@@ -191,15 +191,14 @@ export async function listAppInstallationsByAutoUpdateState(
   filter: { autoUpdatesSupported?: boolean; autoUpdatesActivated?: boolean },
   pageSize?: number,
 ): Promise<AppAppInstallation[]> {
-  return fetchAllPages(async (page) => {
-    const response = await apiClient.app.listAppinstallations({
-      projectId,
-      queryParameters: { ...filter, ...page },
-    });
-    assertStatus(response, 200);
-
-    return response.data;
-  }, pageSize);
+  return fetchAllPages(
+    (page) =>
+      apiClient.app.listAppinstallations({
+        projectId,
+        queryParameters: { ...filter, ...page },
+      }),
+    pageSize,
+  );
 }
 
 export type AutoUpdateState = "on" | "off" | "stopped";
