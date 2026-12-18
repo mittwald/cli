@@ -154,7 +154,7 @@ The service name defaults to the name of the current directory (lowercased, with
     const serviceName = this.getServiceName();
 
     await p.runStep("Checking dev tools ...", async () => {
-      checkRequiredTools();
+      await checkRequiredTools();
     });
 
     const environment = await parseEnvironmentVariables(
