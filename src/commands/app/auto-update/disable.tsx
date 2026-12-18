@@ -12,6 +12,7 @@ import {
   setAutoUpdatesActivated,
 } from "../../../lib/resources/app/autoUpdates.js";
 import { Success } from "../../../rendering/react/components/Success.js";
+import { ProcessRenderer } from "../../../rendering/process/process.js";
 
 type DisableResult = {
   appInstallationIds: string[];
@@ -50,35 +51,45 @@ export default class Disable extends ExecRenderBaseCommand<
   protected async exec(): Promise<DisableResult> {
     const p = makeProcessRenderer(this.flags, "Deactivating automatic updates");
 
-    if (this.flags.all) {
-      if (this.args["installation-id"]) {
-        this.error("an app installation ID must not be combined with --all");
-      }
+    const appInstallationIds = this.flags.all
+      ? await this.disableForProject(p)
+      : await this.disableForAppInstallation(p);
 
-      const projectId = await this.withProjectId(Disable);
-      const deactivated = await deactivateAutoUpdatesForProject(
-        this.apiClient,
-        p,
-        projectId,
-        { force: this.flags.force },
-      );
+    return { appInstallationIds };
+  }
 
-      if (!deactivated) {
-        p.addInfo("automatic updates will not be deactivated");
-        await p.complete(<></>);
-        ux.exit(1);
-      }
-
-      await p.complete(
-        <Success>
-          Automatic updates deactivated for {deactivated.length} app
-          installation(s).
-        </Success>,
-      );
-
-      return { appInstallationIds: deactivated.map((i) => i.id) };
+  private async disableForProject(p: ProcessRenderer): Promise<string[]> {
+    if (this.args["installation-id"]) {
+      this.error("an app installation ID must not be combined with --all");
     }
 
+    const projectId = await this.withProjectId(Disable);
+    const deactivated = await deactivateAutoUpdatesForProject(
+      this.apiClient,
+      p,
+      projectId,
+      { force: this.flags.force },
+    );
+
+    if (!deactivated) {
+      p.addInfo("automatic updates will not be deactivated");
+      await p.complete(<></>);
+      ux.exit(1);
+    }
+
+    await p.complete(
+      <Success>
+        Automatic updates deactivated for {deactivated.length} app
+        installation(s).
+      </Success>,
+    );
+
+    return deactivated.map((i) => i.id);
+  }
+
+  private async disableForAppInstallation(
+    p: ProcessRenderer,
+  ): Promise<string[]> {
     const appInstallationId = await this.withAppInstallationId(Disable);
 
     await p.runStep("deactivating automatic updates", () =>
@@ -87,7 +98,7 @@ export default class Disable extends ExecRenderBaseCommand<
 
     await p.complete(<Success>Automatic updates deactivated.</Success>);
 
-    return { appInstallationIds: [appInstallationId] };
+    return [appInstallationId];
   }
 
   protected render(result: DisableResult): ReactNode {

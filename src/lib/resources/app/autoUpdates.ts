@@ -5,6 +5,7 @@ import { ProcessRenderer } from "../../../rendering/process/process.js";
 import { formatDateLocale } from "../../../rendering/textformat/formatDate.js";
 import Duration from "../../units/Duration.js";
 import { waitUntil } from "../../wait.js";
+import { fetchAllPages } from "../../apiutil/pagination.js";
 import {
   createProjectBackup,
   waitUntilProjectBackupIsCompleted,
@@ -70,6 +71,12 @@ export function toSemVer(version: string): string | undefined {
   return semver.valid(version) ?? semver.coerce(version)?.version;
 }
 
+/** An update candidate together with its external version as SemVer. */
+interface UpdateCandidate {
+  appVersion: AppAppVersion;
+  version: string;
+}
+
 /**
  * Selects the update that would be installed automatically from a list of
  * update candidates: the highest candidate whose external version satisfies the
@@ -78,38 +85,28 @@ export function toSemVer(version: string): string | undefined {
  */
 export function selectPendingAutoUpdate(
   updateConstraint: string,
-  candidates: AppAppVersion[],
+  appVersions: AppAppVersion[],
 ): AppAppVersion | undefined {
-  let selected: AppAppVersion | undefined;
-  let selectedVersion: string | undefined;
+  let newest: UpdateCandidate | undefined;
 
-  for (const candidate of candidates) {
-    if (candidate.breakingNote) {
+  for (const appVersion of appVersions) {
+    const version = toSemVer(appVersion.externalVersion);
+    if (version === undefined) {
       continue;
     }
 
-    const version = toSemVer(candidate.externalVersion);
-    if (!version || !semver.satisfies(version, updateConstraint)) {
-      continue;
-    }
+    const candidate = { appVersion, version };
+    const isWithinUpdateRange = semver.satisfies(version, updateConstraint);
+    const hasBreakingChanges = Boolean(appVersion.breakingNote);
+    const isNewerThanSelected =
+      newest === undefined || compareCandidates(candidate, newest) > 0;
 
-    if (
-      !selected ||
-      !selectedVersion ||
-      compareCandidates(
-        { version, internalVersion: candidate.internalVersion },
-        {
-          version: selectedVersion,
-          internalVersion: selected.internalVersion,
-        },
-      ) > 0
-    ) {
-      selected = candidate;
-      selectedVersion = version;
+    if (isWithinUpdateRange && !hasBreakingChanges && isNewerThanSelected) {
+      newest = candidate;
     }
   }
 
-  return selected;
+  return newest?.appVersion;
 }
 
 /**
@@ -117,17 +114,14 @@ export function selectPendingAutoUpdate(
  * coercion drops a fourth version component (both "2024.1.0.1" and "2024.1.0.2"
  * become "2024.1.0"), ties are broken by the internal version.
  */
-function compareCandidates(
-  a: { version: string; internalVersion: string },
-  b: { version: string; internalVersion: string },
-): number {
+function compareCandidates(a: UpdateCandidate, b: UpdateCandidate): number {
   const byVersion = semver.compare(a.version, b.version);
   if (byVersion !== 0) {
     return byVersion;
   }
 
-  const aInternal = toSemVer(a.internalVersion);
-  const bInternal = toSemVer(b.internalVersion);
+  const aInternal = toSemVer(a.appVersion.internalVersion);
+  const bInternal = toSemVer(b.appVersion.internalVersion);
   if (!aInternal || !bInternal) {
     return 0;
   }
@@ -195,23 +189,17 @@ export async function listAppInstallationsByAutoUpdateState(
   apiClient: MittwaldAPIV2Client,
   projectId: string,
   filter: { autoUpdatesSupported?: boolean; autoUpdatesActivated?: boolean },
-  pageSize = 100,
+  pageSize?: number,
 ): Promise<AppAppInstallation[]> {
-  const result: AppAppInstallation[] = [];
-
-  for (let skip = 0; ; skip += pageSize) {
+  return fetchAllPages(async (page) => {
     const response = await apiClient.app.listAppinstallations({
       projectId,
-      queryParameters: { ...filter, limit: pageSize, skip },
+      queryParameters: { ...filter, ...page },
     });
     assertStatus(response, 200);
 
-    result.push(...response.data);
-
-    if (response.data.length < pageSize) {
-      return result;
-    }
-  }
+    return response.data;
+  }, pageSize);
 }
 
 export type AutoUpdateState = "on" | "off" | "stopped";
@@ -335,15 +323,15 @@ export async function prepareAutoUpdateActivation(
       (createBackup ? "" : ", without a preceding backup"),
   );
 
-  if (!force) {
-    const confirmed = await process.addConfirmation(
-      createBackup
-        ? "create a project backup and activate automatic updates?"
-        : "activate automatic updates without a backup?",
-    );
-    if (!confirmed) {
-      return undefined;
-    }
+  const confirmed = await confirmUnlessForced(
+    process,
+    force,
+    createBackup
+      ? "create a project backup and activate automatic updates?"
+      : "activate automatic updates without a backup?",
+  );
+  if (!confirmed) {
+    return undefined;
   }
 
   if (createBackup) {
@@ -356,6 +344,14 @@ export async function prepareAutoUpdateActivation(
   }
 
   return pending;
+}
+
+async function confirmUnlessForced(
+  process: ProcessRenderer,
+  force: boolean,
+  question: string,
+): Promise<boolean> {
+  return force || (await process.addConfirmation(question));
 }
 
 /**
@@ -409,56 +405,31 @@ export async function activateAutoUpdatesForProject(
 ): Promise<ProjectAutoUpdateActivation[] | undefined> {
   const activations = await process.runStep(
     "checking app installations and pending updates",
-    async () => {
-      const appInstallations = await listAppInstallationsByAutoUpdateState(
-        apiClient,
-        projectId,
-        { autoUpdatesSupported: true, autoUpdatesActivated: false },
-      );
-
-      return Promise.all(
-        appInstallations.map(async (appInstallation) => ({
-          appInstallation,
-          pending: await getPendingAutoUpdate(apiClient, appInstallation),
-        })),
-      );
-    },
+    () => findAutoUpdateActivationsForProject(apiClient, projectId),
   );
 
-  const supported = activations.filter(
-    (a) => a.pending.updateConstraint !== undefined,
-  );
-
-  if (supported.length === 0) {
+  if (activations.length === 0) {
     process.addInfo(
       "no app installations found that support automatic updates and do not have them activated",
     );
     return [];
   }
 
-  for (const { appInstallation, pending } of supported) {
-    const { currentAppVersion, target } = pending;
-    process.addInfo(
-      target
-        ? `${describeAppInstallation(appInstallation)}: will be updated from ${currentAppVersion.externalVersion} to ${target.externalVersion} right away`
-        : `${describeAppInstallation(appInstallation)}: no pending update (${currentAppVersion.externalVersion})`,
-    );
-    addFailureInfo(process, appInstallation);
+  activations.forEach((activation) => addActivationInfo(process, activation));
+
+  const anyUpdatePending = activations.some((a) => a.pending.target);
+  const needsBackup = createBackup && anyUpdatePending;
+
+  const confirmed = await confirmUnlessForced(
+    process,
+    force,
+    `${needsBackup ? "create a project backup and " : ""}activate automatic updates for ${activations.length} app installation(s)?`,
+  );
+  if (!confirmed) {
+    return undefined;
   }
 
-  const anyPending = supported.some((a) => a.pending.target !== undefined);
-  const backup = anyPending && createBackup;
-
-  if (!force) {
-    const confirmed = await process.addConfirmation(
-      `${backup ? "create a project backup and " : ""}activate automatic updates for ${supported.length} app installation(s)?`,
-    );
-    if (!confirmed) {
-      return undefined;
-    }
-  }
-
-  if (backup) {
+  if (needsBackup) {
     await createBackupBeforeAutoUpdate(
       apiClient,
       process,
@@ -467,14 +438,69 @@ export async function activateAutoUpdatesForProject(
     );
   }
 
-  for (const { appInstallation } of supported) {
+  await setAutoUpdatesActivatedForEach(
+    apiClient,
+    process,
+    activations.map((a) => a.appInstallation),
+    true,
+  );
+
+  return activations;
+}
+
+/**
+ * Finds the app installations of a project for which automatic updates can be
+ * activated, together with their pending automatic update.
+ */
+async function findAutoUpdateActivationsForProject(
+  apiClient: MittwaldAPIV2Client,
+  projectId: string,
+): Promise<ProjectAutoUpdateActivation[]> {
+  const appInstallations = await listAppInstallationsByAutoUpdateState(
+    apiClient,
+    projectId,
+    { autoUpdatesSupported: true, autoUpdatesActivated: false },
+  );
+
+  const activations = await Promise.all(
+    appInstallations.map(async (appInstallation) => ({
+      appInstallation,
+      pending: await getPendingAutoUpdate(apiClient, appInstallation),
+    })),
+  );
+
+  return activations.filter((a) => a.pending.updateConstraint !== undefined);
+}
+
+function addActivationInfo(
+  process: ProcessRenderer,
+  { appInstallation, pending }: ProjectAutoUpdateActivation,
+) {
+  const { currentAppVersion, target } = pending;
+  const name = describeAppInstallation(appInstallation);
+
+  process.addInfo(
+    target
+      ? `${name}: will be updated from ${currentAppVersion.externalVersion} to ${target.externalVersion} right away`
+      : `${name}: no pending update (${currentAppVersion.externalVersion})`,
+  );
+  addFailureInfo(process, appInstallation);
+}
+
+async function setAutoUpdatesActivatedForEach(
+  apiClient: MittwaldAPIV2Client,
+  process: ProcessRenderer,
+  appInstallations: AppAppInstallation[],
+  activated: boolean,
+): Promise<void> {
+  const action = activated ? "activating" : "deactivating";
+
+  for (const appInstallation of appInstallations) {
     await process.runStep(
-      `activating automatic updates for ${describeAppInstallation(appInstallation)}`,
-      () => setAutoUpdatesActivated(apiClient, appInstallation.id, true),
+      `${action} automatic updates for ${describeAppInstallation(appInstallation)}`,
+      () => setAutoUpdatesActivated(apiClient, appInstallation.id, activated),
     );
   }
-
-  return supported;
 }
 
 /**
@@ -504,25 +530,23 @@ export async function deactivateAutoUpdatesForProject(
     return [];
   }
 
-  for (const appInstallation of appInstallations) {
-    process.addInfo(describeAppInstallation(appInstallation));
+  appInstallations.forEach((i) => process.addInfo(describeAppInstallation(i)));
+
+  const confirmed = await confirmUnlessForced(
+    process,
+    force,
+    `deactivate automatic updates for ${appInstallations.length} app installation(s)?`,
+  );
+  if (!confirmed) {
+    return undefined;
   }
 
-  if (!force) {
-    const confirmed = await process.addConfirmation(
-      `deactivate automatic updates for ${appInstallations.length} app installation(s)?`,
-    );
-    if (!confirmed) {
-      return undefined;
-    }
-  }
-
-  for (const appInstallation of appInstallations) {
-    await process.runStep(
-      `deactivating automatic updates for ${describeAppInstallation(appInstallation)}`,
-      () => setAutoUpdatesActivated(apiClient, appInstallation.id, false),
-    );
-  }
+  await setAutoUpdatesActivatedForEach(
+    apiClient,
+    process,
+    appInstallations,
+    false,
+  );
 
   return appInstallations;
 }

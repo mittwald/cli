@@ -4,15 +4,12 @@ import { validRange } from "semver";
 import { ProcessRenderer } from "../../../rendering/process/process.js";
 import { compareVersionsBy } from "./versions.js";
 
-type AppSystemSoftwareUpdatePolicy =
-  MittwaldAPIV2.Components.Schemas.AppSystemSoftwareUpdatePolicy;
 type AppSystemSoftwareVersion =
   MittwaldAPIV2.Components.Schemas.AppSystemSoftwareVersion;
 type AppSystemSoftware = MittwaldAPIV2.Components.Schemas.AppSystemSoftware;
 
 type SystemSoftwareUpdate = {
   systemSoftwareVersion: string;
-  updatePolicy: AppSystemSoftwareUpdatePolicy;
 };
 
 /** A map of system-software id to the version it should be pinned to. */
@@ -30,7 +27,6 @@ export async function resolveSystemSoftwareUpdates(
   apiClient: MittwaldAPIV2Client,
   process: ProcessRenderer,
   set: string[],
-  updatePolicy: AppSystemSoftwareUpdatePolicy,
 ): Promise<SystemSoftwareUpdateMap> {
   const systemSoftwares = await listSystemSoftwares(apiClient, process);
 
@@ -45,10 +41,7 @@ export async function resolveSystemSoftwareUpdates(
       versionSpec,
     );
 
-    updates[systemSoftware.id] = {
-      systemSoftwareVersion: version.id,
-      updatePolicy,
-    };
+    updates[systemSoftware.id] = { systemSoftwareVersion: version.id };
   }
 
   return updates;
@@ -64,14 +57,8 @@ export async function updateAppDependencies(
   process: ProcessRenderer,
   appInstallationId: string,
   set: string[],
-  updatePolicy: AppSystemSoftwareUpdatePolicy,
 ): Promise<void> {
-  const updates = await resolveSystemSoftwareUpdates(
-    apiClient,
-    process,
-    set,
-    updatePolicy,
-  );
+  const updates = await resolveSystemSoftwareUpdates(apiClient, process, set);
 
   await patchSystemSoftwareVersions(
     apiClient,

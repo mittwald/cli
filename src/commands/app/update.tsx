@@ -16,6 +16,7 @@ import { CommandFlags } from "../../lib/basecommands/CommandFlags.js";
 import { autoUpdateActivationFlags } from "../../lib/resources/app/autoUpdateFlags.js";
 import { prepareAutoUpdateActivation } from "../../lib/resources/app/autoUpdates.js";
 import { getAppInstallationFromUuid } from "../../lib/resources/app/uuid.js";
+import { ProcessRenderer } from "../../rendering/process/process.js";
 
 type AppSavedUserInput = MittwaldAPIV2.Components.Schemas.AppSavedUserInput;
 
@@ -108,25 +109,7 @@ export class Update extends ExecRenderBaseCommand<typeof Update, void> {
     }
 
     if (updateBody.autoUpdatesActivated) {
-      const appInstallation = await getAppInstallationFromUuid(
-        this.apiClient,
-        appInstallationId,
-      );
-      const pending = await prepareAutoUpdateActivation(
-        this.apiClient,
-        p,
-        appInstallation,
-        {
-          force: this.flags.force,
-          createBackup: this.flags["create-backup"],
-        },
-      );
-
-      if (!pending) {
-        p.addInfo("app installation will not be updated");
-        await p.complete(<></>);
-        ux.exit(1);
-      }
+      await this.prepareAutoUpdateActivation(p, appInstallationId);
     }
 
     this.debug("updating app installation: %O", updateBody);
@@ -140,6 +123,35 @@ export class Update extends ExecRenderBaseCommand<typeof Update, void> {
     });
 
     await p.complete(<Success>App installation successfully updated</Success>);
+  }
+
+  /**
+   * Runs the confirmation and backup steps that precede the activation of
+   * automatic updates; exits if the user declines.
+   */
+  private async prepareAutoUpdateActivation(
+    p: ProcessRenderer,
+    appInstallationId: string,
+  ): Promise<void> {
+    const appInstallation = await getAppInstallationFromUuid(
+      this.apiClient,
+      appInstallationId,
+    );
+    const pending = await prepareAutoUpdateActivation(
+      this.apiClient,
+      p,
+      appInstallation,
+      {
+        force: this.flags.force,
+        createBackup: this.flags["create-backup"],
+      },
+    );
+
+    if (!pending) {
+      p.addInfo("app installation will not be updated");
+      await p.complete(<></>);
+      ux.exit(1);
+    }
   }
 
   protected render(): React.ReactNode {

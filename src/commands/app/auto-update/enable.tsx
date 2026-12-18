@@ -12,10 +12,16 @@ import { autoUpdateActivationFlags } from "../../../lib/resources/app/autoUpdate
 import {
   activateAutoUpdates,
   activateAutoUpdatesForProject,
+  AutoUpdateActivationOptions,
+  PendingAutoUpdate,
   waitUntilAutoUpdateIsInstalled,
 } from "../../../lib/resources/app/autoUpdates.js";
 import { getAppInstallationFromUuid } from "../../../lib/resources/app/uuid.js";
 import { Success } from "../../../rendering/react/components/Success.js";
+import { ProcessRenderer } from "../../../rendering/process/process.js";
+import type { MittwaldAPIV2 } from "@mittwald/api-client";
+
+type AppAppInstallation = MittwaldAPIV2.Components.Schemas.AppAppInstallation;
 
 type EnableResult = {
   appInstallationIds: string[];
@@ -65,42 +71,52 @@ This command also activates automatic updates again after they were stopped beca
 
   protected async exec(): Promise<EnableResult> {
     const p = makeProcessRenderer(this.flags, "Activating automatic updates");
-    const options = {
+
+    const appInstallationIds = this.flags.all
+      ? await this.enableForProject(p)
+      : await this.enableForAppInstallation(p);
+
+    return { appInstallationIds };
+  }
+
+  private get activationOptions(): AutoUpdateActivationOptions {
+    return {
       force: this.flags.force,
       createBackup: this.flags["create-backup"],
     };
+  }
 
-    if (this.flags.all) {
-      if (this.args["installation-id"]) {
-        this.error("an app installation ID must not be combined with --all");
-      }
-
-      const projectId = await this.withProjectId(Enable);
-      const activated = await activateAutoUpdatesForProject(
-        this.apiClient,
-        p,
-        projectId,
-        options,
-      );
-
-      if (!activated) {
-        p.addInfo("automatic updates will not be activated");
-        await p.complete(<></>);
-        ux.exit(1);
-      }
-
-      await p.complete(
-        <Success>
-          Automatic updates activated for {activated.length} app
-          installation(s).
-        </Success>,
-      );
-
-      return {
-        appInstallationIds: activated.map((a) => a.appInstallation.id),
-      };
+  private async enableForProject(p: ProcessRenderer): Promise<string[]> {
+    if (this.args["installation-id"]) {
+      this.error("an app installation ID must not be combined with --all");
     }
 
+    const projectId = await this.withProjectId(Enable);
+    const activated = await activateAutoUpdatesForProject(
+      this.apiClient,
+      p,
+      projectId,
+      this.activationOptions,
+    );
+
+    if (!activated) {
+      p.addInfo("automatic updates will not be activated");
+      await p.complete(<></>);
+      ux.exit(1);
+    }
+
+    await p.complete(
+      <Success>
+        Automatic updates activated for {activated.length} app installation(s).
+      </Success>,
+    );
+
+    return activated.map((a) => a.appInstallation.id);
+  }
+
+  private async enableForAppInstallation(
+    p: ProcessRenderer,
+  ): Promise<string[]> {
     const appInstallationId = await this.withAppInstallationId(Enable);
     const appInstallation = await getAppInstallationFromUuid(
       this.apiClient,
@@ -111,7 +127,7 @@ This command also activates automatic updates again after they were stopped beca
       this.apiClient,
       p,
       appInstallation,
-      options,
+      this.activationOptions,
     );
 
     if (!pending) {
@@ -121,27 +137,35 @@ This command also activates automatic updates again after they were stopped beca
     }
 
     if (this.flags.wait) {
-      if (pending.target) {
-        const { target } = pending;
-        await p.runStep(
-          `waiting for the update to ${target.externalVersion} to be installed`,
-          () =>
-            waitUntilAutoUpdateIsInstalled(
-              this.apiClient,
-              appInstallationId,
-              target.id,
-              appInstallation.lastAutoUpdateFailedAt,
-              this.flags["wait-timeout"],
-            ),
-        );
-      } else {
-        p.addInfo("no update is pending; nothing to wait for");
-      }
+      await this.waitForPendingUpdate(p, appInstallation, pending);
     }
 
     await p.complete(<Success>Automatic updates activated.</Success>);
 
-    return { appInstallationIds: [appInstallationId] };
+    return [appInstallationId];
+  }
+
+  private async waitForPendingUpdate(
+    p: ProcessRenderer,
+    appInstallation: AppAppInstallation,
+    { target }: PendingAutoUpdate,
+  ): Promise<void> {
+    if (!target) {
+      p.addInfo("no update is pending; nothing to wait for");
+      return;
+    }
+
+    await p.runStep(
+      `waiting for the update to ${target.externalVersion} to be installed`,
+      () =>
+        waitUntilAutoUpdateIsInstalled(
+          this.apiClient,
+          appInstallation.id,
+          target.id,
+          appInstallation.lastAutoUpdateFailedAt,
+          this.flags["wait-timeout"],
+        ),
+    );
   }
 
   protected render(result: EnableResult): ReactNode {

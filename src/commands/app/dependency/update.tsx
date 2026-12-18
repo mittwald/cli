@@ -6,12 +6,8 @@ import {
 } from "../../../rendering/process/process_flags.js";
 import { Flags } from "@oclif/core";
 import { ReactNode } from "react";
-import type { MittwaldAPIV2 } from "@mittwald/api-client";
 import { Success } from "../../../rendering/react/components/Success.js";
 import { updateAppDependencies } from "../../../lib/resources/app/dependencies.js";
-
-type AppSystemSoftwareUpdatePolicy =
-  MittwaldAPIV2.Components.Schemas.AppSystemSoftwareUpdatePolicy;
 
 export default class Update extends ExecRenderBaseCommand<typeof Update, void> {
   static summary = "Update the dependencies of an app";
@@ -38,7 +34,7 @@ export default class Update extends ExecRenderBaseCommand<typeof Update, void> {
       summary:
         "(deprecated) set the update policy for the configured dependencies",
       description:
-        'The update policy is deprecated and has no effect. Use the "<%= config.bin %> app auto-update" commands to manage automatic updates of an app.',
+        'The update policy is deprecated and has no effect; its value is ignored. Use the "<%= config.bin %> app auto-update" commands to manage automatic updates of an app.',
       options: ["none", "inheritedFromApp", "patchLevel", "all"],
       deprecated: {
         message:
@@ -49,8 +45,6 @@ export default class Update extends ExecRenderBaseCommand<typeof Update, void> {
 
   protected async exec(): Promise<void> {
     const appInstallationId = await this.withAppInstallationId(Update);
-    const updatePolicy = (this.flags["update-policy"] ??
-      "patchLevel") as AppSystemSoftwareUpdatePolicy;
     const process = makeProcessRenderer(
       this.flags,
       "Updating app dependencies",
@@ -61,7 +55,6 @@ export default class Update extends ExecRenderBaseCommand<typeof Update, void> {
       process,
       appInstallationId,
       this.flags.set,
-      updatePolicy,
     );
 
     await process.complete(

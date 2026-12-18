@@ -174,12 +174,7 @@ export class AppInstaller<TFlagName extends AvailableFlagName> {
       return undefined;
     }
 
-    return resolveSystemSoftwareUpdates(
-      apiClient,
-      process,
-      specs,
-      "patchLevel",
-    );
+    return resolveSystemSoftwareUpdates(apiClient, process, specs);
   }
 
   public render(
