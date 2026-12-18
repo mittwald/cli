@@ -8337,8 +8337,8 @@ __metadata:
   linkType: hard
 
 "marked-terminal@npm:^8.0.0":
-  version: 8.0.1
-  resolution: "marked-terminal@npm:8.0.1"
+  version: 8.0.2
+  resolution: "marked-terminal@npm:8.0.2"
   dependencies:
     cli-table3: ^0.6.5
     emphasize: ^7.0.0
@@ -8352,7 +8352,7 @@ __metadata:
   bin:
     marked-terminal: dist/cli.js
     mt: dist/cli.js
-  checksum: d06f18eb142f038dbd187df5da47b537c1ee40d4a995e2ee1ca17980b5e8e068cd9528ca6998dc52de248edd7de23089231f306e77cd7b2de4b5d5c89576331e
+  checksum: e07ce0ad1d263c1e224dee0a8bf6b4e62d13adce5773944bcf49e60dd8fe899791a9628809cf814da079d74409a9220cd3b61cae7f6f6e3856b98fa615eed1ad
   languageName: node
   linkType: hard
 
