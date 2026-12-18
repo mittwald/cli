@@ -10,16 +10,18 @@ describe("canAskForConfirmation", () => {
 
   it("can ask on an interactive terminal", () => {
     process.stdout.isTTY = true;
-    expect(canAskForConfirmation({ quiet: false })).toBe(true);
+    expect(canAskForConfirmation({ quiet: false, json: undefined })).toBe(true);
   });
 
   it("cannot ask in quiet mode", () => {
     process.stdout.isTTY = true;
-    expect(canAskForConfirmation({ quiet: true })).toBe(false);
+    expect(canAskForConfirmation({ quiet: true, json: undefined })).toBe(false);
   });
 
   it("cannot ask when the output is not a terminal", () => {
     process.stdout.isTTY = false;
-    expect(canAskForConfirmation({ quiet: false })).toBe(false);
+    expect(canAskForConfirmation({ quiet: false, json: undefined })).toBe(
+      false,
+    );
   });
 });
