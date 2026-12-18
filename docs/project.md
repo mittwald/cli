@@ -3,6 +3,11 @@
 
 Manage your projects, and also any kinds of user memberships concerning these projects.
 
+* [`mw project api-token create`](#mw-project-api-token-create)
+* [`mw project api-token get TOKEN-ID`](#mw-project-api-token-get-token-id)
+* [`mw project api-token list`](#mw-project-api-token-list)
+* [`mw project api-token revoke TOKEN-ID`](#mw-project-api-token-revoke-token-id)
+* [`mw project api-token update TOKEN-ID`](#mw-project-api-token-update-token-id)
 * [`mw project backup create`](#mw-project-backup-create)
 * [`mw project backup delete BACKUP-ID`](#mw-project-backup-delete-backup-id)
 * [`mw project backup download BACKUP-ID`](#mw-project-backup-download-backup-id)
@@ -29,6 +34,212 @@ Manage your projects, and also any kinds of user memberships concerning these pr
 * [`mw project ssh [PROJECT-ID]`](#mw-project-ssh-project-id)
 * [`mw project ssh-user list`](#mw-project-ssh-user-list)
 * [`mw project update [PROJECT-ID]`](#mw-project-update-project-id)
+
+## `mw project api-token create`
+
+Create a new API token for a project
+
+```
+USAGE
+  $ mw project api-token create --description <value> --scopes <value>... [--token <value>] [-q] [-p <value>] [--expires
+    <value>]
+
+FLAGS
+  -p, --project-id=<value>   ID or short ID of a project; this flag is optional if a default project is set in the
+                             context
+  -q, --quiet                suppress process output and only display a machine-readable summary
+      --description=<value>  (required) description of the API token
+      --expires=<value>      an interval after which the API token expires (examples: 30m, 30d, 1y).
+      --scopes=<value>...    (required) scopes the API token is restricted to (for example, project:read or app:write)
+
+AUTHENTICATION FLAGS
+  --token=<value>  API token to use for authentication (overrides environment and config file). NOTE: watch out that
+                   tokens passed via this flag might be logged in your shell history.
+
+DESCRIPTION
+  Create a new API token for a project
+
+  The token can only access the given project, restricted to the given scopes. Its secret is only shown once, after
+  creation; with --quiet, the command prints nothing but the secret.
+
+EXAMPLES
+  Create a token for a deployment pipeline that expires in 30 days
+
+    $ mw project api-token create --description "Deployment pipeline" --scopes project:read --scopes app:write \
+      --expires 30d
+
+  Store the secret of a new token in a variable
+
+    MITTWALD_API_TOKEN=$(mw project api-token create --quiet --description "CI" --scopes project:read)
+
+FLAG DESCRIPTIONS
+  -p, --project-id=<value>  ID or short ID of a project; this flag is optional if a default project is set in the context
+
+    May contain a short ID or a full ID of a project; you can also use the "mw context set --project-id=<VALUE>" command
+    to persistently set a default project for all commands that accept this flag.
+
+  -q, --quiet  suppress process output and only display a machine-readable summary
+
+    This flag controls if you want to see the process output or only a summary. When using mw non-interactively (e.g. in
+    scripts), you can use this flag to easily get the IDs of created resources for further processing.
+
+  --scopes=<value>...  scopes the API token is restricted to (for example, project:read or app:write)
+
+    Specify this flag multiple times to grant several scopes. The "scope:" prefix is optional, so project:read and
+    scope:project:read are equivalent. The scope nothing grants no permissions at all.
+```
+
+
+## `mw project api-token get TOKEN-ID`
+
+Get an API token of a project
+
+```
+USAGE
+  $ mw project api-token get TOKEN-ID [--token <value>] [-o txt|json] [-p <value>]
+
+ARGUMENTS
+  TOKEN-ID  ID of the API token
+
+FLAGS
+  -o, --output=<option>     [default: txt] The output format to use; use 'txt' for a human readable text representation,
+                            and 'json' for a machine-readable JSON representation.
+                            <options: txt|json>
+  -p, --project-id=<value>  ID or short ID of a project; this flag is optional if a default project is set in the
+                            context
+
+AUTHENTICATION FLAGS
+  --token=<value>  API token to use for authentication (overrides environment and config file). NOTE: watch out that
+                   tokens passed via this flag might be logged in your shell history.
+
+DESCRIPTION
+  Get an API token of a project
+
+FLAG DESCRIPTIONS
+  -p, --project-id=<value>  ID or short ID of a project; this flag is optional if a default project is set in the context
+
+    May contain a short ID or a full ID of a project; you can also use the "mw context set --project-id=<VALUE>" command
+    to persistently set a default project for all commands that accept this flag.
+```
+
+
+## `mw project api-token list`
+
+List all API tokens of a project
+
+```
+USAGE
+  $ mw project api-token list -o txt|json|yaml|csv|tsv [--token <value>] [-x] [--no-header] [--no-truncate]
+    [--no-relative-dates] [--csv-separator ,|;] [-p <value>]
+
+FLAGS
+  -o, --output=<option>         (required) [default: txt] output in a more machine friendly format
+                                <options: txt|json|yaml|csv|tsv>
+  -p, --project-id=<value>      ID or short ID of a project; this flag is optional if a default project is set in the
+                                context
+  -x, --extended                show extended information
+      --csv-separator=<option>  [default: ,] separator for CSV output (only relevant for CSV output)
+                                <options: ,|;>
+      --no-header               hide table header
+      --no-relative-dates       show dates in absolute format, not relative (only relevant for txt output)
+      --no-truncate             do not truncate output (only relevant for txt output)
+
+AUTHENTICATION FLAGS
+  --token=<value>  API token to use for authentication (overrides environment and config file). NOTE: watch out that
+                   tokens passed via this flag might be logged in your shell history.
+
+DESCRIPTION
+  List all API tokens of a project
+
+FLAG DESCRIPTIONS
+  -p, --project-id=<value>  ID or short ID of a project; this flag is optional if a default project is set in the context
+
+    May contain a short ID or a full ID of a project; you can also use the "mw context set --project-id=<VALUE>" command
+    to persistently set a default project for all commands that accept this flag.
+```
+
+
+## `mw project api-token revoke TOKEN-ID`
+
+Revoke an API token of a project
+
+```
+USAGE
+  $ mw project api-token revoke TOKEN-ID [--token <value>] [-q] [-f] [-p <value>]
+
+ARGUMENTS
+  TOKEN-ID  ID of the API token to revoke
+
+FLAGS
+  -f, --force               do not ask for confirmation
+  -p, --project-id=<value>  ID or short ID of a project; this flag is optional if a default project is set in the
+                            context
+  -q, --quiet               suppress process output and only display a machine-readable summary
+
+AUTHENTICATION FLAGS
+  --token=<value>  API token to use for authentication (overrides environment and config file). NOTE: watch out that
+                   tokens passed via this flag might be logged in your shell history.
+
+DESCRIPTION
+  Revoke an API token of a project
+
+FLAG DESCRIPTIONS
+  -p, --project-id=<value>  ID or short ID of a project; this flag is optional if a default project is set in the context
+
+    May contain a short ID or a full ID of a project; you can also use the "mw context set --project-id=<VALUE>" command
+    to persistently set a default project for all commands that accept this flag.
+
+  -q, --quiet  suppress process output and only display a machine-readable summary
+
+    This flag controls if you want to see the process output or only a summary. When using mw non-interactively (e.g. in
+    scripts), you can use this flag to easily get the IDs of created resources for further processing.
+```
+
+
+## `mw project api-token update TOKEN-ID`
+
+Update an API token of a project
+
+```
+USAGE
+  $ mw project api-token update TOKEN-ID --description <value> [--token <value>] [-q] [-p <value>]
+
+ARGUMENTS
+  TOKEN-ID  ID of the API token to update
+
+FLAGS
+  -p, --project-id=<value>   ID or short ID of a project; this flag is optional if a default project is set in the
+                             context
+  -q, --quiet                suppress process output and only display a machine-readable summary
+      --description=<value>  (required) new description of the API token
+
+AUTHENTICATION FLAGS
+  --token=<value>  API token to use for authentication (overrides environment and config file). NOTE: watch out that
+                   tokens passed via this flag might be logged in your shell history.
+
+DESCRIPTION
+  Update an API token of a project
+
+  Only the description of a token can be changed; to change its scopes or expiry, create a new token and revoke the old
+  one.
+
+EXAMPLES
+  Change the description of a token
+
+    $ mw project api-token update <token-id> --description "Staging deployment pipeline"
+
+FLAG DESCRIPTIONS
+  -p, --project-id=<value>  ID or short ID of a project; this flag is optional if a default project is set in the context
+
+    May contain a short ID or a full ID of a project; you can also use the "mw context set --project-id=<VALUE>" command
+    to persistently set a default project for all commands that accept this flag.
+
+  -q, --quiet  suppress process output and only display a machine-readable summary
+
+    This flag controls if you want to see the process output or only a summary. When using mw non-interactively (e.g. in
+    scripts), you can use this flag to easily get the IDs of created resources for further processing.
+```
+
 
 ## `mw project backup create`
 
