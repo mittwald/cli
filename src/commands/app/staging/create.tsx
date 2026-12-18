@@ -1,6 +1,7 @@
 import { ExecRenderBaseCommand } from "../../../lib/basecommands/ExecRenderBaseCommand.js";
 import { appInstallationArgs } from "../../../lib/resources/app/flags.js";
 import {
+  canAskForConfirmation,
   makeProcessRenderer,
   processFlags,
 } from "../../../rendering/process/process_flags.js";
@@ -41,6 +42,7 @@ type IngressIngress = MittwaldAPIV2.Components.Schemas.IngressIngress;
 
 type Result = {
   stagingAppInstallationId: string;
+  projectId: string;
   hostname: string;
   /** Whether the project has (or now has) a virtual host for the hostname. */
   hasVirtualHost: boolean;
@@ -106,7 +108,7 @@ The staging installation is reachable under the given domain once a virtual host
       char: "f",
       summary: "do not ask for confirmation",
       description:
-        "Confirmation is required when an existing virtual host for the domain already points to another target, which will be replaced.",
+        "Confirmation is required when an existing virtual host for the domain already points to another target, which will be replaced. In quiet mode or when the output is not a terminal, the command cannot ask, and fails in this case unless --force is given.",
     }),
   };
 
@@ -165,6 +167,10 @@ The staging installation is reachable under the given domain once a virtual host
       },
     );
 
+    // Report the ID right away: the success summary is not shown by every
+    // renderer, and waiting below might fail.
+    p.addInfo(`requested staging installation ${stagingAppInstallationId}`);
+
     const ingressId = (virtualHost ?? createdVirtualHost)?.id;
 
     if (wait) {
@@ -195,6 +201,7 @@ The staging installation is reachable under the given domain once a virtual host
 
     return {
       stagingAppInstallationId,
+      projectId: source.projectId,
       hostname,
       hasVirtualHost: ingressId !== undefined,
       createdVirtualHost,
@@ -232,6 +239,12 @@ The staging installation is reachable under the given domain once a virtual host
       return;
     }
 
+    if (!canAskForConfirmation(this.flags)) {
+      throw new Error(
+        `Replacing the current target of ${virtualHost.hostname} needs confirmation, which cannot be asked for in quiet mode or when the output is not a terminal; use --force to confirm it.`,
+      );
+    }
+
     const confirmed = await p.addConfirmation(
       `point ${virtualHost.hostname} to the staging installation instead of ${currentTargetDescription}`,
     );
@@ -262,21 +275,32 @@ The staging installation is reachable under the given domain once a virtual host
         ]),
     );
 
-    return await p.runStep("waiting for the virtual host to be ready", () =>
-      waitUntilVirtualHostIsReady(this.apiClient, ingressId),
-    );
+    try {
+      return await p.runStep("waiting for the virtual host to be ready", () =>
+        waitUntilVirtualHostIsReady(this.apiClient, ingressId),
+      );
+    } catch (err) {
+      await this.deleteVirtualHost({ id: ingressId, hostname });
+      throw err;
+    }
   }
 
-  private async deleteVirtualHost(virtualHost: IngressIngress): Promise<void> {
+  /**
+   * Removes a virtual host that this command created, after a later step
+   * failed.
+   */
+  private async deleteVirtualHost(
+    virtualHost: Pick<IngressIngress, "id" | "hostname">,
+  ): Promise<void> {
     try {
       await this.apiClient.domain.ingressDeleteIngress({
         ingressId: virtualHost.id,
       });
     } catch {
-      // Do not replace the error of the staging request, which is what the
-      // user needs to see; just tell them about the leftover virtual host.
+      // Do not replace the error of the failed step, which is what the user
+      // needs to see; just tell them about the leftover virtual host.
       this.warn(
-        `The virtual host for ${virtualHost.hostname} (${virtualHost.id}) was created, but could not be deleted after the staging request failed; use "mw domain virtualhost delete ${virtualHost.id}" to remove it.`,
+        `The virtual host for ${virtualHost.hostname} (${virtualHost.id}) was created, but could not be deleted after a later step failed; use "mw domain virtualhost delete ${virtualHost.id}" to remove it.`,
       );
     }
   }
@@ -304,11 +328,16 @@ The staging installation is reachable under the given domain once a virtual host
       return result.stagingAppInstallationId;
     }
 
-    const { createdVirtualHost, hostname, stagingAppInstallationId } = result;
+    const {
+      createdVirtualHost,
+      hostname,
+      projectId,
+      stagingAppInstallationId,
+    } = result;
     const output: ReactNode[] = [];
 
     if (!result.hasVirtualHost) {
-      const createCommand = `mw domain virtualhost create --hostname ${hostname} --path-to-app /:${stagingAppInstallationId}`;
+      const createCommand = `mw domain virtualhost create --project-id ${projectId} --hostname ${hostname} --path-to-app /:${stagingAppInstallationId}`;
       output.push(
         <Warning key="no-virtualhost">
           The project has no virtual host for {hostname}, so the staging

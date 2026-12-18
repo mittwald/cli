@@ -18,6 +18,16 @@ export const processFlags = {
 export type ProcessFlags = InferredFlags<typeof processFlags>;
 
 /**
+ * Whether the renderer that {@link makeProcessRenderer} selects for the given
+ * flags can ask the user for confirmation. The renderers for quiet and for
+ * non-interactive output accept every confirmation automatically, so commands
+ * whose confirmation guards a change that is hard to undo should require an
+ * explicit flag (like `--force`) instead when this returns false.
+ */
+export const canAskForConfirmation = (flags: ProcessFlags): boolean =>
+  !flags.quiet && !!process.stdout.isTTY;
+
+/**
  * Create a ProcessRenderer based on the given flags. Currently, only two
  * renderers are available:
  *
