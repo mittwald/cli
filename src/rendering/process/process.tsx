@@ -106,6 +106,30 @@ export class RunnableHandler {
   }
 }
 
+export type ConfirmationOptions = {
+  /**
+   * Fail with a {@link ConfirmationUnavailableError} instead of confirming
+   * automatically when the renderer cannot ask the user (in quiet mode, or when
+   * the output is not a terminal). Use this for confirmations that guard
+   * changes that are hard to undo, in commands that offer `--force` to skip the
+   * confirmation.
+   */
+  required?: boolean;
+};
+
+/**
+ * Thrown by {@link ProcessRenderer.addConfirmation} for a required confirmation
+ * that the renderer cannot ask for.
+ */
+export class ConfirmationUnavailableError extends Error {
+  public constructor(question: string) {
+    super(
+      `Confirmation required (${question}), but it cannot be asked for in quiet mode or when the output is not a terminal; use --force to confirm.`,
+    );
+    this.name = "ConfirmationUnavailableError";
+  }
+}
+
 export interface ProcessRenderer {
   start(): void;
   addStep(title: string): RunnableHandler;
@@ -114,7 +138,14 @@ export interface ProcessRenderer {
     fn: (() => Promise<TRes>) | Promise<TRes>,
   ): Promise<TRes>;
   addInfo(title: string): void;
-  addConfirmation(question: string): Promise<boolean>;
+  /**
+   * Asks the user to confirm. Renderers that cannot ask confirm automatically,
+   * unless the confirmation is `required`.
+   */
+  addConfirmation(
+    question: string,
+    opts?: ConfirmationOptions,
+  ): Promise<boolean>;
   addInput(question: string, mask?: boolean): Promise<string>;
   addSelect<TVal>(
     question: string,

@@ -1,4 +1,5 @@
 import { SimpleProcessRenderer } from "./process_simple.js";
+import { ConfirmationUnavailableError } from "./process.js";
 import {
   describe,
   expect,
@@ -30,6 +31,20 @@ describe("SimpleProcessRenderer", () => {
     renderer.start();
 
     expect(output).toContain("Starting: Test Process\n");
+  });
+
+  it("confirms automatically", async () => {
+    const renderer = new SimpleProcessRenderer("Test Process", testStream);
+
+    await expect(renderer.addConfirmation("delete it")).resolves.toBe(true);
+  });
+
+  it("fails for required confirmations, which it cannot ask for", async () => {
+    const renderer = new SimpleProcessRenderer("Test Process", testStream);
+
+    await expect(
+      renderer.addConfirmation("delete it", { required: true }),
+    ).rejects.toBeInstanceOf(ConfirmationUnavailableError);
   });
 
   it("should display info messages", () => {

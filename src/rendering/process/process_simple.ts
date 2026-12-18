@@ -1,5 +1,7 @@
 import { ReactElement } from "react";
 import {
+  ConfirmationOptions,
+  ConfirmationUnavailableError,
   ProcessRenderer,
   RunnableHandler,
   ProcessStepRunnable,
@@ -91,9 +93,17 @@ export class SimpleProcessRenderer implements ProcessRenderer {
     this.output.write(`Info: ${titleText}\n`);
   }
 
-  public async addConfirmation(question: string): Promise<boolean> {
+  public async addConfirmation(
+    question: string,
+    opts?: ConfirmationOptions,
+  ): Promise<boolean> {
     this.start();
     const questionText = question;
+
+    if (opts?.required) {
+      this.output.write(`Confirm: ${questionText}; cannot be asked\n`);
+      throw new ConfirmationUnavailableError(question);
+    }
 
     this.output.write(`Confirm: ${questionText}; automatically confirmed\n`);
 

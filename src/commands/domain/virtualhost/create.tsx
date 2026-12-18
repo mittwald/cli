@@ -9,13 +9,15 @@ import {
   pathMappingFlags,
 } from "../../../lib/resources/domain/virtualhost/flags.js";
 import { ReactNode } from "react";
-import { assertStatus } from "@mittwald/api-client-commons";
 import { Flags } from "@oclif/core";
 import type { MittwaldAPIV2 } from "@mittwald/api-client";
 import { Success } from "../../../rendering/react/components/Success.js";
 import { Value } from "../../../rendering/react/components/Value.js";
-import { waitUntil } from "../../../lib/wait.js";
 import { Box } from "ink";
+import {
+  createVirtualHost,
+  waitUntilVirtualHostIsReady,
+} from "../../../lib/resources/domain/virtualhost/create.js";
 import { DnsValidationErrors } from "../../../rendering/react/components/Ingress/DnsValidationErrors.js";
 import { OwnershipVerification } from "../../../rendering/react/components/Ingress/OwnershipVerification.js";
 import { needsOwnershipVerification } from "../../../lib/resources/domain/virtualhost/ownership.js";
@@ -65,46 +67,13 @@ export default class Create extends ExecRenderBaseCommand<
     const { hostname } = this.flags;
     const paths = buildIngressPaths(this.flags);
 
-    const { id: ingressId } = await process.runStep(
-      "creating ingress",
-      async () => {
-        const response = await this.apiClient.domain.ingressCreateIngress({
-          data: {
-            projectId,
-            hostname,
-            paths,
-          },
-        });
-
-        assertStatus(response, 201);
-
-        return response.data;
-      },
+    const ingressId = await process.runStep("creating ingress", () =>
+      createVirtualHost(this.apiClient, projectId, hostname, paths),
     );
 
     const ingress = await process.runStep(
       "waiting for ingress to be ready",
-      async (): Promise<IngressIngress> => {
-        return await waitUntil(async () => {
-          const response = await this.apiClient.domain.ingressGetIngress({
-            ingressId,
-          });
-
-          if (response.status !== 200) {
-            return null;
-          }
-
-          // A domain that is not verified gets no IP addresses until it is.
-          if (
-            response.data.ips.v4.length === 0 &&
-            !needsOwnershipVerification(response.data)
-          ) {
-            return null;
-          }
-
-          return response.data;
-        });
-      },
+      () => waitUntilVirtualHostIsReady(this.apiClient, ingressId),
     );
 
     await process.complete(
