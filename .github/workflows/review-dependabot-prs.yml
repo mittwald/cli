@@ -5,7 +5,8 @@ name: Review Dependabot pull requests
 #
 # - Patch updates, the "mittwald-api" group (@mittwald/api-client) and minor
 #   updates of development dependencies are fast-tracked: they are merged as
-#   soon as the required checks pass, without an agent review.
+#   soon as the required checks pass, without an agent review. If the required
+#   checks fail, the agent reviews the PR and fixes them instead.
 # - All other minor and major updates are reviewed by the agent first.
 #
 # Dependabot holds back new versions for a cooldown period (see
@@ -100,9 +101,11 @@ jobs:
     with:
       pr: ${{ matrix.pr }}
       fast-track: true
-    # Environment secrets of "dependency-updates"; they have to be passed by
-    # name even though the caller can't read them.
+    # Environment secrets of "ai-agents" (for the agent, if the checks fail)
+    # and "dependency-updates"; they have to be passed by name even though the
+    # caller can't read them.
     secrets:
+      MITTWALD_AI_API_KEY: ${{ secrets.MITTWALD_AI_API_KEY }}
       DEPENDENCY_APP_CLIENT_ID: ${{ secrets.DEPENDENCY_APP_CLIENT_ID }}
       DEPENDENCY_APP_PRIVATE_KEY: ${{ secrets.DEPENDENCY_APP_PRIVATE_KEY }}
 

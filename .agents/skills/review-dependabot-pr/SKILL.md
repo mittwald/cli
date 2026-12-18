@@ -1,20 +1,27 @@
 ---
 name: review-dependabot-pr
 description:
-  Review a single Dependabot pull request for a minor or major dependency bump,
-  fix CI failures, research migration steps for major versions, commit the
-  fixes, and decide whether the PR can be merged (if trivial) or needs to be
-  escalated to @mittwald/developer-relations. Trigger when asked to review or
-  handle a Dependabot PR by number.
+  Review a single Dependabot pull request for a minor or major dependency bump
+  (or a fast-tracked bump whose required checks failed), fix CI failures,
+  research migration steps for major versions, commit the fixes, and decide
+  whether the PR can be merged (if trivial) or needs to be escalated to
+  @mittwald/developer-relations. Trigger when asked to review or handle a
+  Dependabot PR by number.
 ---
 
 # Review a Dependabot pull request
 
 You get a pull request number. The PR was opened by Dependabot and bumps one or
-more npm packages (or GitHub Actions) by a **minor or major** version. Patch
-bumps, the `mittwald-api` group and minor bumps of development dependencies are
-merged by `.github/workflows/review-dependabot-prs.yml` without a review and
-never reach you.
+more npm packages (or GitHub Actions), usually by a **minor or major** version.
+Patch bumps, the `mittwald-api` group (`@mittwald/api-client`) and minor bumps
+of development dependencies are fast-tracked:
+`.github/workflows/review-dependabot-prs.yml` merges them without a review as
+soon as their required checks pass. They only reach you when their required
+checks **failed**. Your main job for them is to get CI green (step 3); research
+(step 2) can be a short skim of the changes. For `@mittwald/api-client`, a
+failing compile usually means that the API changed: follow the API rules in
+`CLAUDE.md` and adjust the code to the new client methods and types, and never
+hand-roll a removed operation.
 
 Your job, in order:
 
@@ -64,9 +71,9 @@ git log --oneline origin/master..HEAD
 The first commit's message body contains Dependabot's metadata block (the YAML
 between `---` and `...`), listing each `dependency-name`, `dependency-version`,
 `dependency-type` (`direct:production` or `direct:development`) and
-`update-type` (`version-update:semver-minor` / `version-update:semver-major`).
-Grouped PRs (`dependency-group`) update several packages at once; handle every
-package in the group.
+`update-type` (`version-update:semver-patch`, `version-update:semver-minor` or
+`version-update:semver-major`). Grouped PRs (`dependency-group`) update several
+packages at once; handle every package in the group.
 
 Read the previous version from the PR title or from
 `git diff origin/master...HEAD -- package.json`.
@@ -156,8 +163,8 @@ Pay special attention to:
 - Removed or renamed APIs, changed defaults, changed output formatting (this is
   a CLI; changed terminal output is user-visible).
 
-For **minor** bumps, a short skim for deprecations and behavioural changes is
-enough.
+For **minor** and **patch** bumps, a short skim for deprecations and behavioural
+changes is enough. Look closer where it helps to fix a failing check.
 
 ## 3. Get CI green
 
