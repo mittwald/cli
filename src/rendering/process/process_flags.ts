@@ -4,6 +4,7 @@ import { Flags } from "@oclif/core";
 import { SilentProcessRenderer } from "./process_quiet.js";
 import { InferredFlags } from "@oclif/core/interfaces";
 import { SimpleProcessRenderer } from "./process_simple.js";
+import { isInteractiveOutput } from "../lib/terminal.js";
 
 export const processFlags = {
   quiet: Flags.boolean({
@@ -38,7 +39,7 @@ export const makeProcessRenderer = (
     return new SilentProcessRenderer();
   }
 
-  if (!process.stdout.isTTY) {
+  if (!isInteractiveOutput()) {
     return new SimpleProcessRenderer(title, process.stdout);
   }
 

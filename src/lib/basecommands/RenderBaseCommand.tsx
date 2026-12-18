@@ -10,6 +10,7 @@ import { Render } from "../../rendering/react/components/Render.js";
 import { CommandArgs, CommandFlags } from "./CommandFlags.js";
 import { usePromise } from "@mittwald/react-use-promise";
 import { CommandType } from "../context/FlagSetBuilder.js";
+import { isInteractiveOutput } from "../../rendering/lib/terminal.js";
 import ErrorBoundary from "../../rendering/react/components/ErrorBoundary.js";
 
 const renderFlags = {
@@ -61,7 +62,7 @@ export abstract class RenderBaseCommand<
 
     // Increase Ink's default column width of 80 for non-TTY output. Not using
     // Number.MAX_SAFE_INTEGER here because Ink will fail otherwise.
-    if (!process.stdout.isTTY) {
+    if (!isInteractiveOutput()) {
       process.stdout.columns = 100_000;
     }
 
