@@ -12,6 +12,7 @@ Manage backups of your projects
 * [`mw backup schedule delete BACKUP-SCHEDULE-ID`](#mw-backup-schedule-delete-backup-schedule-id)
 * [`mw backup schedule list`](#mw-backup-schedule-list)
 * [`mw backup schedule update BACKUP-SCHEDULE-ID`](#mw-backup-schedule-update-backup-schedule-id)
+* [`mw backup update BACKUP-ID`](#mw-backup-update-backup-id)
 
 ## `mw backup create`
 
@@ -366,5 +367,47 @@ FLAG DESCRIPTIONS
 
     Must be specified as an amount of days between 7 and 400 in the format [amount]d - e.g. '7d' for 7 days. This will
     define the number of days the backup will be kept.
+```
+
+
+## `mw backup update BACKUP-ID`
+
+Change the description or expiration of a backup
+
+```
+USAGE
+  $ mw backup update BACKUP-ID [--token <value>] [-q] [--description <value>] [--expires <value>]
+
+ARGUMENTS
+  BACKUP-ID  ID of a backup.
+
+FLAGS
+  -q, --quiet                suppress process output and only display a machine-readable summary
+      --description=<value>  a new description for the backup.
+      --expires=<value>      an interval after which the backup expires (examples: 30m, 30d, 1y).
+
+AUTHENTICATION FLAGS
+  --token=<value>  API token to use for authentication (overrides environment and config file). NOTE: watch out that
+                   tokens passed via this flag might be logged in your shell history.
+
+DESCRIPTION
+  Change the description or expiration of a backup
+
+  At least one of --description and --expires must be given. The expiration time may be at most one year in the future.
+
+EXAMPLES
+  Keep a backup for 90 days and label it
+
+    $ mw backup update <backup-id> --expires 90d --description "Before WordPress 7.2 update"
+
+  Change only the description of a backup
+
+    $ mw backup update <backup-id> --description "Last good state"
+
+FLAG DESCRIPTIONS
+  -q, --quiet  suppress process output and only display a machine-readable summary
+
+    This flag controls if you want to see the process output or only a summary. When using mw non-interactively (e.g. in
+    scripts), you can use this flag to easily get the IDs of created resources for further processing.
 ```
 
