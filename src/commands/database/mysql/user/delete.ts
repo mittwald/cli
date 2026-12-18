@@ -1,6 +1,7 @@
 import { Args } from "@oclif/core";
 import { DeleteBaseCommand } from "../../../../lib/basecommands/DeleteBaseCommand.js";
 import assertSuccess from "../../../../lib/apiutil/assert_success.js";
+import { assertStatus } from "@mittwald/api-client";
 
 export default class Delete extends DeleteBaseCommand<typeof Delete> {
   static description = "Delete a MySQL user";
@@ -19,7 +20,7 @@ export default class Delete extends DeleteBaseCommand<typeof Delete> {
     const currentMysqlUserData = await this.apiClient.database.getMysqlUser({
       mysqlUserId,
     });
-    assertSuccess(currentMysqlUserData);
+    assertStatus(currentMysqlUserData, 200);
     if (currentMysqlUserData.data.mainUser) {
       throw new Error(
         "The main MySQL user can not be deleted manually. It's deleted only if its database is deleted.",
