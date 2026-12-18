@@ -33,6 +33,21 @@ export const mysqlConnectionFlagsWithTempUser = {
   }),
 };
 
+/**
+ * Flags for the user that is created together with a new MySQL database (by
+ * creating or copying a database).
+ */
+export const mysqlDefaultUserFlags = {
+  "user-password": Flags.string({
+    summary: "the password to use for the default user",
+    env: "MYSQL_PWD",
+  }),
+  "user-external": Flags.boolean({
+    summary: "enable external access for default user",
+    default: false,
+  }),
+};
+
 export const mysqlArgs = {
   "database-id": Args.string({
     description: "The ID or name of the database",

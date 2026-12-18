@@ -5,6 +5,7 @@ Manage databases (like MySQL and Redis) in your projects
 
 * [`mw database list`](#mw-database-list)
 * [`mw database mysql charsets`](#mw-database-mysql-charsets)
+* [`mw database mysql copy DATABASE-ID`](#mw-database-mysql-copy-database-id)
 * [`mw database mysql create`](#mw-database-mysql-create)
 * [`mw database mysql delete DATABASE-ID`](#mw-database-mysql-delete-database-id)
 * [`mw database mysql dump DATABASE-ID`](#mw-database-mysql-dump-database-id)
@@ -89,6 +90,57 @@ AUTHENTICATION FLAGS
 
 DESCRIPTION
   List available MySQL character sets and collations, optionally filtered by a MySQLVersion.
+```
+
+
+## `mw database mysql copy DATABASE-ID`
+
+Copy a MySQL database into a new database
+
+```
+USAGE
+  $ mw database mysql copy DATABASE-ID -d <value> [--token <value>] [-q] [-w] [--wait-timeout <value>] [--user-password
+    <value>] [--user-external]
+
+ARGUMENTS
+  DATABASE-ID  The ID or name of the database
+
+FLAGS
+  -d, --description=<value>    (required) a description for the new database
+  -q, --quiet                  suppress process output and only display a machine-readable summary
+  -w, --wait                   wait for the resource to be ready.
+      --user-external          enable external access for default user
+      --user-password=<value>  [env: MYSQL_PWD] the password to use for the default user
+      --wait-timeout=<value>   [default: 600s] the duration to wait for the resource to be ready (common units like
+                               'ms', 's', 'm' are accepted).
+
+AUTHENTICATION FLAGS
+  --token=<value>  API token to use for authentication (overrides environment and config file). NOTE: watch out that
+                   tokens passed via this flag might be logged in your shell history.
+
+DESCRIPTION
+  Copy a MySQL database into a new database
+
+  The copy is created in the same project as the source database, with a new default user of its own. The data is copied
+  asynchronously; use the --wait flag to wait until the copy has finished.
+
+  When the --quiet flag is set, the command prints the ID of the new database.
+
+EXAMPLES
+  Copy a database, and wait for the copy to finish (the password of the new default user is read from the MYSQL_PWD
+  environment variable)
+
+    $ mw database mysql copy <database-id> --description "WordPress staging" --wait
+
+  Copy a database, and print only the ID of the new database (for example, to use it in a script)
+
+    $ mw database mysql copy <database-id> --description "WordPress staging" --wait --quiet
+
+FLAG DESCRIPTIONS
+  -q, --quiet  suppress process output and only display a machine-readable summary
+
+    This flag controls if you want to see the process output or only a summary. When using mw non-interactively (e.g. in
+    scripts), you can use this flag to easily get the IDs of created resources for further processing.
 ```
 
 
