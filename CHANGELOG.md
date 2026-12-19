@@ -1,3 +1,13 @@
+# [1.32.0](https://github.com/mittwald/cli/compare/v1.31.4...v1.32.0) (2026-12-19)
+
+
+### Features
+
+* add `database mysql copy` command ([#2320](https://github.com/mittwald/cli/issues/2320)) ([cf8f76f](https://github.com/mittwald/cli/commit/cf8f76f282821d42a22a648e12c54cb712e7957d)), closes [#2317](https://github.com/mittwald/cli/issues/2317)
+* **app:** support staging workflows for app installations ([#2313](https://github.com/mittwald/cli/issues/2313)) ([7434308](https://github.com/mittwald/cli/commit/74343080cedd7105da2bf7d24dcd3d3bcf657a05)), closes [#2311](https://github.com/mittwald/cli/issues/2311) [#1970](https://github.com/mittwald/cli/issues/1970) [#2311](https://github.com/mittwald/cli/issues/2311)
+* **backup:** add `backup update` command to change description and expiration ([#2319](https://github.com/mittwald/cli/issues/2319)) ([37a570f](https://github.com/mittwald/cli/commit/37a570fb5e711fa0188093ebdff71e026b8cecb4)), closes [#2316](https://github.com/mittwald/cli/issues/2316)
+* support automatic app updates (`mw app auto-update`) ([#2323](https://github.com/mittwald/cli/issues/2323)) ([e5b59cf](https://github.com/mittwald/cli/commit/e5b59cfce9f30c21e5a936d835d3d574bcb70c40)), closes [#2270](https://github.com/mittwald/cli/issues/2270)
+
 ## [1.31.4](https://github.com/mittwald/cli/compare/v1.31.3...v1.31.4) (2026-12-18)
 
 
