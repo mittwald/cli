@@ -67,7 +67,7 @@
     "dist/**/*.{js,d.ts}"
   ],
   "dependencies": {
-    "@mittwald/api-client": "^4.400.0",
+    "@mittwald/api-client": "^4.566.0",
     "@mittwald/container-deploy": "^3.0.0",
     "@mittwald/react-use-promise": "^2.6.0",
     "@oclif/core": "^5.1.11",
@@ -261,6 +261,9 @@
       "project": {
         "description": "Manage your projects, and also any kinds of user memberships concerning these projects.",
         "subtopics": {
+          "api-token": {
+            "description": "Manage API tokens that are bound to a single project"
+          },
           "filesystem": {
             "description": "Interact with the filesystem of your project"
           },
