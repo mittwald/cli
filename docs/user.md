@@ -39,6 +39,9 @@ AUTHENTICATION FLAGS
 DESCRIPTION
   Create a new API token
 
+  The 'mw user api-token create' command is deprecated and no longer works: for security reasons, API tokens cannot be
+  created using an API token. Create API tokens in mStudio instead: https://studio.mittwald.de/app/profile/api-tokens
+
 FLAG DESCRIPTIONS
   -q, --quiet  suppress process output and only display a machine-readable summary
 
@@ -120,6 +123,9 @@ AUTHENTICATION FLAGS
 
 DESCRIPTION
   Revoke an API token
+
+  The 'mw user api-token revoke' command is deprecated and no longer works: for security reasons, API tokens cannot be
+  deleted using an API token. Delete API tokens in mStudio instead: https://studio.mittwald.de/app/profile/api-tokens
 
 FLAG DESCRIPTIONS
   -q, --quiet  suppress process output and only display a machine-readable summary

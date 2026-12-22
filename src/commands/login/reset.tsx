@@ -33,8 +33,7 @@ export default class Reset extends ExecRenderBaseCommand<
           <Text>Authentication state successfully reset</Text>
           <Note>
             Please keep in mind that this does not invalidate the token on the
-            server. Invalidate your API token using the mStudio web interface,
-            or using the 'mw user api-token revoke' command.
+            server. Invalidate your API token using the mStudio web interface.
           </Note>
         </Box>,
       );
