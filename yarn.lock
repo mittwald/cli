@@ -9406,8 +9406,8 @@ __metadata:
   linkType: hard
 
 "oclif@npm:^6.0.15":
-  version: 6.0.19
-  resolution: "oclif@npm:6.0.19"
+  version: 6.0.20
+  resolution: "oclif@npm:6.0.20"
   dependencies:
     "@aws-sdk/client-cloudfront": ^3.1155.0
     "@aws-sdk/client-s3": ^3.1154.0
@@ -9434,7 +9434,7 @@ __metadata:
     validate-npm-package-name: ^5.0.1
   bin:
     oclif: bin/run.js
-  checksum: 17296a436101b9387d76438cb8cea32f93e7467b832cd1752601b145677d88f8f0481a74be72303a0d11570139af3887c775e08bfad83008817a0e08dbed2850
+  checksum: 6d0d8d59654da32090c1947545d99bb1c278622e122c53fe585e90ec50bcdc8cde171995801c00433388cbc5b8cdc2d44aa7a615c479ed65eb8f8bf4285b4758
   languageName: node
   linkType: hard
 
