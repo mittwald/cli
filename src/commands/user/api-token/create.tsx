@@ -19,11 +19,19 @@ const roleFlags = Flags.custom<Roles>({
   options: ["api_read", "api_write"],
 });
 
+// The CLI can only authenticate with an API token, so this command can never
+// succeed as long as the API denies managing API tokens with an API token.
+const deprecationMessage =
+  "The 'mw user api-token create' command is deprecated and no longer works: for security reasons, API tokens cannot be created using an API token. Create API tokens in mStudio instead: https://studio.mittwald.de/app/profile/api-tokens";
+
 export default class Create extends ExecRenderBaseCommand<
   typeof Create,
   { token: string }
 > {
-  static description = "Create a new API token";
+  static summary = "Create a new API token";
+  static description = deprecationMessage;
+  static state = "deprecated";
+  static deprecationOptions = { message: deprecationMessage };
 
   static flags = {
     ...processFlags,
