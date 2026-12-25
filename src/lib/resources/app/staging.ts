@@ -5,6 +5,7 @@ import { getVirtualHost } from "../domain/virtualhost/ingress.js";
 import { getAppInstallationFromUuid } from "./uuid.js";
 import { waitUntil, WaitTimeoutError } from "../../wait.js";
 import Duration from "../../units/Duration.js";
+import { fetchAllPages } from "../../apiutil/pagination.js";
 
 type AppInstallation = MittwaldAPIV2.Components.Schemas.AppAppInstallation;
 type App = MittwaldAPIV2.Components.Schemas.AppApp;
@@ -45,9 +46,9 @@ export async function listAppInstallations(
   apiClient: MittwaldAPIV2Client,
   projectId: string,
 ): Promise<AppInstallation[]> {
-  const response = await apiClient.app.listAppinstallations({ projectId });
-  assertStatus(response, 200);
-  return response.data;
+  return fetchAllPages((page) =>
+    apiClient.app.listAppinstallations({ projectId, queryParameters: page }),
+  );
 }
 
 /**
