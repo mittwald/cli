@@ -3,16 +3,67 @@
 
 Manage backups of your projects
 
+* [`mw backup contents BACKUP-ID`](#mw-backup-contents-backup-id)
 * [`mw backup create`](#mw-backup-create)
+* [`mw backup database-dump list BACKUP-ID`](#mw-backup-database-dump-list-backup-id)
 * [`mw backup delete BACKUP-ID`](#mw-backup-delete-backup-id)
 * [`mw backup download BACKUP-ID`](#mw-backup-download-backup-id)
 * [`mw backup get BACKUP-ID`](#mw-backup-get-backup-id)
 * [`mw backup list`](#mw-backup-list)
+* [`mw backup restore BACKUP-ID`](#mw-backup-restore-backup-id)
 * [`mw backup schedule create`](#mw-backup-schedule-create)
 * [`mw backup schedule delete BACKUP-SCHEDULE-ID`](#mw-backup-schedule-delete-backup-schedule-id)
 * [`mw backup schedule list`](#mw-backup-schedule-list)
 * [`mw backup schedule update BACKUP-SCHEDULE-ID`](#mw-backup-schedule-update-backup-schedule-id)
 * [`mw backup update BACKUP-ID`](#mw-backup-update-backup-id)
+
+## `mw backup contents BACKUP-ID`
+
+List the files and directories in a backup
+
+```
+USAGE
+  $ mw backup contents BACKUP-ID -o txt|json|yaml|csv|tsv [--token <value>] [-x] [--no-header] [--no-truncate]
+    [--no-relative-dates] [--csv-separator ,|;] [--directory <value>]
+
+ARGUMENTS
+  BACKUP-ID  ID of a backup.
+
+FLAGS
+  -o, --output=<option>         (required) [default: txt] output in a more machine friendly format
+                                <options: txt|json|yaml|csv|tsv>
+  -x, --extended                show extended information
+      --csv-separator=<option>  [default: ,] separator for CSV output (only relevant for CSV output)
+                                <options: ,|;>
+      --directory=<value>       absolute path of the directory inside the backup to list
+      --no-header               hide table header
+      --no-relative-dates       show dates in absolute format, not relative (only relevant for txt output)
+      --no-truncate             do not truncate output (only relevant for txt output)
+
+AUTHENTICATION FLAGS
+  --token=<value>  API token to use for authentication (overrides environment and config file). NOTE: watch out that
+                   tokens passed via this flag might be logged in your shell history.
+
+DESCRIPTION
+  List the files and directories in a backup
+
+  Use the listed paths with "mw backup restore --path" to restore them.
+
+EXAMPLES
+  List the root directory of a backup
+
+    $ mw backup contents <backup-id>
+
+  List a subdirectory of a backup
+
+    $ mw backup contents <backup-id> --directory /html
+
+FLAG DESCRIPTIONS
+  --directory=<value>  absolute path of the directory inside the backup to list
+
+    If omitted, the root directory of the backup is listed.
+```
+
 
 ## `mw backup create`
 
@@ -50,6 +101,39 @@ FLAG DESCRIPTIONS
 
     This flag controls if you want to see the process output or only a summary. When using mw non-interactively (e.g. in
     scripts), you can use this flag to easily get the IDs of created resources for further processing.
+```
+
+
+## `mw backup database-dump list BACKUP-ID`
+
+List the database dumps in a backup
+
+```
+USAGE
+  $ mw backup database-dump list BACKUP-ID -o txt|json|yaml|csv|tsv [--token <value>] [-x] [--no-header] [--no-truncate]
+    [--no-relative-dates] [--csv-separator ,|;]
+
+ARGUMENTS
+  BACKUP-ID  ID of a backup.
+
+FLAGS
+  -o, --output=<option>         (required) [default: txt] output in a more machine friendly format
+                                <options: txt|json|yaml|csv|tsv>
+  -x, --extended                show extended information
+      --csv-separator=<option>  [default: ,] separator for CSV output (only relevant for CSV output)
+                                <options: ,|;>
+      --no-header               hide table header
+      --no-relative-dates       show dates in absolute format, not relative (only relevant for txt output)
+      --no-truncate             do not truncate output (only relevant for txt output)
+
+AUTHENTICATION FLAGS
+  --token=<value>  API token to use for authentication (overrides environment and config file). NOTE: watch out that
+                   tokens passed via this flag might be logged in your shell history.
+
+DESCRIPTION
+  List the database dumps in a backup
+
+  Use the listed names with "mw backup restore --database" to restore a dump.
 ```
 
 
@@ -203,6 +287,87 @@ FLAG DESCRIPTIONS
 
     May contain a short ID or a full ID of a project; you can also use the "mw context set --project-id=<VALUE>" command
     to persistently set a default project for all commands that accept this flag.
+```
+
+
+## `mw backup restore BACKUP-ID`
+
+Restore files or databases from a backup
+
+```
+USAGE
+  $ mw backup restore BACKUP-ID [--token <value>] [-q] [--target-path <value> --path <value>...] [--clear-target ]
+    [--database <value>...] [-f] [-w] [--wait-timeout <value>]
+
+ARGUMENTS
+  BACKUP-ID  ID of a backup.
+
+FLAGS
+  -f, --force                 do not ask for confirmation
+  -q, --quiet                 suppress process output and only display a machine-readable summary
+  -w, --wait                  wait for the resource to be ready.
+      --clear-target          delete existing files in the target directory first
+      --database=<value>...   database dump to restore, as <dump>=<database> or <dump> (can be given multiple times)
+      --path=<value>...       absolute path of a file or directory inside the backup
+      --target-path=<value>   directory to restore the paths into
+      --wait-timeout=<value>  [default: 600s] the duration to wait for the resource to be ready (common units like 'ms',
+                              's', 'm' are accepted).
+
+AUTHENTICATION FLAGS
+  --token=<value>  API token to use for authentication (overrides environment and config file). NOTE: watch out that
+                   tokens passed via this flag might be logged in your shell history.
+
+DESCRIPTION
+  Restore files or databases from a backup
+
+  Use "mw backup contents" to find the paths inside a backup, and "mw backup database-dump list" to find the names of
+  its database dumps. At least one --path or --database is required.
+
+  Restoring overwrites existing data, so the command shows what it is going to restore and asks for confirmation. Use
+  --force to skip the confirmation; it is required in quiet mode and when the command does not run in an interactive
+  terminal.
+
+  The restore runs in the background; use --wait to wait until it has completed.
+
+EXAMPLES
+  Restore a directory to its original location and wait for the restore to complete
+
+    $ mw backup restore <backup-id> --path /html/wordpress/wp-content/uploads --wait
+
+  Restore a database dump into a database
+
+    $ mw backup restore <backup-id> --database <dump>=mysql_abc123 --wait
+
+  Restore a directory into another, empty directory without confirmation
+
+    $ mw backup restore <backup-id> --path /html/wordpress --target-path /html/wordpress-staging --clear-target \
+      --force
+
+FLAG DESCRIPTIONS
+  -q, --quiet  suppress process output and only display a machine-readable summary
+
+    This flag controls if you want to see the process output or only a summary. When using mw non-interactively (e.g. in
+    scripts), you can use this flag to easily get the IDs of created resources for further processing.
+
+  --clear-target  delete existing files in the target directory first
+
+    Without this flag, existing files in the target directory are kept, and overwritten where the backup contains a file
+    with the same path.
+
+  --database=<value>...  database dump to restore, as <dump>=<database> or <dump> (can be given multiple times)
+
+    <dump> is the name of a database dump in the backup. <database> is the ID of the database to restore it into, or its
+    name if the database belongs to the backup's project; it may be another database than the one the dump was taken
+    from. If the dump is named after a database of the backup's project, you can omit =<database> to restore the dump
+    into that database.
+
+  --path=<value>...  absolute path of a file or directory inside the backup
+
+    Can be given multiple times. Without --target-path, each path is restored to its original location.
+
+  --target-path=<value>  directory to restore the paths into
+
+    If omitted, each path is restored to its original location.
 ```
 
 
