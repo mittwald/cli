@@ -206,8 +206,8 @@ function buildFlagsWithDescription(appName: string): AvailableFlags {
     }),
     "auto-updates": Flags.boolean({
       summary: `activate automatic updates for your ${appName} installation.`,
-      description: `Automatic updates install new versions of ${appName} within the update range that mittwald defines for the installed version. If you install an older version with --version and a newer version within the update range is available, it is installed right away after the installation.
-      If unspecified, automatic updates stay deactivated. Use the "<%= config.bin %> app auto-update" commands to change this later.`,
+      description: `Automatic updates install new versions of ${appName} within the update range that mittwald defines for the installed version. If you install an older version with --version and a newer version within the update range is available, it is installed automatically after the installation.
+      New installations start with automatic updates activated if the app supports them, even if this flag is unspecified. If it is specified, the command fails for apps that do not support automatic updates. Use the "<%= config.bin %> app auto-update disable" command to deactivate automatic updates after the installation.`,
       required: false,
       default: false,
     }),
