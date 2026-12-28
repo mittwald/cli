@@ -7818,13 +7818,13 @@ __metadata:
   linkType: hard
 
 "js-yaml@npm:^5.2.0":
-  version: 5.6.0
-  resolution: "js-yaml@npm:5.6.0"
+  version: 5.6.2
+  resolution: "js-yaml@npm:5.6.2"
   dependencies:
     argparse: ^3.0.3
   bin:
     js-yaml: bin/js-yaml.mjs
-  checksum: 3aa360d69830248f19e5e5493d623e2bdb8513674de4f0a7ab0b593cf183ddd2d74b9b7790642f2825ba71b098aed68d9df5f74a9a8b79dd9dd7dbe0d5e8ee17
+  checksum: 0e7bed58d197d933182fc7ae69ac91c78bcef1f1b7860d281ff9672229ebcf76688fcd2a3fec2fe6a2efe7405187a2a2688c98d4fc758ad08af22396df868b2e
   languageName: node
   linkType: hard
 
