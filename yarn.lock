@@ -2846,8 +2846,8 @@ __metadata:
   linkType: hard
 
 "@oclif/plugin-update@npm:^5.0.10":
-  version: 5.0.20
-  resolution: "@oclif/plugin-update@npm:5.0.20"
+  version: 5.0.21
+  resolution: "@oclif/plugin-update@npm:5.0.21"
   dependencies:
     "@inquirer/select": ^2.5.0
     "@oclif/core": ^5.1.18
@@ -2859,7 +2859,7 @@ __metadata:
     proxy-agent: ^8.0.3
     semver: ^7.8.6
     tar-fs: ^2.1.6
-  checksum: e6288c21ba6a071724aeb36d8b46f8616acbfc366b77399412d55439abf40ff7cca1965e405d389f2b8051067ef6a0d1cc8249a912e6dee6e3dd9f8b3271487f
+  checksum: 194ebc11d790fdd2448d54f899e99e9197fdc06ab95461dc9347c39a55de6abdc15290b3fbcad82f57628bbcbc80d28d26366eab143910ac81e415cef48d0ae2
   languageName: node
   linkType: hard
 
