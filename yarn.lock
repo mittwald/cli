@@ -2296,9 +2296,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@mittwald/api-client-commons@npm:^4.571.0":
-  version: 4.571.0
-  resolution: "@mittwald/api-client-commons@npm:4.571.0"
+"@mittwald/api-client-commons@npm:^4.572.0":
+  version: 4.572.0
+  resolution: "@mittwald/api-client-commons@npm:4.572.0"
   dependencies:
     axios: ^1.20.0
     type-fest: ^4.30.0
@@ -2309,22 +2309,22 @@ __metadata:
       optional: true
     "@mittwald/react-use-promise":
       optional: true
-  checksum: bbabcd5abf533eb8f11b82c3d701291b36b4e7c09d87712433f98087b089218d6c5121a6238f148cc0bd6c5bd178b40ebd10b0b7509359b9dad426514493a7ab
+  checksum: 06cc6454bdb7a3b5ca3347f13c11b800a6f6a4ff1cf0b79b8328f3366693ce6857701a4a38ae614dfaf49784b1ea82d4409b2e679736976a998dd6606a719bca
   languageName: node
   linkType: hard
 
 "@mittwald/api-client@npm:^4.400.0":
-  version: 4.571.0
-  resolution: "@mittwald/api-client@npm:4.571.0"
+  version: 4.572.0
+  resolution: "@mittwald/api-client@npm:4.572.0"
   dependencies:
-    "@mittwald/api-client-commons": ^4.571.0
+    "@mittwald/api-client-commons": ^4.572.0
     browser-or-node: ^3.0.0
   peerDependencies:
     "@mittwald/react-use-promise": ^2.6.0 || ^3.0.0 || ^4.0.0
   peerDependenciesMeta:
     "@mittwald/react-use-promise":
       optional: true
-  checksum: 8266036188c1d905599358c9edeb62b9eb85d6c8dbafbf1d8cc2a7088dd0f2f361d999daa8d9d970ba1c4b8758319e15968fc208677f3283a5f1d391cc46b324
+  checksum: 655aef5da067e64bb8c23d9b0aecb73b9f74e561c135ad8e43e4b80fa5ed156ec5d7c371aa01a622e885c07a7ae8ebcfa05661fbc2d6dda0fc9a1685d493d2c4
   languageName: node
   linkType: hard
 
