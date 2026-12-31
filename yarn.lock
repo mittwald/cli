@@ -6035,29 +6035,29 @@ __metadata:
   languageName: node
   linkType: hard
 
-"fast-xml-builder@npm:^1.3.2":
-  version: 1.3.2
-  resolution: "fast-xml-builder@npm:1.3.2"
+"fast-xml-builder@npm:^1.3.4":
+  version: 1.3.4
+  resolution: "fast-xml-builder@npm:1.3.4"
   dependencies:
     path-expression-matcher: ^1.6.2
     xml-naming: ^0.3.0
-  checksum: b7fb70427fd8663001520a59197b590b889a1bb0942ca2f9c62e39b0f22a28eca447293cd8bfdcc5e7c503cd40464f69a75d82e9b6c2d7c88589b997de501f22
+  checksum: a0ebfb345327c8032ebea12c4e5f2a30c14ef4b4c66f4426cb6adcb7acd2cb7eb57f39c36e48b1f8460696b591d89ed4383599d1733744ea53a3cbddc9d997b6
   languageName: node
   linkType: hard
 
 "fast-xml-parser@npm:^5.2.5":
-  version: 5.12.1
-  resolution: "fast-xml-parser@npm:5.12.1"
+  version: 5.12.2
+  resolution: "fast-xml-parser@npm:5.12.2"
   dependencies:
     "@nodable/entities": ^3.1.0
-    fast-xml-builder: ^1.3.2
-    is-unsafe: ^2.0.3
+    fast-xml-builder: ^1.3.4
+    is-unsafe: ^2.0.4
     path-expression-matcher: ^1.6.2
     strnum: ^2.5.1
-    xml-naming: ^0.3.0
+    xml-naming: ^0.3.1
   bin:
     fxparser: src/cli/cli.js
-  checksum: 6d558aa32d3ca4ff87b85835b0fe732870cdd93515bcb7cdf97dd1f2b9d040f5c67829ab8d2a14bfb9f5f40cce8e86e2ac4f0796fabf5858ac2f1a72e7505cf6
+  checksum: b0fa7a5cab6dd30c62678c802c2440c702ad3f4473e7757bc86321346f4fa685e59400dabb664a60270ddc9119347adb9192160b01e8fb1c5584d9f9fb85e7f4
   languageName: node
   linkType: hard
 
@@ -7193,10 +7193,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"is-unsafe@npm:^2.0.3":
-  version: 2.0.3
-  resolution: "is-unsafe@npm:2.0.3"
-  checksum: 5a4749d8b29075bebe7d8adb77562a2638f0a0a1b892c5eaec50485e5c81afddfd6c180a77d1ac05f2b13962e8c60356443577613f3804187d6fad72aa84f125
+"is-unsafe@npm:^2.0.4":
+  version: 2.0.4
+  resolution: "is-unsafe@npm:2.0.4"
+  checksum: c3f79fcad00d563734de6569e21995aebca0758c17bb191a656aed8018391751f8befecbeeba6039f7bcee2ecf3af35b620e4107ac4217fb0f26d4b08980d74c
   languageName: node
   linkType: hard
 
@@ -11945,6 +11945,13 @@ __metadata:
   version: 0.3.0
   resolution: "xml-naming@npm:0.3.0"
   checksum: 842b816c0db75497588dd77ead8a6ff8a6be20b90a8fe24219b425ce91ab797e208eff8b0ddb26c0e1e69bfbc855ce6e4d4fbf7277cbe3785bbe6f28018ac804
+  languageName: node
+  linkType: hard
+
+"xml-naming@npm:^0.3.1":
+  version: 0.3.1
+  resolution: "xml-naming@npm:0.3.1"
+  checksum: 19047fc8572c41b42ef100d2f2e7c5a93122921f80d513154ec355163fe1522c6204682f528fd92add07fe13f795b67b4ba0a3f50d6f0f68920a5c0ca48f9a60
   languageName: node
   linkType: hard
 
