@@ -1,12 +1,15 @@
 import { Flags } from "@oclif/core";
 
-export const databasePurposeFlag = Flags.string({
+export const deprecatedDatabasePurposeFlag = Flags.string({
   summary: "the purpose the database serves for the app installation.",
   description:
-    "Describes how the app installation uses the linked database. Must be one of 'primary', 'cache' or 'custom'.",
+    "This flag has no effect. The purpose is determined by the platform: databases that are created together with an app are 'primary', databases that are linked afterwards are 'custom'.",
   options: ["primary", "cache", "custom"],
-  default: "primary",
-  required: true,
+  required: false,
+  deprecated: {
+    message:
+      'The "--purpose" flag of "app database link" has no effect, since the purpose of a database is determined by the platform.',
+  },
 });
 
 export const databasePurposeSelectorFlag = Flags.string({

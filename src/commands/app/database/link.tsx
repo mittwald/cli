@@ -11,18 +11,18 @@ import { appInstallationArgs } from "../../../lib/resources/app/flags.js";
 import { getAppInstallationFromUuid } from "../../../lib/resources/app/uuid.js";
 import {
   adminUserIdFlag,
-  databasePurposeFlag,
+  deprecatedDatabasePurposeFlag,
 } from "../../../lib/resources/app/database/flags.js";
 import { resolveDatabaseId } from "../../../lib/resources/app/database/lookup.js";
 
 export default class Link extends ExecRenderBaseCommand<typeof Link, void> {
   static summary = "Link a database to an app installation.";
   static description =
-    "Creates a linkage between an app installation and an existing database, so the app can use it for the given purpose.";
+    "Creates a linkage between an app installation and an existing database, so the app can use it.";
 
   static examples = [
     {
-      description: "Link a database as the primary database of an app",
+      description: "Link an additional database to an app",
       command:
         "<%= config.bin %> <%= command.id %> a-XXXXXX --database-id my-database --admin-user-id dbu-XXXXXX",
     },
@@ -41,7 +41,7 @@ export default class Link extends ExecRenderBaseCommand<typeof Link, void> {
         "The ID (UUID) or name of an existing database that should be linked to the app installation. When a name is given, it is resolved against the databases of the app installation's project.",
       required: true,
     }),
-    purpose: databasePurposeFlag,
+    purpose: deprecatedDatabasePurposeFlag,
     "admin-user-id": adminUserIdFlag,
   };
 
@@ -52,11 +52,8 @@ export default class Link extends ExecRenderBaseCommand<typeof Link, void> {
     );
 
     const appInstallationId = await this.withAppInstallationId(Link);
-    const {
-      "database-id": databaseIdentifier,
-      purpose,
-      "admin-user-id": adminUserId,
-    } = this.flags;
+    const { "database-id": databaseIdentifier, "admin-user-id": adminUserId } =
+      this.flags;
 
     const databaseId = await process.runStep("resolving database", async () => {
       const appInstallation = await getAppInstallationFromUuid(
@@ -76,7 +73,7 @@ export default class Link extends ExecRenderBaseCommand<typeof Link, void> {
         data: {
           databases: {
             [databaseId]: {
-              purpose: purpose as "primary" | "cache" | "custom",
+              purpose: "custom",
               databaseUserIds: {
                 admin: adminUserId,
               },
