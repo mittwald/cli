@@ -1079,8 +1079,10 @@ FLAG DESCRIPTIONS
 
     Automatic updates install new versions of Contao within the update range that mittwald defines for the installed
     version. If you install an older version with --version and a newer version within the update range is available, it
-    is installed right away after the installation.
-    If unspecified, automatic updates stay deactivated. Use the "mw app auto-update" commands to change this later.
+    is installed automatically after the installation.
+    New installations start with automatic updates activated if the app supports them, even if this flag is unspecified.
+    If it is specified, the command fails for apps that do not support automatic updates. Use the "mw app auto-update
+    disable" command to deactivate automatic updates after the installation.
 
   --host=<value>  host to initially configure your Contao installation with; needs to be created separately.
 
@@ -1192,8 +1194,10 @@ FLAG DESCRIPTIONS
 
     Automatic updates install new versions of Joomla! within the update range that mittwald defines for the installed
     version. If you install an older version with --version and a newer version within the update range is available, it
-    is installed right away after the installation.
-    If unspecified, automatic updates stay deactivated. Use the "mw app auto-update" commands to change this later.
+    is installed automatically after the installation.
+    New installations start with automatic updates activated if the app supports them, even if this flag is unspecified.
+    If it is specified, the command fails for apps that do not support automatic updates. Use the "mw app auto-update
+    disable" command to deactivate automatic updates after the installation.
 
   --host=<value>  host to initially configure your Joomla! installation with; needs to be created separately.
 
@@ -1290,8 +1294,10 @@ FLAG DESCRIPTIONS
 
     Automatic updates install new versions of Matomo within the update range that mittwald defines for the installed
     version. If you install an older version with --version and a newer version within the update range is available, it
-    is installed right away after the installation.
-    If unspecified, automatic updates stay deactivated. Use the "mw app auto-update" commands to change this later.
+    is installed automatically after the installation.
+    New installations start with automatic updates activated if the app supports them, even if this flag is unspecified.
+    If it is specified, the command fails for apps that do not support automatic updates. Use the "mw app auto-update
+    disable" command to deactivate automatic updates after the installation.
 
   --host=<value>  host to initially configure your Matomo installation with; needs to be created separately.
 
@@ -1389,8 +1395,10 @@ FLAG DESCRIPTIONS
 
     Automatic updates install new versions of Nextcloud within the update range that mittwald defines for the installed
     version. If you install an older version with --version and a newer version within the update range is available, it
-    is installed right away after the installation.
-    If unspecified, automatic updates stay deactivated. Use the "mw app auto-update" commands to change this later.
+    is installed automatically after the installation.
+    New installations start with automatic updates activated if the app supports them, even if this flag is unspecified.
+    If it is specified, the command fails for apps that do not support automatic updates. Use the "mw app auto-update
+    disable" command to deactivate automatic updates after the installation.
 
   --host=<value>  host to initially configure your Nextcloud installation with; needs to be created separately.
 
@@ -1507,8 +1515,10 @@ FLAG DESCRIPTIONS
 
     Automatic updates install new versions of Shopware 5 within the update range that mittwald defines for the installed
     version. If you install an older version with --version and a newer version within the update range is available, it
-    is installed right away after the installation.
-    If unspecified, automatic updates stay deactivated. Use the "mw app auto-update" commands to change this later.
+    is installed automatically after the installation.
+    New installations start with automatic updates activated if the app supports them, even if this flag is unspecified.
+    If it is specified, the command fails for apps that do not support automatic updates. Use the "mw app auto-update
+    disable" command to deactivate automatic updates after the installation.
 
   --host=<value>  host to initially configure your Shopware 5 installation with; needs to be created separately.
 
@@ -1642,8 +1652,10 @@ FLAG DESCRIPTIONS
 
     Automatic updates install new versions of Shopware 6 within the update range that mittwald defines for the installed
     version. If you install an older version with --version and a newer version within the update range is available, it
-    is installed right away after the installation.
-    If unspecified, automatic updates stay deactivated. Use the "mw app auto-update" commands to change this later.
+    is installed automatically after the installation.
+    New installations start with automatic updates activated if the app supports them, even if this flag is unspecified.
+    If it is specified, the command fails for apps that do not support automatic updates. Use the "mw app auto-update
+    disable" command to deactivate automatic updates after the installation.
 
   --host=<value>  host to initially configure your Shopware 6 installation with; needs to be created separately.
 
@@ -1759,8 +1771,10 @@ FLAG DESCRIPTIONS
 
     Automatic updates install new versions of TYPO3 within the update range that mittwald defines for the installed
     version. If you install an older version with --version and a newer version within the update range is available, it
-    is installed right away after the installation.
-    If unspecified, automatic updates stay deactivated. Use the "mw app auto-update" commands to change this later.
+    is installed automatically after the installation.
+    New installations start with automatic updates activated if the app supports them, even if this flag is unspecified.
+    If it is specified, the command fails for apps that do not support automatic updates. Use the "mw app auto-update
+    disable" command to deactivate automatic updates after the installation.
 
   --host=<value>  host to initially configure your TYPO3 installation with; needs to be created separately.
 
@@ -1864,8 +1878,10 @@ FLAG DESCRIPTIONS
 
     Automatic updates install new versions of WordPress within the update range that mittwald defines for the installed
     version. If you install an older version with --version and a newer version within the update range is available, it
-    is installed right away after the installation.
-    If unspecified, automatic updates stay deactivated. Use the "mw app auto-update" commands to change this later.
+    is installed automatically after the installation.
+    New installations start with automatic updates activated if the app supports them, even if this flag is unspecified.
+    If it is specified, the command fails for apps that do not support automatic updates. Use the "mw app auto-update
+    disable" command to deactivate automatic updates after the installation.
 
   --host=<value>  host to initially configure your WordPress installation with; needs to be created separately.
 

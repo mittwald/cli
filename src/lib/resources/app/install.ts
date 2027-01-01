@@ -128,7 +128,7 @@ async function activateAutoUpdatesForNewInstallation(
 
   if (pending.target) {
     process.addInfo(
-      `version ${pending.target.externalVersion} will be installed right away after the installation, since it is within the update range (${pending.updateConstraint})`,
+      `version ${pending.target.externalVersion} will be installed automatically after the installation, since it is within the update range (${pending.updateConstraint})`,
     );
   }
 
