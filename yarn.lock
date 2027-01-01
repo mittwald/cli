@@ -9728,9 +9728,9 @@ __metadata:
   linkType: hard
 
 "parse-duration@npm:^2.0.1":
-  version: 2.2.0
-  resolution: "parse-duration@npm:2.2.0"
-  checksum: ee3aea6c8a0e1b9c7ea36188c49c3c02d3dde56fb2008c691049870f97619603ae26624dbf2ba865a9bc7e9ea9958fba1d19c49c357cbeaed58419a46f4f35a9
+  version: 2.3.2
+  resolution: "parse-duration@npm:2.3.2"
+  checksum: b59a93872fedc34e458b9c03613bba077670f1ad1a5d1a61a5ec20f2863882d27ae819ea69a51a40589e64491f83e8640f25773a1932f5f44608422af2345287
   languageName: node
   linkType: hard
 
