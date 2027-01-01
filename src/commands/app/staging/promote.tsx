@@ -65,11 +65,13 @@ A failed promotion is not rolled back.`;
       summary:
         "uninstall the archived source installation after the promotion, together with its databases",
       description:
-        "Implies --wait. Primary databases are repurposed and all databases are unlinked before uninstalling, since the API does not uninstall an app with a linked primary database. Afterwards, the MySQL databases of the source installation are deleted, unless --keep-source-databases is given or they are also linked to another app installation. The staging installation does not need them: it uses its own copies, made when it was created.",
+        "Implies --wait. The MySQL databases of the source installation are deleted with it, unless --keep-source-databases is given or they are also linked to another app installation. The staging installation does not need them: it uses its own copies, made when it was created.",
     }),
     "keep-source-databases": Flags.boolean({
       summary:
         "with --uninstall-source, unlink the databases of the source installation instead of deleting them",
+      description:
+        "Primary databases cannot be unlinked. If the source installation has one that is not also linked to another app installation, the command fails before promoting the staging installation.",
       dependsOn: ["uninstall-source"],
     }),
   };

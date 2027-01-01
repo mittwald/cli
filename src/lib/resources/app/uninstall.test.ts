@@ -42,15 +42,10 @@ function installation(
 const source = installation("source", [primary, custom, cache]);
 
 describe("planDatabaseCleanup", () => {
-  it("deletes MySQL databases and repurposes primary databases", () => {
+  it("deletes MySQL databases and unlinks Redis databases", () => {
     const plan = planDatabaseCleanup(source, [source], false);
 
-    expect(plan.unlink.map((db) => db.databaseId)).toEqual([
-      "db-primary",
-      "db-custom",
-      "db-redis",
-    ]);
-    expect(plan.repurpose.map((db) => db.databaseId)).toEqual(["db-primary"]);
+    expect(plan.unlink.map((db) => db.databaseId)).toEqual(["db-redis"]);
     expect(plan.delete.map((db) => db.databaseId)).toEqual([
       "db-primary",
       "db-custom",
@@ -61,14 +56,27 @@ describe("planDatabaseCleanup", () => {
   });
 
   it("keeps all databases when requested", () => {
-    const plan = planDatabaseCleanup(source, [], true);
+    const plan = planDatabaseCleanup(
+      installation("x", [custom, cache]),
+      [],
+      true,
+    );
 
     expect(plan.delete).toEqual([]);
+    expect(plan.unlink.map((db) => db.databaseId)).toEqual([
+      "db-custom",
+      "db-redis",
+    ]);
     expect(plan.keep.map((db) => [db.databaseId, db.reason])).toEqual([
-      ["db-primary", "requested"],
       ["db-custom", "requested"],
       ["db-redis", "redis"],
     ]);
+  });
+
+  it("refuses to keep a primary database", () => {
+    expect(() => planDatabaseCleanup(source, [source], true)).toThrow(
+      "The primary database db-primary cannot be kept",
+    );
   });
 
   it("keeps databases that are linked to another installation", () => {
@@ -76,10 +84,31 @@ describe("planDatabaseCleanup", () => {
     const plan = planDatabaseCleanup(source, [source, other], false);
 
     expect(plan.delete.map((db) => db.databaseId)).toEqual(["db-primary"]);
+    expect(plan.unlink).toContainEqual(
+      expect.objectContaining({ databaseId: "db-custom" }),
+    );
     expect(plan.keep).toContainEqual(
       expect.objectContaining({ databaseId: "db-custom", reason: "shared" }),
     );
   });
+
+  it.each([false, true])(
+    "leaves a shared primary database linked (keepDatabases: %s)",
+    (keepDatabases) => {
+      const other = installation("other", [primary]);
+      const plan = planDatabaseCleanup(
+        installation("x", [primary]),
+        [other],
+        keepDatabases,
+      );
+
+      expect(plan.delete).toEqual([]);
+      expect(plan.unlink).toEqual([]);
+      expect(plan.keep).toEqual([
+        expect.objectContaining({ databaseId: "db-primary", reason: "shared" }),
+      ]);
+    },
+  );
 
   it("uses known database names in descriptions", () => {
     const plan = planDatabaseCleanup(installation("x", [primary]), [], false, {
@@ -101,31 +130,20 @@ function mockProcess(): ProcessRenderer {
 
 function mockClient(failOn?: string) {
   const calls: string[] = [];
-  const record = (name: string, status: number) =>
-    jest.fn(async (req: Record<string, unknown>) => {
-      const id =
-        (req.databaseId as string | undefined) ??
-        (req.mysqlDatabaseId as string | undefined) ??
-        Object.keys(
-          (req.data as { databases?: object } | undefined)?.databases ?? {},
-        )[0] ??
-        (req.appInstallationId as string);
-      const call = `${name}:${id}`;
+  const record = (name: string) =>
+    jest.fn(async (req: { appInstallationId: string; databaseId?: string }) => {
+      const call = `${name}:${req.databaseId ?? req.appInstallationId}`;
       calls.push(call);
       if (call === failOn) {
         throw new Error(`${call} failed`);
       }
-      return { status, data: {} };
+      return { status: 204, data: {} };
     });
 
   const apiClient = {
     app: {
-      patchAppinstallation: record("repurpose", 204),
-      unlinkDatabase: record("unlink", 204),
-      uninstallAppinstallation: record("uninstall", 204),
-    },
-    database: {
-      deleteMysqlDatabase: record("delete", 204),
+      unlinkDatabase: record("unlink"),
+      uninstallAppinstallation: record("uninstall"),
     },
   } as unknown as MittwaldAPIV2Client;
 
@@ -133,53 +151,22 @@ function mockClient(failOn?: string) {
 }
 
 describe("uninstallWithDatabases", () => {
-  it("repurposes and unlinks databases before uninstalling, and deletes them afterwards", async () => {
+  it("unlinks only the databases to keep, and leaves deleting the others to the API", async () => {
     const { apiClient, calls } = mockClient();
     const plan = planDatabaseCleanup(source, [source], false);
 
     await uninstallWithDatabases(apiClient, mockProcess(), source, plan);
 
-    expect(calls).toEqual([
-      "repurpose:db-primary",
-      "unlink:db-primary",
-      "unlink:db-custom",
-      "unlink:db-redis",
-      "uninstall:source",
-      "delete:db-primary",
-      "delete:db-custom",
-    ]);
+    expect(calls).toEqual(["unlink:db-redis", "uninstall:source"]);
   });
 
-  it("sends the repurposing through the databases property", async () => {
-    const { apiClient } = mockClient();
-    const plan = planDatabaseCleanup(installation("x", [primary]), [], true);
-
-    await uninstallWithDatabases(apiClient, mockProcess(), source, plan);
-
-    expect(apiClient.app.patchAppinstallation).toHaveBeenCalledWith({
-      appInstallationId: "source",
-      data: { databases: { "db-primary": { purpose: "custom" } } },
-    });
-  });
-
-  it("names the installation and databases that remain when uninstalling fails", async () => {
-    const { apiClient, calls } = mockClient("uninstall:source");
+  it("does not uninstall the installation when unlinking fails", async () => {
+    const { apiClient, calls } = mockClient("unlink:db-redis");
     const plan = planDatabaseCleanup(source, [source], false);
 
     await expect(
       uninstallWithDatabases(apiClient, mockProcess(), source, plan),
-    ).rejects.toThrow(
-      'the app installation "App source" (a-source) and the databases db-primary, db-custom still exist',
-    );
-    expect(calls).not.toContain("delete:db-primary");
-  });
-
-  it("names only the databases that remain when deleting fails", async () => {
-    const { apiClient } = mockClient("delete:db-custom");
-    const plan = planDatabaseCleanup(source, [source], false);
-
-    await expect(
-      uninstallWithDatabases(apiClient, mockProcess(), source, plan),
-    ).rejects.toThrow(/; the databases db-custom still exist/);
+    ).rejects.toThrow('"App source" (a-source) failed; it still exists');
+    expect(calls).toEqual(["unlink:db-redis"]);
   });
 });
