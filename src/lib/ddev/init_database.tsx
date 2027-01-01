@@ -15,8 +15,8 @@ type AppInstallation = MittwaldAPIV2.Components.Schemas.AppAppInstallation;
  *
  * 1. If the `--without-database` flag is set, do not use a database.
  * 2. If the `--database-id` flag is set, use the database with the given ID.
- * 3. If the app installation has a linked database with the purpose "primary", use
- *    that database.
+ * 3. If the app installation has a linked database with the purpose "primary",
+ *    use that database.
  * 4. Otherwise, prompt the user to select a database from the list of databases
  *    present in the project.
  * 5. If interactive input is not available, terminate with an error.
