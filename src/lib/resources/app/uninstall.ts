@@ -24,13 +24,11 @@ export interface KeptDatabase extends PlannedDatabase {
  * uninstalled with {@link uninstallWithDatabases}.
  */
 export interface DatabaseCleanupPlan {
-  /** Every linked database; all of them are unlinked before uninstalling. */
+  /** Databases that must be unlinked before uninstalling, so they are kept. */
   unlink: PlannedDatabase[];
-  /** Primary databases, which must be repurposed before they can be unlinked. */
-  repurpose: PlannedDatabase[];
-  /** MySQL databases that are deleted after uninstalling. */
+  /** MySQL databases that the API deletes together with the installation. */
   delete: PlannedDatabase[];
-  /** Databases that are unlinked, but kept. */
+  /** Databases that are kept. */
   keep: KeptDatabase[];
 }
 
@@ -43,6 +41,10 @@ export function describeDatabase(db: PlannedDatabase): string {
  * about to be uninstalled. MySQL databases are deleted, unless they should be
  * kept or are also linked to another app installation. Redis databases are only
  * unlinked.
+ *
+ * Primary databases cannot be unlinked. They are only kept if they are also
+ * linked to another app installation; otherwise, this function throws an error
+ * if they should be kept.
  */
 export function planDatabaseCleanup(
   installation: Pick<AppInstallation, "id" | "linkedDatabases">,
@@ -52,7 +54,6 @@ export function planDatabaseCleanup(
 ): DatabaseCleanupPlan {
   const plan: DatabaseCleanupPlan = {
     unlink: [],
-    repurpose: [],
     delete: [],
     keep: [],
   };
@@ -72,19 +73,24 @@ export function planDatabaseCleanup(
       name: databaseNames[linked.databaseId],
     };
 
-    plan.unlink.push(db);
-    if (db.purpose === "primary") {
-      plan.repurpose.push(db);
-    }
-
+    const shared = isShared(db.databaseId);
     if (db.kind !== "mysql") {
       plan.keep.push({ ...db, reason: "redis" });
+    } else if (shared) {
+      plan.keep.push({ ...db, reason: "shared" });
     } else if (keepDatabases) {
       plan.keep.push({ ...db, reason: "requested" });
-    } else if (isShared(db.databaseId)) {
-      plan.keep.push({ ...db, reason: "shared" });
     } else {
       plan.delete.push(db);
+      continue;
+    }
+
+    if (db.purpose !== "primary") {
+      plan.unlink.push(db);
+    } else if (!shared) {
+      throw new Error(
+        `The primary database ${describeDatabase(db)} cannot be kept, because it is deleted together with its app installation. Keep the app installation, or back up the database first.`,
+      );
     }
   }
 
@@ -153,14 +159,11 @@ export function describeDatabaseCleanupPlan(plan: DatabaseCleanupPlan): string {
 /**
  * Uninstalls an app installation, together with the databases linked to it.
  *
- * The API refuses to uninstall an app installation that has a linked primary
- * database, and a primary database cannot be unlinked directly. So primary
- * databases are repurposed to "custom" first (through the `databases` property
- * of the installation's PATCH endpoint), then all databases are unlinked, the
- * installation is uninstalled, and finally the planned MySQL databases are
- * deleted.
+ * The API deletes the MySQL databases that are linked to an app installation
+ * when it is uninstalled, except for those that are also linked to another app
+ * installation. So only databases that should be kept are unlinked beforehand.
  *
- * If a step fails, the error names what has not been removed.
+ * If a step fails, the error names the installation, which still exists then.
  */
 export async function uninstallWithDatabases(
   apiClient: MittwaldAPIV2Client,
@@ -169,23 +172,8 @@ export async function uninstallWithDatabases(
   plan: DatabaseCleanupPlan,
 ): Promise<void> {
   const appInstallationId = installation.id;
-  let uninstalled = false;
-  const remaining = new Set(plan.delete.map((db) => db.databaseId));
 
   try {
-    for (const db of plan.repurpose) {
-      await p.runStep(
-        `repurposing primary database ${describeDatabase(db)}`,
-        async () => {
-          const response = await apiClient.app.patchAppinstallation({
-            appInstallationId,
-            data: { databases: { [db.databaseId]: { purpose: "custom" } } },
-          });
-          assertSuccess(response);
-        },
-      );
-    }
-
     for (const db of plan.unlink) {
       await p.runStep(
         `unlinking database ${describeDatabase(db)}`,
@@ -208,35 +196,9 @@ export async function uninstallWithDatabases(
         assertStatus(response, 204);
       },
     );
-    uninstalled = true;
-
-    for (const db of plan.delete) {
-      await p.runStep(`deleting database ${describeDatabase(db)}`, async () => {
-        const response = await apiClient.database.deleteMysqlDatabase({
-          mysqlDatabaseId: db.databaseId,
-        });
-        assertStatus(response, 204);
-      });
-      remaining.delete(db.databaseId);
-    }
   } catch (err) {
-    const leftovers: string[] = [];
-    if (!uninstalled) {
-      leftovers.push(
-        `the app installation ${describeInstallation(installation)}`,
-      );
-    }
-    const remainingDatabases = plan.delete.filter((db) =>
-      remaining.has(db.databaseId),
-    );
-    if (remainingDatabases.length > 0) {
-      leftovers.push(
-        `the databases ${remainingDatabases.map(describeDatabase).join(", ")}`,
-      );
-    }
-
     throw new Error(
-      `Uninstalling ${describeInstallation(installation)} failed; ${leftovers.join(" and ")} still exist and must be removed manually.`,
+      `Uninstalling ${describeInstallation(installation)} failed; it still exists and must be removed manually.`,
       { cause: err },
     );
   }

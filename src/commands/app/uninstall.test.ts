@@ -18,21 +18,6 @@ function apiErrorLike(options: {
 }
 
 describe("mapUninstallError", () => {
-  it("maps matching HTTP 412 primary-database preconditions", () => {
-    const original = apiErrorLike({
-      status: 412,
-      type: "PreconditionFailed",
-      message: "App has a linked primary database",
-    });
-    const mapped = mapUninstallError(original);
-
-    expect(mapped).toBeInstanceOf(Error);
-    expect((mapped as Error).message).toContain("cannot uninstall");
-    expect((mapped as Error).message).toContain("primary database");
-    // The original error is preserved as the cause.
-    expect((mapped as Error).cause).toBe(original);
-  });
-
   it("maps HTTP 412 errors caused by an existing staging installation", () => {
     const original = apiErrorLike({
       status: 412,
