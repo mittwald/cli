@@ -22,7 +22,7 @@ export default class Link extends ExecRenderBaseCommand<typeof Link, void> {
 
   static examples = [
     {
-      description: "Link a database as the primary database of an app",
+      description: "Link an additional database to an app",
       command:
         "<%= config.bin %> <%= command.id %> a-XXXXXX --database-id my-database --admin-user-id dbu-XXXXXX",
     },

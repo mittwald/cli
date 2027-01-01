@@ -566,7 +566,7 @@ FLAGS
   -q, --quiet                  suppress process output and only display a machine-readable summary
       --admin-user-id=<value>  (required) the ID of the database user to link as the administrative user.
       --database-id=<value>    (required) the ID or name of the database to link to the app installation.
-      --purpose=<option>       (required) [default: primary] the purpose the database serves for the app installation.
+      --purpose=<option>       (required) [default: custom] the purpose the database serves for the app installation.
                                <options: primary|cache|custom>
 
 AUTHENTICATION FLAGS
@@ -579,7 +579,7 @@ DESCRIPTION
   Creates a linkage between an app installation and an existing database, so the app can use it for the given purpose.
 
 EXAMPLES
-  Link a database as the primary database of an app
+  Link an additional database to an app
 
     $ mw app database link a-XXXXXX --database-id my-database --admin-user-id dbu-XXXXXX
 
@@ -600,7 +600,9 @@ FLAG DESCRIPTIONS
 
   --purpose=primary|cache|custom  the purpose the database serves for the app installation.
 
-    Describes how the app installation uses the linked database. Must be one of 'primary', 'cache' or 'custom'.
+    Describes how the app installation uses the linked database. Must be one of 'primary', 'cache' or 'custom'. Only
+    managed apps (such as WordPress or TYPO3) have a primary database, which is usually linked during their installation
+    and cannot be unlinked. Use 'custom' for custom apps (such as PHP or Node.js) and for additional databases.
 ```
 
 

@@ -3,9 +3,9 @@ import { Flags } from "@oclif/core";
 export const databasePurposeFlag = Flags.string({
   summary: "the purpose the database serves for the app installation.",
   description:
-    "Describes how the app installation uses the linked database. Must be one of 'primary', 'cache' or 'custom'.",
+    "Describes how the app installation uses the linked database. Must be one of 'primary', 'cache' or 'custom'. Only managed apps (such as WordPress or TYPO3) have a primary database, which is usually linked during their installation and cannot be unlinked. Use 'custom' for custom apps (such as PHP or Node.js) and for additional databases.",
   options: ["primary", "cache", "custom"],
-  default: "primary",
+  default: "custom",
   required: true,
 });
 
