@@ -1,4 +1,5 @@
 import { RenderBaseCommand } from "../../lib/basecommands/RenderBaseCommand.js";
+import { fetchAllPages } from "../../lib/apiutil/pagination.js";
 import React from "react";
 import { Args } from "@oclif/core";
 import { assertStatus, type MittwaldAPIV2 } from "@mittwald/api-client";
@@ -80,10 +81,11 @@ export class VersionInfo extends RenderBaseCommand<typeof VersionInfo> {
   }
 
   private async getApp(appName: string): Promise<App> {
-    const appResult = await this.apiClient.app.listApps();
-    assertStatus(appResult, 200);
+    const apps = await fetchAllPages((page) =>
+      this.apiClient.app.listApps({ queryParameters: page }),
+    );
 
-    const app = appResult.data.find(
+    const app = apps.find(
       (a) => a.name.toLowerCase() === appName.toLowerCase(),
     );
 

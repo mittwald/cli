@@ -1,47 +1,90 @@
 import { describe, expect, it, jest } from "@jest/globals";
+import { ApiClientError, Response } from "@mittwald/api-client-commons";
 import { fetchAllPages, PageParameters } from "./pagination.js";
 
-function pagedSource(items: number[]) {
+type PageResponse = Response<number[], 200 | 403>;
+
+function response(
+  data: number[],
+  totalCount?: number,
+  status: 200 | 403 = 200,
+): PageResponse {
+  const headers = new Map<string, string>();
+  if (totalCount !== undefined) {
+    headers.set("x-pagination-totalcount", String(totalCount));
+  }
+
+  return {
+    status,
+    data,
+    headers: { get: (name: string) => headers.get(name.toLowerCase()) },
+  } as unknown as PageResponse;
+}
+
+/** Simulates a list operation that returns at most `maxLimit` items. */
+function pagedSource(
+  items: number[],
+  { withTotalCount = true, maxLimit = Infinity } = {},
+) {
   return jest.fn(async ({ limit, skip }: PageParameters) =>
-    items.slice(skip, skip + limit),
+    response(
+      items.slice(skip, skip + Math.min(limit, maxLimit)),
+      withTotalCount ? items.length : undefined,
+    ),
   );
 }
 
 describe("fetchAllPages", () => {
-  it("fetches pages until a page is not full", async () => {
-    const fetchPage = pagedSource([1, 2, 3, 4, 5]);
+  it("fetches pages until the total count is reached", async () => {
+    const requestPage = pagedSource([1, 2, 3, 4]);
 
-    const result = await fetchAllPages(fetchPage, 2);
+    const result = await fetchAllPages(requestPage, 2);
 
-    expect(result).toEqual([1, 2, 3, 4, 5]);
-    expect(fetchPage.mock.calls.map(([page]) => page)).toEqual([
+    expect(result).toEqual([1, 2, 3, 4]);
+    expect(requestPage.mock.calls.map(([page]) => page)).toEqual([
       { limit: 2, skip: 0 },
       { limit: 2, skip: 2 },
-      { limit: 2, skip: 4 },
     ]);
   });
 
-  it("fetches one more (empty) page when the last page is full", async () => {
-    const fetchPage = pagedSource([1, 2, 3, 4]);
+  it("keeps fetching when the API returns fewer items than requested", async () => {
+    const requestPage = pagedSource([1, 2, 3, 4, 5], { maxLimit: 2 });
 
-    const result = await fetchAllPages(fetchPage, 2);
+    const result = await fetchAllPages(requestPage, 3);
 
-    expect(result).toEqual([1, 2, 3, 4]);
-    expect(fetchPage).toHaveBeenCalledTimes(3);
+    expect(result).toEqual([1, 2, 3, 4, 5]);
+  });
+
+  it("stops at the first short page without a total count", async () => {
+    const requestPage = pagedSource([1, 2, 3, 4, 5], { withTotalCount: false });
+
+    const result = await fetchAllPages(requestPage, 2);
+
+    expect(result).toEqual([1, 2, 3, 4, 5]);
+    expect(requestPage).toHaveBeenCalledTimes(3);
+  });
+
+  it("stops at an empty page even if the total count says otherwise", async () => {
+    const requestPage = jest.fn(async ({ skip }: PageParameters) =>
+      response(skip === 0 ? [1, 2] : [], 10),
+    );
+
+    expect(await fetchAllPages(requestPage, 2)).toEqual([1, 2]);
+    expect(requestPage).toHaveBeenCalledTimes(2);
   });
 
   it("returns an empty list when there are no items", async () => {
-    const fetchPage = pagedSource([]);
+    const requestPage = pagedSource([]);
 
-    expect(await fetchAllPages(fetchPage, 2)).toEqual([]);
-    expect(fetchPage).toHaveBeenCalledTimes(1);
+    expect(await fetchAllPages(requestPage, 2)).toEqual([]);
+    expect(requestPage).toHaveBeenCalledTimes(1);
   });
 
-  it("passes on errors of a page", async () => {
-    const fetchPage = jest.fn(async () => {
-      throw new Error("boom");
-    });
+  it("fails on an unsuccessful response", async () => {
+    const requestPage = jest.fn(async () => response([], undefined, 403));
 
-    await expect(fetchAllPages(fetchPage)).rejects.toThrow("boom");
+    await expect(fetchAllPages(requestPage)).rejects.toBeInstanceOf(
+      ApiClientError,
+    );
   });
 });

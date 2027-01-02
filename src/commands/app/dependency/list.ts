@@ -1,4 +1,5 @@
 import { Simplify } from "@mittwald/api-client-commons";
+import { fetchAllPages } from "../../../lib/apiutil/pagination.js";
 import { MittwaldAPIV2, MittwaldAPIV2Client } from "@mittwald/api-client";
 import {
   ListBaseCommand,
@@ -24,10 +25,10 @@ export class List extends ListBaseCommand<typeof List, ResponseItem, Response> {
   protected sorter: SorterFunction<ResponseItem> = (a, b) =>
     a.tags[0].localeCompare(b.tags[0]) || a.name.localeCompare(b.name);
 
-  public async getData(): Promise<Response> {
-    return await this.apiClient.app.listSystemsoftwares({
-      pathParameters: {},
-    } as Parameters<typeof this.apiClient.app.listSystemsoftwares>[0]);
+  public async getData(): Promise<ResponseItem[]> {
+    return fetchAllPages((page) =>
+      this.apiClient.app.listSystemsoftwares({ queryParameters: page }),
+    );
   }
 
   protected getColumns(data: ResponseItem[]): ListColumns<ResponseItem> {

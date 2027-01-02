@@ -2,6 +2,7 @@ import { Simplify } from "@mittwald/api-client-commons";
 import { MittwaldAPIV2, MittwaldAPIV2Client } from "@mittwald/api-client";
 import { ListColumns } from "../../../rendering/formatter/ListFormatter.js";
 import { ListBaseCommand } from "../../../lib/basecommands/ListBaseCommand.js";
+import { fetchAllPages } from "../../../lib/apiutil/pagination.js";
 import ListDateColumnFormatter from "../../../rendering/formatter/ListDateColumnFormatter.js";
 
 type ResponseItem = Simplify<
@@ -23,8 +24,10 @@ export default class List extends ListBaseCommand<
     ...ListBaseCommand.baseFlags,
   };
 
-  public async getData(): Promise<Response> {
-    return await this.apiClient.user.listSessions();
+  public async getData(): Promise<ResponseItem[]> {
+    return fetchAllPages((page) =>
+      this.apiClient.user.listSessions({ queryParameters: page }),
+    );
   }
 
   protected getColumns(): ListColumns<ResponseItem> {

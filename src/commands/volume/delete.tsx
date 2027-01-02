@@ -1,4 +1,5 @@
 import { ExecRenderBaseCommand } from "../../lib/basecommands/ExecRenderBaseCommand.js";
+import { fetchAllPages } from "../../lib/apiutil/pagination.js";
 import {
   makeProcessRenderer,
   processFlags,
@@ -74,12 +75,14 @@ export class Delete extends ExecRenderBaseCommand<typeof Delete, Result> {
 
     // Delete the actual volume data if it exists
     await process.runStep("deleting volume", async () => {
-      const volumesResponse = await this.apiClient.container.listVolumes({
-        projectId,
-      });
-      assertStatus(volumesResponse, 200);
+      const volumes = await fetchAllPages((page) =>
+        this.apiClient.container.listVolumes({
+          projectId,
+          queryParameters: page,
+        }),
+      );
 
-      const volume = volumesResponse.data.find(
+      const volume = volumes.find(
         (v) => v.name === volumeName && v.stackId === stackId,
       );
 

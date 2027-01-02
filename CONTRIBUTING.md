@@ -143,8 +143,9 @@ for more complex commands.
 #### List commands
 
 List commands should be implemented by inheriting the `ListBaseCommand` and
-implementing the abstract `getData` and `mapData` methods. Typically, you will
-also want to override the `getColumns` method.
+implementing the abstract `getData` method; override `mapData` to transform the
+items of an API response. Typically, you will also want to override the
+`getColumns` method.
 
 Some implementation hints regarding the table output:
 
@@ -177,6 +178,38 @@ return {
 Every list command should support the `--output=txt|csv|json|yaml` flags to
 control the output format. This is automatically supported when inheriting from
 `ListBaseCommand`.
+
+##### Paginated list operations
+
+Many list operations of the mStudio API are paginated: they accept `limit` and
+`skip` query parameters, and without them only return the first page, whose size
+is the API's default limit. Fetch such operations with `fetchAllPages` (from
+`src/lib/apiutil/pagination.ts`), which requests pages until it has as many
+items as the `X-Pagination-TotalCount` response header says, and return the
+items from `getData`:
+
+```ts
+public async getData(): Promise<ResponseItem[]> {
+  const projectId = await this.withProjectId(List);
+  return fetchAllPages((page) =>
+    this.apiClient.container.listVolumes({ projectId, queryParameters: page }),
+  );
+}
+```
+
+Some implementation notes:
+
+- Pass other query parameters next to the page parameters, like
+  `queryParameters: { projectId, ...page }`.
+- Items that `getData` returns as an array are only sorted by `sorter`; they do
+  not pass through `mapData`. If the command overrides `mapData`, call it from
+  `getData` yourself (see `app list`).
+- Use `fetchAllPages` for lookups as well (like resolving a name to an ID), so
+  that they do not miss resources beyond the first page.
+- Keep the default page size of `fetchAllPages`. The OpenAPI spec does not
+  document maximum limits, and some operations reject larger ones (the
+  conversations list allows at most 250).
+- Plugins can import `fetchAllPages` from `@mittwald/cli/resources`.
 
 #### Detail commands
 

@@ -3,6 +3,7 @@ import type { MittwaldAPIV2, MittwaldAPIV2Client } from "@mittwald/api-client";
 import { validRange } from "semver";
 import { ProcessRenderer } from "../../../rendering/process/process.js";
 import { compareVersionsBy } from "./versions.js";
+import { fetchAllPages } from "../../apiutil/pagination.js";
 
 type AppSystemSoftwareVersion =
   MittwaldAPIV2.Components.Schemas.AppSystemSoftwareVersion;
@@ -122,12 +123,11 @@ async function listSystemSoftwares(
   apiClient: MittwaldAPIV2Client,
   process: ProcessRenderer,
 ): Promise<AppSystemSoftware[]> {
-  return process.runStep("fetching system softwares", async () => {
-    const r = await apiClient.app.listSystemsoftwares();
-    assertStatus(r, 200);
-
-    return r.data;
-  });
+  return process.runStep("fetching system softwares", () =>
+    fetchAllPages((page) =>
+      apiClient.app.listSystemsoftwares({ queryParameters: page }),
+    ),
+  );
 }
 
 async function resolveSystemSoftwareVersion(

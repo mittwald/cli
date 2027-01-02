@@ -1,4 +1,5 @@
 import { BaseCommand } from "../../lib/basecommands/BaseCommand.js";
+import { fetchAllPages } from "../../lib/apiutil/pagination.js";
 import { Args } from "@oclif/core";
 import { assertStatus } from "@mittwald/api-client-commons";
 import { validate as validateUuid } from "uuid";
@@ -48,10 +49,11 @@ export default class AppVersions extends BaseCommand {
   protected async getAllApps(
     apiClient: MittwaldAPIV2Client,
   ): Promise<string[]> {
-    const apps = await apiClient.app.listApps();
-    assertStatus(apps, 200);
+    const apps = await fetchAllPages((page) =>
+      apiClient.app.listApps({ queryParameters: page }),
+    );
 
-    return apps.data.map((app) => app.id);
+    return apps.map((app) => app.id);
   }
 
   protected async outputVersionsForAppUuid(

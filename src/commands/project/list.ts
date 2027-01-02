@@ -2,6 +2,7 @@ import { Simplify } from "@mittwald/api-client-commons";
 import { ListColumns } from "../../rendering/formatter/ListFormatter.js";
 import { MittwaldAPIV2, MittwaldAPIV2Client } from "@mittwald/api-client";
 import { ListBaseCommand } from "../../lib/basecommands/ListBaseCommand.js";
+import { fetchAllPages } from "../../lib/apiutil/pagination.js";
 
 type ProjectResponseItem = Simplify<
   MittwaldAPIV2.Paths.V2Projects.Get.Responses.$200.Content.ApplicationJson[number]
@@ -23,8 +24,10 @@ export class List extends ListBaseCommand<
     ...ListBaseCommand.baseFlags,
   };
 
-  public async getData(): Promise<Response> {
-    return await this.apiClient.project.listProjects();
+  public async getData(): Promise<ProjectResponseItem[]> {
+    return fetchAllPages((page) =>
+      this.apiClient.project.listProjects({ queryParameters: page }),
+    );
   }
 
   protected getColumns(

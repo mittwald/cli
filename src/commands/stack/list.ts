@@ -1,6 +1,7 @@
 import { Response, Simplify } from "@mittwald/api-client-commons";
-import { assertStatus, type MittwaldAPIV2 } from "@mittwald/api-client";
+import { type MittwaldAPIV2 } from "@mittwald/api-client";
 import { ListBaseCommand } from "../../lib/basecommands/ListBaseCommand.js";
+import { fetchAllPages } from "../../lib/apiutil/pagination.js";
 import { projectFlags } from "../../lib/resources/project/flags.js";
 import { ListColumns } from "../../rendering/formatter/Table.js";
 
@@ -19,14 +20,14 @@ export class List extends ListBaseCommand<typeof List, ListItem, ListResponse> {
     ...projectFlags,
   };
 
-  public async getData(): Promise<ListResponse> {
+  public async getData(): Promise<ListItem[]> {
     const projectId = await this.withProjectId(List);
-    const response = await this.apiClient.container.listStacks({
-      projectId,
-    });
-
-    assertStatus(response, 200);
-    return response;
+    return fetchAllPages((page) =>
+      this.apiClient.container.listStacks({
+        projectId,
+        queryParameters: page,
+      }),
+    );
   }
 
   protected getColumns(data: ListItem[]): ListColumns<ListItem> {

@@ -1,5 +1,5 @@
 import { makeProjectFlagSet } from "../project/flags.js";
-import { assertStatus } from "@mittwald/api-client-commons";
+import { fetchAllPages } from "../../apiutil/pagination.js";
 import { validate as validateUuid } from "uuid";
 
 export const {
@@ -12,12 +12,13 @@ export const {
       return id;
     }
 
-    const response = await apiClient.domain.listDomains({
-      queryParameters: { projectId },
-    });
-    assertStatus(response, 200);
+    const domains = await fetchAllPages((page) =>
+      apiClient.domain.listDomains({
+        queryParameters: { projectId, ...page },
+      }),
+    );
 
-    const domain = response.data.find(({ domain }) => domain === id);
+    const domain = domains.find(({ domain }) => domain === id);
     if (!domain) {
       throw new Error(`DNS zone with domain "${id}" not found`);
     }

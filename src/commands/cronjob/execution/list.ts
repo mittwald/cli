@@ -2,6 +2,7 @@ import { Simplify } from "@mittwald/api-client-commons";
 import { MittwaldAPIV2, MittwaldAPIV2Client } from "@mittwald/api-client";
 import { ListColumns } from "../../../rendering/formatter/ListFormatter.js";
 import { ListBaseCommand } from "../../../lib/basecommands/ListBaseCommand.js";
+import { fetchAllPages } from "../../../lib/apiutil/pagination.js";
 import { Flags } from "@oclif/core";
 import { formatRelativeDate } from "../../../rendering/textformat/formatDate.js";
 import maybe from "../../../lib/util/maybe.js";
@@ -28,10 +29,15 @@ export class List extends ListBaseCommand<typeof List, ResponseItem, Response> {
     }),
   };
 
-  public async getData(): Promise<Response> {
+  public async getData(): Promise<ResponseItem[]> {
     const { "cronjob-id": cronjobId } = this.flags;
 
-    return await this.apiClient.cronjob.listExecutions({ cronjobId });
+    return fetchAllPages((page) =>
+      this.apiClient.cronjob.listExecutions({
+        cronjobId,
+        queryParameters: page,
+      }),
+    );
   }
 
   protected getColumns(): ListColumns<ResponseItem> {
